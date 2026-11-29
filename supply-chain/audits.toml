@@ -1,7 +1,17 @@
 
 # cargo-vet audits file
 
-[audits]
+[[audits.gloo-net]]
+who = "Paul Adamson <paul.adamson.01@gmail.com>"
+criteria = "safe-to-deploy"
+delta = "0.6.0 -> 0.8.0"
+notes = """Edition 2024, no build script, no new dependency, and no new unsafe code. Wrapper changes over the same browser APIs: web-sys's new setters, a query-string fix, a shared EventSource connection, and WebSocket bytes sent as a Blob. Callbacks use `Closure::wrap_assert_unwind_safe` only under `panic = "unwind"`, and each only sends on a channel or wakes a waker."""
+
+[[audits.gloo-utils]]
+who = "Paul Adamson <paul.adamson.01@gmail.com>"
+criteria = "safe-to-deploy"
+delta = "0.2.0 -> 0.3.1"
+notes = "Edition 2024, no build script, no new dependency, and no new unsafe code. One code change: a `NotJsError` from a non-string value carries a fixed message instead of forcing a string conversion."
 
 [[trusted.aho-corasick]]
 criteria = "safe-to-deploy"
