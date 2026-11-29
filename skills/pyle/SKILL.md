@@ -1,9 +1,9 @@
 ---
 name: pyle
-description: Use when a Leptos landing-page site depends on the pyle crate (a `pyle` git dependency in its `Cargo.toml`), when adding or changing a landing-page component such as the version switcher, a hero, code tabs, or the roadmap, or when a site needs a section pyle does not have yet.
+description: Use when a Leptos landing-page site depends on the pyle crate (a `pyle` git dependency in its `Cargo.toml`), when adding or changing a landing-page component such as the version switcher, a hero, code tabs, or the roadmap, when a site needs a section pyle does not have yet, or when deploying such a site's versions or writing its Pages workflow.
 license: MIT OR Apache-2.0
 metadata:
-  version: "0.5.0"
+  version: "0.6.0"
   internal: true
 ---
 
@@ -40,5 +40,11 @@ reset.
 
 Sites depend on pyle through git, pinned to a commit; it is not on
 crates.io.
+
+A site deploys each version as its own folder, `dev/` for main's build and
+`v<version>/` for a release, on the branch that serves it. pyle writes the
+`versions.json` the switcher reads and the root redirect beside them: a
+GitHub workflow uses pyle's action (`padamson/pyle/deploy@<sha>`), and
+anything else runs the `pyle` binary on a checkout of that branch.
 
 - [`references/usage.md`](references/usage.md): the API surface.

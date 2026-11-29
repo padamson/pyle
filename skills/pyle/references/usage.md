@@ -85,3 +85,23 @@ of intent, and the mistake a first use makes.
   build in the menu again, so the site needs no `pageshow` handler.
 - First-use mistake: mounting the bar without `PyleStyles`, which leaves it
   unstyled.
+
+## Deploying
+
+- `uses: padamson/pyle/deploy@<sha>` with `build` and `snapshot` (`dev`,
+  or a release with or without its `v`): puts the build in `dev/` or
+  `v<version>/` on `gh-pages`, rewrites `versions.json` and the root
+  redirect, and pushes. The header of `deploy/action.yml` at that commit
+  says what the job needs (permissions, a per-ref concurrency group); its
+  inputs say the rest. Pin it to the same commit as the site's `pyle`
+  dependency.
+- Without GitHub Actions: `pyle add <build> --as <dev|X.Y.Z> --site <dir>
+  --prefix /<repo> --title <name>` on a checkout of the branch, then
+  commit and push it yourself. `pyle --help` has the rest.
+- First-use mistake: building the site for the wrong URL. Each snapshot is
+  served from its own folder, so the build's public URL is that folder
+  (`trunk build --public-url /<repo>/dev/`, or `/<repo>/v1.2.0/`), with
+  `SITE_VERSION` set to the same snapshot. A build made for `/` deploys
+  and then loads none of its assets.
+- First-use mistake: one `concurrency` group for every deploy, which can
+  cancel a release's pending deploy without a failure to show for it.

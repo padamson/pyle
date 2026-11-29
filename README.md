@@ -4,9 +4,9 @@ pyle holds the Leptos components my project landing pages are built from,
 so a fix lands once for every site. A site's landing page is made of pyle
 components and nothing else.
 
-**Status:** the `pyle` binary that deploys a site's versions and the
-first component, the version switcher, are in place. It is not on
-crates.io.
+**Status:** the `pyle` binary that deploys a site's versions, a GitHub
+Action that runs it, and the first component, the version switcher, are
+in place. It is not on crates.io.
 
 ## What goes here
 
@@ -129,31 +129,30 @@ changes one place.
 
 ## Deploying a versioned site
 
-The `pyle` binary (the `pyle-cli` crate) puts a build into a static site,
-one folder per version. A release goes in `v<version>/` and main's build
-in `dev/`. `versions.json` at the root lists the releases newest first,
-and the root `index.html` redirects to the newest (or to `dev/` before
-the first release). It works on a directory, so the workflow checks out
-the branch that serves the site and pushes it afterwards.
+Each version of a site is a folder on the branch that serves it: `dev/`
+for main's build and `v<version>/` for a release. The `pyle` binary copies
+a build into its folder and rewrites the `versions.json` the switcher
+reads and the root redirect (`pyle --help` for the rest):
 
 ```bash
 cargo install --git https://github.com/padamson/pyle --rev <sha> --locked pyle-cli
 pyle add dist --as 0.15.0 --site gh --prefix /cqa-grader --title cqa-grader
 ```
 
-`--as dev` deploys main's build. `--prefix` is the path the site is
-served under: `/<repo>` for GitHub project Pages, `/` for a custom
-domain. `pyle manifest`, with the same `--site`, `--prefix`, and
-`--title`, rewrites `versions.json` and the redirect without adding
-anything. A `CNAME`, `.nojekyll`, or any other file at the root is the
-workflow's to write.
+In a GitHub workflow, the action in `deploy/` does that on `gh-pages` and
+pushes; [`deploy/action.yml`](deploy/action.yml) lists its inputs and what
+the job needs:
 
-The build must have an `index.html` at its top, since that is the page
-the snapshot's URL serves. Adding a snapshot that is already in the site
-replaces it, and `pyle` prints `replaced` for it where a new one prints
-`copied`. The old snapshot stays in place until the new copy is whole.
-`pyle manifest` fails on a site with no release and no `dev/`, since the
-redirect would have nowhere to go.
+```yaml
+- uses: padamson/pyle/deploy@<sha>
+  with:
+    build: crates/site/dist
+    snapshot: dev
+```
+
+Build the site for the folder it lands in (`trunk build --public-url
+/cqa-grader/dev/`), and pin the action to the same commit as the site's
+`pyle` dependency.
 
 ## Development
 

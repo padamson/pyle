@@ -1,0 +1,78 @@
+# The job that uses this action needs:
+#
+# - `permissions: contents: write`, and `actions/checkout` with its default
+#   credentials, which the push uses.
+# - `cargo` 1.95 or later on the PATH. GitHub's runners have it.
+# - `concurrency: { group: pages-${{ github.ref }}, cancel-in-progress:
+#   false }`. Deploys of different refs may run at once (a push another
+#   deploy beat is made again on the new tip, up to three times), but two
+#   of one ref must not, or an older `dev` build can land last. One group
+#   for every ref is worse: GitHub keeps one pending run per group and
+#   cancels the others, so a release's deploy can vanish without failing.
+#
+# A `CNAME` or other root file is the workflow's to commit once; deploys
+# leave it alone.
+
+name: Deploy a pyle snapshot
+description: >-
+  Put a site's build on the branch that serves it (gh-pages) as dev/ or
+  v<version>/, rewrite versions.json and the root redirect, and push.
+  Building the site and its gates stay in the caller's workflow.
+
+inputs:
+  build:
+    description: The built site, such as crates/site/dist. It must have an index.html at its top.
+    required: true
+  snapshot:
+    description: "`dev`, or a release as MAJOR.MINOR.PATCH, with or without a `v` (so a tag's name will do)."
+    required: true
+  prefix:
+    description: "The path the site is served under: /<repo> for GitHub project Pages (the default), / for a custom domain."
+    required: false
+    default: ""
+  title:
+    description: The title of the root redirect page. Defaults to the repository's name.
+    required: false
+    default: ""
+  branch:
+    description: The branch that serves the site. Created, with no history, on the first deploy.
+    required: false
+    default: gh-pages
+
+runs:
+  using: composite
+  steps:
+    # From this action's own source and Cargo.lock, so the pyle that writes
+    # the site is the commit the caller pinned. Run from the action's
+    # folder, so a site's rust-toolchain.toml does not pick the toolchain,
+    # and installed into the runner's temp directory, so a cached
+    # ~/.cargo/bin is left alone.
+    - name: Build pyle from this action's commit
+      shell: bash
+      working-directory: ${{ github.action_path }}
+      env:
+        CARGO_TARGET_DIR: ${{ runner.temp }}/pyle-target
+      run: cargo install --locked --quiet --path ../crates/pyle-cli --root "$RUNNER_TEMP/pyle"
+
+    - name: Deploy ${{ inputs.snapshot }} to ${{ inputs.branch }}
+      shell: bash
+      env:
+        PYLE_BUILD: ${{ inputs.build }}
+        PYLE_SNAPSHOT: ${{ inputs.snapshot }}
+        PYLE_PREFIX: ${{ inputs.prefix }}
+        PYLE_TITLE: ${{ inputs.title }}
+        PYLE_BRANCH: ${{ inputs.branch }}
+        GIT_AUTHOR_NAME: github-actions[bot]
+        GIT_AUTHOR_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
+        GIT_COMMITTER_NAME: github-actions[bot]
+        GIT_COMMITTER_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
+      # The repository's name from GITHUB_REPOSITORY, which every event sets
+      # (`github.event.repository` is missing from some, `schedule` among
+      # them).
+      run: |
+        repo=${GITHUB_REPOSITORY#*/}
+        PYLE="$RUNNER_TEMP/pyle/bin/pyle" \
+          PYLE_SNAPSHOT=${PYLE_SNAPSHOT#v} \
+          PYLE_PREFIX=${PYLE_PREFIX:-/$repo} \
+          PYLE_TITLE=${PYLE_TITLE:-$repo} \
+          bash "$GITHUB_ACTION_PATH/deploy.sh"

@@ -188,6 +188,53 @@ jobs:
       - name: Run tests
         run: cargo nextest run --workspace --profile ci
 
+  deploy-action:
+    name: Deploy action
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    # The composite action sites deploy with (deploy/), run as a site's
+    # workflow runs it but against a bare repository in place of origin, so
+    # nothing leaves the runner. crates/pyle-cli/tests/deploy.rs covers the
+    # script; this covers action.yml: building pyle from the action's own
+    # source with the runner's Rust, and the defaults. No toolchain step,
+    # because a site's workflow need not have one.
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: Point origin at a bare repository, and make a build
+        run: |
+          git init --bare -b main "$RUNNER_TEMP/origin.git"
+          git remote set-url origin "$RUNNER_TEMP/origin.git"
+          mkdir "$RUNNER_TEMP/dist"
+          echo page > "$RUNNER_TEMP/dist/index.html"
+
+      - name: Deploy dev
+        uses: ./deploy
+        with:
+          build: ${{ runner.temp }}/dist
+          snapshot: dev
+
+      # As a tag's name, `v` and all.
+      - name: Deploy a release
+        uses: ./deploy
+        with:
+          build: ${{ runner.temp }}/dist
+          snapshot: v0.1.0
+
+      - name: Check what the branch holds
+        run: |
+          show() { git --git-dir "$RUNNER_TEMP/origin.git" show "gh-pages:$1"; }
+          test "$(show dev/index.html)" = page
+          test "$(show v0.1.0/index.html)" = page
+          show versions.json | jq -e '.latest == "0.1.0"'
+          # Read whole first: under pipefail, grep stopping early would fail
+          # the step.
+          grep -Fq 'url=/pyle/v0.1.0/"' <<<"$(show index.html)"
+          test "$(git --git-dir "$RUNNER_TEMP/origin.git" log -1 --format=%ae gh-pages)" \
+            = '41898282+github-actions[bot]@users.noreply.github.com'
+
   e2e:
     name: E2E
     runs-on: ubuntu-latest
