@@ -52,7 +52,7 @@ fn the_site_s_links_go_in_the_row_under_the_tagline() {
     let dom = full();
     assert_eq!(
         dom.attrs(".pyle-hero-actions a", "href"),
-        ["/source"],
+        [Some("/source")],
         "{dom}"
     );
 }
@@ -74,8 +74,8 @@ fn a_hero_with_only_a_title_draws_no_tagline_and_no_row() {
 fn a_site_s_classes_follow_pyle_s_on_the_section() {
     let dom = leptotes::dom(|| view! { <Hero title="pyle" class="tall" /> });
     assert_eq!(
-        dom.find(":scope > section").attr("class"),
-        Some("pyle-hero tall"),
+        dom.attrs(":scope > section", "class"),
+        [Some("pyle-hero tall")],
         "{dom}"
     );
 }

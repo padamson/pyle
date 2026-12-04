@@ -21,7 +21,11 @@ fn page(class: &'static str) -> Dom {
 #[test]
 fn the_sections_appear_in_the_order_the_site_gives_them() {
     let dom = page("");
-    assert_eq!(dom.attrs("p", "id"), ["first", "second"], "{dom}");
+    assert_eq!(
+        dom.attrs("p", "id"),
+        [Some("first"), Some("second")],
+        "{dom}"
+    );
 }
 
 #[test]
@@ -33,18 +37,14 @@ fn the_sections_sit_inside_the_frame() {
 #[test]
 fn nothing_is_drawn_outside_the_frame() {
     let dom = page("");
-    assert_eq!(
-        (dom.count(":scope > *"), dom.count(":scope > .pyle-page")),
-        (1, 1),
-        "{dom}"
-    );
+    assert_eq!(dom.root().attr("class"), Some("pyle-page"), "{dom}");
 }
 
 #[test]
 fn a_site_s_classes_follow_pyle_s_on_the_frame() {
     let dom = page("antialiased");
     assert_eq!(
-        dom.find(":scope > .pyle-page").attr("class"),
+        dom.root().attr("class"),
         Some("pyle-page antialiased"),
         "{dom}"
     );

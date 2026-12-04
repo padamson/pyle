@@ -56,9 +56,9 @@ pub(crate) mod test_support {
 
     /// Every `<style>` element in `dom`, as its id and its text.
     pub(crate) fn stylesheets(dom: &Dom) -> Vec<(Option<&str>, String)> {
-        dom.find_all("style")
+        dom.attrs("style", "id")
             .into_iter()
-            .map(|style| (style.attr("id"), style.text_content()))
+            .zip(dom.text_contents("style"))
             .collect()
     }
 
@@ -70,6 +70,7 @@ pub(crate) mod test_support {
         let classes: BTreeSet<&str> = dom
             .attrs("[class]", "class")
             .into_iter()
+            .flatten()
             .flat_map(str::split_whitespace)
             .collect();
         classes

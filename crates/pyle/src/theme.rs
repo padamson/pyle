@@ -187,7 +187,7 @@ mod tests {
     fn no_rule_is_important() {
         // `!important` reverses layer order, so one would beat the site.
         let css = stylesheet(&Theme::default());
-        assert_eq!(leptotes::count(&css, "!important"), 0, "{css}");
+        assert_eq!(css.matches("!important").count(), 0, "{css}");
     }
 
     // The component rules are `include_str!`ed, so a checkout that turns
@@ -196,7 +196,7 @@ mod tests {
     #[test]
     fn the_stylesheet_has_no_carriage_returns() {
         let css = stylesheet(&Theme::default());
-        assert_eq!(leptotes::count(&css, "\r"), 0, "{css:?}");
+        assert_eq!(css.matches('\r').count(), 0, "{css:?}");
     }
 
     /// What each block of `css` is opened by: every selector, with a list of
@@ -274,7 +274,7 @@ mod tests {
     #[test]
     fn a_theme_with_one_look_asks_nothing_of_the_system() {
         let css = stylesheet(&ONE_LOOK);
-        assert_eq!(leptotes::count(&css, "color-scheme"), 0, "{css}");
+        assert_eq!(css.matches("color-scheme").count(), 0, "{css}");
     }
 
     // Scoped to a page pyle draws: on the bare root it would turn a site's
@@ -288,10 +288,8 @@ mod tests {
             ..ONE_LOOK
         });
         assert_eq!(
-            leptotes::count(
-                &css,
-                ":root:has(.pyle-page) {\n  color-scheme: light dark;\n}\n"
-            ),
+            css.matches(":root:has(.pyle-page) {\n  color-scheme: light dark;\n}\n")
+                .count(),
             1,
             "{css}"
         );

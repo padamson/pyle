@@ -36,7 +36,7 @@ fn the_menu_lists_dev_then_each_release_in_the_manifest() {
     let dom = bar(Snapshot::Dev, releases());
     assert_eq!(
         dom.attrs("option", "value"),
-        ["dev", "0.15.0", "0.14.0", "0.13.0"],
+        [Some("dev"), Some("0.15.0"), Some("0.14.0"), Some("0.13.0")],
         "{dom}"
     );
 }
@@ -49,7 +49,7 @@ fn the_build_being_viewed_is_the_one_selected_choice() {
             dom.attrs("option[selected]", "value"),
             dom.texts("option[selected]")
         ),
-        (vec!["0.14.0"], vec![String::from("v0.14.0")]),
+        (vec![Some("0.14.0")], vec![String::from("v0.14.0")]),
         "{dom}"
     );
 }
@@ -161,11 +161,7 @@ fn the_newest_release_shows_no_notice() {
 #[test]
 fn a_bar_with_no_classes_from_the_site_has_only_pyle_s() {
     let dom = bar(Snapshot::Dev, None);
-    assert_eq!(
-        dom.find(&format!(":scope > {BAR}")).attr("class"),
-        Some("pyle-version-bar"),
-        "{dom}"
-    );
+    assert_eq!(dom.root().attr("class"), Some("pyle-version-bar"), "{dom}");
 }
 
 #[test]
@@ -181,7 +177,7 @@ fn a_site_s_classes_follow_pyle_s_on_the_bar() {
         }
     });
     assert_eq!(
-        dom.find(&format!(":scope > {BAR}")).attr("class"),
+        dom.root().attr("class"),
         Some("pyle-version-bar sticky top-0"),
         "{dom}"
     );
@@ -192,7 +188,11 @@ fn the_switcher_first_renders_dev_and_the_build_being_viewed() {
     let dom = leptotes::dom(|| {
         view! { <VersionSwitcher current=Snapshot::Release(V13) prefix=Prefix::new("/x") /> }
     });
-    assert_eq!(dom.attrs("option", "value"), ["dev", "0.13.0"], "{dom}");
+    assert_eq!(
+        dom.attrs("option", "value"),
+        [Some("dev"), Some("0.13.0")],
+        "{dom}"
+    );
 }
 
 #[test]
@@ -208,10 +208,7 @@ fn the_switcher_hands_the_site_s_words_and_classes_to_the_bar() {
         }
     });
     assert_eq!(
-        (
-            dom.find(NOTICE_WORDS).text(),
-            dom.find(&format!(":scope > {BAR}")).attr("class")
-        ),
+        (dom.find(NOTICE_WORDS).text(), dom.root().attr("class")),
         (
             String::from("APIs may change."),
             Some("pyle-version-bar sticky")
