@@ -1,39 +1,24 @@
-//! The theme playground: every field of a [`Theme`] as a control, over the
-//! components that read it, with the theme written out as the Rust a site
-//! pastes in. Compiled only under the `stories` feature.
+//! The theme playground: a [`Theme`] as one arg, a control for each of its
+//! fields, over the components that read it. theoria's panel writes the
+//! theme out as the Rust a site pastes in. Compiled only under the
+//! `stories` feature.
 
 use leptos::prelude::*;
-use theoria::{Bounded, Choice, Color, Story, story};
+use theoria::{Story, story};
 
 use crate::components::gallery_stories::{StorySite, sample_sections};
 use crate::theme::DEFAULT;
-use crate::{Palette, PyleStyles, Theme};
+use crate::{PyleStyles, Theme};
 
-/// The radius control, in rem, starting at the default theme's radius.
-fn radius_control() -> Bounded {
-    Bounded::new(0.25).min(0.0).max(1.5).step(0.0625)
-}
+/// Where the playground starts: the default theme without its dark palette.
+const START: Theme = Theme {
+    dark: None,
+    ..DEFAULT
+};
 
-/// The font control: a few stacks, starting at the default theme's.
-fn font_control() -> Choice<&'static str> {
-    Choice::labelled([
-        ("System sans", DEFAULT.font),
-        ("Serif", "ui-serif, Georgia, serif"),
-        ("Monospace", "ui-monospace, monospace"),
-    ])
-}
-
-/// `text` as the `&'static str` a `Theme` field holds, so that a site's
-/// theme can be a `const`. Each edit of the field leaks its new text, a few
-/// bytes, for as long as the gallery's tab is open.
-fn held(text: impl Fn() -> String + Send + Sync + 'static) -> Memo<&'static str> {
-    Memo::new(move |_| &*text().leak())
-}
-
-/// A look to design by hand: each control is one field of the `Theme`. It
-/// starts as the default theme's light palette, and draws a page of pyle's
-/// sections with it. An edit writes the stylesheet again and the theme's
-/// Rust above the page, and redraws nothing else.
+/// A look to design by hand. It starts as the default theme's light
+/// palette, and draws a page of pyle's sections with it. An edit writes the
+/// stylesheet again and redraws nothing else.
 ///
 /// The page is drawn on `page`. The bar is on an older release, the state
 /// that draws with every field: the bar on `surface`, the label in
@@ -42,93 +27,17 @@ fn held(text: impl Fn() -> String + Send + Sync + 'static) -> Memo<&'static str>
 /// The hero's title is in `text`, its tagline in `text_muted`, and its
 /// links in `accent`.
 ///
-/// `radius` is in rem. The theme has no `dark` palette, so the system's
-/// setting changes nothing here. A site that follows the system designs
-/// two palettes, one at a time, and puts the second in `dark`.
-#[story(
-    name = "Theme/Playground",
-    page = DEFAULT.palette.page,
-    surface = DEFAULT.palette.surface,
-    surface_strong = DEFAULT.palette.surface_strong,
-    border = DEFAULT.palette.border,
-    text = DEFAULT.palette.text,
-    text_muted = DEFAULT.palette.text_muted,
-    accent = DEFAULT.palette.accent,
-    accent_hover = DEFAULT.palette.accent_hover,
-    radius = radius_control(),
-    font = font_control()
-)]
-fn playground(
-    page: Signal<Color>,
-    surface: Signal<Color>,
-    surface_strong: Signal<Color>,
-    border: Signal<Color>,
-    text: Signal<Color>,
-    text_muted: Signal<Color>,
-    accent: Signal<Color>,
-    accent_hover: Signal<Color>,
-    radius: Signal<Bounded>,
-    font: Signal<Choice<&'static str>>,
-) -> impl IntoView {
-    let color = |field: Signal<Color>| held(move || field.get().to_string());
-    let [
-        page,
-        surface,
-        surface_strong,
-        border,
-        text,
-        text_muted,
-        accent,
-        accent_hover,
-    ] = [
-        page,
-        surface,
-        surface_strong,
-        border,
-        text,
-        text_muted,
-        accent,
-        accent_hover,
-    ]
-    .map(color);
-    let radius = held(move || rem(radius.get().value()));
-    let theme = Signal::derive(move || Theme {
-        palette: Palette {
-            page: page.get(),
-            surface: surface.get(),
-            surface_strong: surface_strong.get(),
-            border: border.get(),
-            text: text.get(),
-            text_muted: text_muted.get(),
-            accent: accent.get(),
-            accent_hover: accent_hover.get(),
-        },
-        dark: None,
-        radius: radius.get(),
-        font: font.get().value(),
-    });
-    designing(theme)
-}
-
-/// A length of `value` rem, as the CSS a `Theme`'s `radius` holds.
-fn rem(value: f64) -> String {
-    format!("{value}rem")
-}
-
-/// The page the playground draws for `theme`: the stylesheet, the theme as
-/// Rust, and pyle's sections. Only the stylesheet and the Rust read
-/// `theme`, so a change to it redraws nothing else.
-fn designing(theme: Signal<Theme>) -> impl IntoView {
+/// `dark` starts off, so the system's setting changes nothing here. A site
+/// that follows the system designs its light palette first, then turns
+/// `dark` on, which starts at the default theme's dark palette, and designs
+/// that one with the system set to dark.
+#[story(name = "Theme/Playground", theme = START)]
+fn playground(theme: Signal<Theme>) -> impl IntoView {
     let StorySite {
         prefix, dev_notice, ..
     } = StorySite::default();
     view! {
         <PyleStyles theme />
-        // `{:#?}` of a `Theme` is the Rust that builds it. It goes above the
-        // page, which is at least as tall as the window.
-        <pre id="theme-source" style="margin: 0; padding: 1rem 1.5rem; font: 0.8125rem ui-monospace, monospace">
-            {move || format!("{:#?}", theme.get())}
-        </pre>
         {sample_sections(prefix, dev_notice)}
     }
 }
@@ -140,45 +49,76 @@ pub fn stories() -> Vec<Story> {
 #[cfg(test)]
 mod tests {
     use leptotes::Dom;
+    use theoria::{ArgControl, Color, GroupControl};
 
     use super::*;
-    use crate::components::test_support::{ONE_LOOK, styles_of, stylesheets};
+    use crate::Palette;
+    use crate::components::test_support::{styles_of, stylesheets};
 
-    /// The playground's page, built for the default theme and then given
-    /// `ONE_LOOK` before it is drawn: what it draws with is read from the theme
-    /// when drawn, not when built.
-    fn drawn_with_one_look() -> Dom {
-        leptotes::dom(|| {
-            let theme = RwSignal::new(DEFAULT);
-            let view = designing(theme.into());
-            theme.set(ONE_LOOK);
+    /// The control of the field `name` in `fields`.
+    fn field(fields: GroupControl, name: &str) -> ArgControl {
+        fields
+            .arg(name)
+            .unwrap_or_else(|| panic!("no field `{name}`"))
+            .control()
+    }
+
+    /// The controls of the fields of the group `control`.
+    fn group(control: ArgControl) -> GroupControl {
+        let ArgControl::Group(fields) = control else {
+            panic!("not a group of controls");
+        };
+        fields
+    }
+
+    /// The playground, built and then given `edit` through its controls
+    /// before it is drawn, so what it draws with is read from the theme
+    /// when drawn, not when built. `edit` is given the group of the theme's
+    /// fields.
+    fn drawn_after(edit: impl FnOnce(GroupControl) + Send + Sync + 'static) -> Dom {
+        leptotes::dom(move || {
+            let story = playground();
+            let view = story.view();
+            edit(group(story.arg("theme").expect("a theme arg").control()));
             view
         })
     }
 
     #[test]
-    fn the_radius_starts_as_the_default_theme_s() {
-        assert_eq!(rem(radius_control().value()), DEFAULT.radius);
+    fn the_page_starts_styled_by_the_default_theme_without_its_dark_palette() {
+        let dom = drawn_after(|_| {});
+        let light = Theme {
+            dark: None,
+            ..Theme::default()
+        };
+        assert_eq!(stylesheets(&dom), [styles_of(&light)], "{dom}");
     }
 
     #[test]
-    fn the_font_starts_as_the_default_theme_s() {
-        assert_eq!(font_control().value(), DEFAULT.font);
+    fn a_color_edited_in_the_palette_is_the_one_the_page_is_styled_with() {
+        let dom = drawn_after(|theme| {
+            let palette = group(field(theme, "palette"));
+            let ArgControl::Color(accent) = field(palette, "accent") else {
+                panic!("`accent` did not get the color control");
+            };
+            accent.set(Color::from("rebeccapurple"));
+        });
+        let edited = Theme {
+            palette: Palette {
+                accent: "rebeccapurple",
+                ..START.palette
+            },
+            ..START
+        };
+        assert_eq!(stylesheets(&dom), [styles_of(&edited)], "{dom}");
     }
 
     #[test]
-    fn the_page_is_styled_by_the_theme_s_stylesheet_alone() {
-        let dom = drawn_with_one_look();
-        assert_eq!(stylesheets(&dom), [styles_of(&ONE_LOOK)], "{dom}");
-    }
-
-    #[test]
-    fn the_rust_above_the_page_builds_the_theme_the_page_is_drawn_with() {
-        let dom = drawn_with_one_look();
-        assert_eq!(
-            dom.find("#theme-source").text_content(),
-            format!("{ONE_LOOK:#?}"),
-            "{dom}"
-        );
+    fn turning_dark_on_styles_the_page_with_the_whole_default_theme() {
+        let dom = drawn_after(|theme| {
+            let dark = theme.arg("dark").expect("a dark arg");
+            dark.switch().expect("`dark` has a switch").set(true);
+        });
+        assert_eq!(stylesheets(&dom), [styles_of(&DEFAULT)], "{dom}");
     }
 }

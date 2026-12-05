@@ -12,6 +12,11 @@ pub(crate) mod stories;
 /// The colors a pyle component draws with. Each is any CSS color, written
 /// into the stylesheet as given.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[cfg_attr(
+    any(test, feature = "stories"),
+    derive(theoria::StoryArg),
+    story_arg(color)
+)]
 pub struct Palette {
     /// Behind the whole page.
     pub page: &'static str,
@@ -21,6 +26,7 @@ pub struct Palette {
     pub surface_strong: &'static str,
     /// Lines around and between things.
     pub border: &'static str,
+    /// Text: a title, a paragraph.
     pub text: &'static str,
     /// Text that matters less, such as a label.
     pub text_muted: &'static str,
@@ -39,7 +45,10 @@ pub struct Palette {
 /// It holds what the components read today. A field arrives with the first
 /// component that needs it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[cfg_attr(any(test, feature = "stories"), derive(theoria::StoryArg))]
 pub struct Theme {
+    /// The palette, or the one when the system asks for light if `dark` is
+    /// set.
     pub palette: Palette,
     /// The palette when the visitor's system asks for dark, or `None` for
     /// a site that looks the same either way.
@@ -58,8 +67,27 @@ impl Default for Theme {
     }
 }
 
-/// [`Theme::default`] as a constant, for the theme playground's starting
-/// values.
+impl Default for Palette {
+    /// The default theme's dark palette, a place to start designing a
+    /// site's own. Not the light one: that is `Theme::default().palette`.
+    fn default() -> Self {
+        DARK
+    }
+}
+
+/// The default theme's dark palette, GitHub's dark colors.
+const DARK: Palette = Palette {
+    page: "#0d1117",
+    surface: "#161b22",
+    surface_strong: "#0d1117",
+    border: "#30363d",
+    text: "#e6edf3",
+    text_muted: "#9198a1",
+    accent: "#d29922",
+    accent_hover: "#e6edf3",
+};
+
+/// [`Theme::default`] as a constant, for the theme playground's start.
 pub(crate) const DEFAULT: Theme = Theme {
     palette: Palette {
         page: "#ffffff",
@@ -71,16 +99,7 @@ pub(crate) const DEFAULT: Theme = Theme {
         accent: "#9a6700",
         accent_hover: "#1f2328",
     },
-    dark: Some(Palette {
-        page: "#0d1117",
-        surface: "#161b22",
-        surface_strong: "#0d1117",
-        border: "#30363d",
-        text: "#e6edf3",
-        text_muted: "#9198a1",
-        accent: "#d29922",
-        accent_hover: "#e6edf3",
-    }),
+    dark: Some(DARK),
     radius: "0.25rem",
     font: "ui-sans-serif, system-ui, sans-serif",
 };
@@ -248,6 +267,11 @@ mod tests {
             .filter(|name| !css.contains(&format!("  {name}: ")))
             .collect();
         assert_eq!(unset, Vec::<&str>::new(), "{css}");
+    }
+
+    #[test]
+    fn the_default_palette_is_the_default_theme_s_dark_one() {
+        assert_eq!(Some(Palette::default()), Theme::default().dark);
     }
 
     #[test]

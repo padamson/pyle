@@ -63,10 +63,17 @@ async fn show(page: &Page, origin: &str, name: &str) -> Result<String> {
     Ok(format!("{origin}/{query}"))
 }
 
-/// The text box of the playground's control for the arg `name`.
-fn control(page: &Page, name: &str) -> Locator {
+/// The text box of the playground's control at `path`: an arg's name, or
+/// the names of the groups it sits in and then its own, so that a field
+/// two groups share (each palette's `accent`) is found once.
+fn control(page: &Page, path: &[&str]) -> Locator {
+    let (name, groups) = path.split_last().expect("a control's name");
+    let scope: String = groups
+        .iter()
+        .map(|group| format!(r#" [role=group][aria-label="{group}"]"#))
+        .collect();
     page.locator(format!(
-        r#".theoria-controls input[type=text][aria-label="{name}"]"#
+        r#".theoria-controls{scope} input[type=text][aria-label="{name}"]"#
     ))
 }
 
@@ -173,8 +180,7 @@ async fn following_the_notice_s_link_in_the_page_story_stays_in_the_gallery() ->
 }
 
 /// Records, in `window.__redrawn`, each element of the stage whose children
-/// or text change, other than the stylesheet and the theme's Rust above the
-/// page.
+/// or text change, other than the stylesheet.
 const WATCH_FOR_A_REDRAW: &str = r"
     window.__redrawn = [];
     new MutationObserver((records) => {
@@ -184,7 +190,7 @@ const WATCH_FOR_A_REDRAW: &str = r"
                 : record.target.parentElement;
             if (!node) {
                 window.__redrawn.push('text taken out of the page');
-            } else if (!node.closest('#pyle-styles, #theme-source')) {
+            } else if (!node.closest('#pyle-styles')) {
                 window.__redrawn.push(node.outerHTML.slice(0, 120));
             }
         }
@@ -203,7 +209,7 @@ async fn an_edit_to_the_theme_writes_the_stylesheet_again_and_redraws_nothing_el
         page.evaluate_expression(WATCH_FOR_A_REDRAW)
             .await
             .context("watch the stage")?;
-        control(page, "accent")
+        control(page, &["palette", "accent"])
             .fill("#ff0000", None)
             .await
             .context("make the accent red")?;
@@ -228,7 +234,7 @@ async fn an_edit_to_the_bar_s_classes_keeps_the_version_picked_in_it() -> Result
     with_gallery(async |page: &Page, origin: &str| {
         show(page, origin, "Version bar/Playground").await?;
         pick(page, "0.15.0").await?;
-        control(page, "class")
+        control(page, &["class"])
             .fill("sticky", None)
             .await
             .context("give the bar a class")?;
@@ -252,7 +258,7 @@ async fn an_edit_to_the_bar_s_notice_keeps_the_version_picked_in_it() -> Result<
     with_gallery(async |page: &Page, origin: &str| {
         show(page, origin, "Version bar/Playground").await?;
         pick(page, "0.15.0").await?;
-        control(page, "dev_notice")
+        control(page, &["dev_notice"])
             .fill("Not released yet.", None)
             .await
             .context("give the bar other words for main's build")?;

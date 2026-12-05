@@ -45,8 +45,10 @@ of intent, and the mistake a first use makes.
 
 - By hand: in a clone of pyle, `cargo theoria serve`, then the story
   "Theme/Playground" at http://localhost:8081. One control per field (a
-  color picker per palette field, the radius in rem, a font from a short
-  list); the block above the page is the `Theme` as Rust.
+  color picker per palette field, the radius and font as CSS text, and
+  `dark` as a group with a switch, off at the start, whose fields start at
+  `Palette::default()`, the default theme's dark palette); under the
+  controls the panel shows the `Theme` as Rust, with a Copy button.
 - As an agent: write the `Theme` in the site, then check it where the site
   shows it, in the site's theoria gallery (below) or the built site. The
   fields and what draws with each: `page` behind the whole page, with the

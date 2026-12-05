@@ -103,10 +103,12 @@ Each field is CSS, so `"#f2d16b"` and `"rgb(36 56 50 / 0.8)"` both work.
 
 To design one, run pyle's gallery (`cargo theoria serve` in a clone, under
 Development below) and open "Theme/Playground". Each control is one
-field: a color for each part of the palette, the radius in rem, and a
-font from a short list (for another, edit the Rust you paste). The
-stylesheet is written again as you edit, and the block above the page is
-the `Theme` as Rust, to paste into the site.
+field: a color for each part of the palette, and the radius and the font
+stack as CSS text. `dark` starts off; turn it on to design the second
+palette, which starts at the default theme's dark one (`Palette::default()`),
+and set your system to dark to see it. The stylesheet is written again as
+you edit, and under the controls the panel shows the `Theme` as Rust, with
+a Copy button, to paste into the site.
 
 A site with its own theoria gallery shows pyle's components there, under
 the theme it mounts. Turn on pyle's `stories` feature where the site's
