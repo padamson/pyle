@@ -1067,7 +1067,7 @@ dependencies = [
 [[package]]
 name = "leptotes"
 version = "0.1.0"
-source = "git+https://github.com/padamson/leptotes?branch=main#57a0814f0bfcb54a95bfc4211a81a39d92198431"
+source = "git+https://github.com/padamson/leptotes?branch=main#79238717a872e6bfbed9e170d7bf64fead2bbce5"
 dependencies = [
  "cssparser",
  "html5ever",
