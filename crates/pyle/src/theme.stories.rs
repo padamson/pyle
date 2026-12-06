@@ -53,7 +53,7 @@ mod tests {
 
     use super::*;
     use crate::Palette;
-    use crate::components::test_support::{styles_of, stylesheets};
+    use crate::components::test_support::{self, styles_of, stylesheets};
 
     /// The control of the field `name` in `fields`.
     fn field(fields: GroupControl, name: &str) -> ArgControl {
@@ -71,17 +71,10 @@ mod tests {
         fields
     }
 
-    /// The playground, built and then given `edit` through its controls
-    /// before it is drawn, so what it draws with is read from the theme
-    /// when drawn, not when built. `edit` is given the group of the theme's
+    /// The playground, drawn after `edit` is given the group of the theme's
     /// fields.
     fn drawn_after(edit: impl FnOnce(GroupControl) + Send + Sync + 'static) -> Dom {
-        leptotes::dom(move || {
-            let story = playground();
-            let view = story.view();
-            edit(group(story.arg("theme").expect("a theme arg").control()));
-            view
-        })
+        test_support::drawn_after(playground, "theme", |theme| edit(group(theme)))
     }
 
     #[test]

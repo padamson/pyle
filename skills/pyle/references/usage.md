@@ -35,6 +35,16 @@ of intent, and the mistake a first use makes.
 - `<Hero title tagline>{links}</Hero>`: the opening section. `tagline` and
   the children (links or buttons, in a row under the tagline) are
   optional. Also takes `class`.
+- `<Icon path />`: one glyph from SVG path data on a 24-unit square,
+  filled in the color of the text around it. `pyle::icons` holds the ones
+  pyle's sections use (`GITHUB`, `DOCS_RS`, `TICK`, `BOX`, `CLOSE`); a
+  site's own mark is its path data. Optional: `size` (a CSS length; 1.25em
+  when unset), `label` (unset, the icon is decoration and hidden from
+  assistive technology; set, it is an image with that name), and `class`.
+  A `size` outranks a class, so an icon sized from `class` leaves `size`
+  unset. An icon has no margin: the space beside it is its container's,
+  and a hero's link sets a gap between an icon and its words.
+  "Icon/Playground" in pyle's gallery tries path data before it goes in.
 - A page is pyle's sections and nothing else. A section the site needs and
   pyle lacks is built in pyle first, with stories and tests.
 - First-use mistake: wrapping sections in the site's own `<div>`s for

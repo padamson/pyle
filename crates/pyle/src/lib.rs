@@ -36,7 +36,9 @@ mod components;
 mod theme;
 mod versions;
 
-pub use components::{DEFAULT_DEV_NOTICE, Hero, LandingPage, VersionBar, VersionSwitcher};
+pub use components::{
+    DEFAULT_DEV_NOTICE, Hero, Icon, LandingPage, VersionBar, VersionSwitcher, icons,
+};
 pub use pyle_core::{Manifest, Prefix, Snapshot, Version};
 pub use theme::{Palette, PyleStyles, Theme, stylesheet};
 pub use versions::{Notice, VersionOption, notice, version_options};

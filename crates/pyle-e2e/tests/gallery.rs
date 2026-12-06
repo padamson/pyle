@@ -17,6 +17,7 @@ use anyhow::{Context, Result, ensure};
 use axum::Router;
 use playwright_rs::protocol::{Locator, Page};
 use playwright_rs::{expect, expect_page};
+use pyle::icons::TICK;
 use tower_http::services::ServeDir;
 
 /// Runs `body` on a page showing the gallery, which `body` is given the
@@ -201,6 +202,18 @@ const WATCH_FOR_A_REDRAW: &str = r"
     });
 ";
 
+/// Fails if, by the next frame, anything in the stage has changed since
+/// `WATCH_FOR_A_REDRAW` began watching, other than the stylesheet.
+async fn nothing_was_redrawn(page: &Page) -> Result<()> {
+    after_the_next_frame(page).await?;
+    let redrawn: Vec<String> = page
+        .evaluate("window.__redrawn", None::<&()>)
+        .await
+        .context("read what the observer saw")?;
+    ensure!(redrawn.is_empty(), "the edit redrew {redrawn:#?}");
+    Ok(())
+}
+
 #[tokio::test]
 #[ignore = "needs the built gallery and Chromium; run with --run-ignored all after cargo theoria build"]
 async fn an_edit_to_the_theme_writes_the_stylesheet_again_and_redraws_nothing_else() -> Result<()> {
@@ -217,13 +230,28 @@ async fn an_edit_to_the_theme_writes_the_stylesheet_again_and_redraws_nothing_el
             .to_contain_text("#ff0000")
             .await
             .context("the stylesheet is written again with the new accent")?;
-        after_the_next_frame(page).await?;
-        let redrawn: Vec<String> = page
-            .evaluate("window.__redrawn", None::<&()>)
+        nothing_was_redrawn(page).await
+    })
+    .await
+}
+
+#[tokio::test]
+#[ignore = "needs the built gallery and Chromium; run with --run-ignored all after cargo theoria build"]
+async fn an_edit_to_the_icon_s_path_changes_its_path_data_and_redraws_nothing() -> Result<()> {
+    with_gallery(async |page: &Page, origin: &str| {
+        show(page, origin, "Icon/Playground").await?;
+        page.evaluate_expression(WATCH_FOR_A_REDRAW)
             .await
-            .context("read what the observer saw")?;
-        ensure!(redrawn.is_empty(), "the edit redrew {redrawn:#?}");
-        Ok(())
+            .context("watch the stage")?;
+        control(page, &["path"])
+            .fill(TICK, None)
+            .await
+            .context("give the icon the tick's path")?;
+        expect(page.locator(".theoria-stage .pyle-icon path"))
+            .to_have_attribute("d", TICK)
+            .await
+            .context("the icon draws the tick")?;
+        nothing_was_redrawn(page).await
     })
     .await
 }

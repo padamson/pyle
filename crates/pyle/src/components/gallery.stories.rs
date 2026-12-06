@@ -7,7 +7,8 @@ use pyle_core::{Manifest, Prefix, Snapshot, Version};
 use theoria::Stories;
 
 use super::{
-    DEFAULT_DEV_NOTICE, Hero, LandingPage, hero_stories, landing_page_stories, version_bar_stories,
+    DEFAULT_DEV_NOTICE, Hero, LandingPage, hero_stories, icon_stories, landing_page_stories,
+    version_bar_stories,
 };
 use crate::{PyleStyles, Theme};
 
@@ -95,6 +96,7 @@ pub fn stories() -> Stories {
         .into_iter()
         .chain(version_bar_stories::stories())
         .chain(hero_stories::for_site(StorySite::default()))
+        .chain(icon_stories::stories())
         .chain(crate::theme::stories::stories())
         .collect()
 }
@@ -116,8 +118,14 @@ pub fn stories() -> Stories {
 /// # let names: Vec<&str> = all_stories().into_iter().map(|story| story.name()).collect();
 /// # let under = |group: &str| names.iter().filter(|name| name.starts_with(group)).count();
 /// # assert_eq!(
-/// #     (under("Landing page/"), under("Version bar/"), under("Hero/"), names.len()),
-/// #     (1, 5, 2, 8),
+/// #     (
+/// #         under("Landing page/"),
+/// #         under("Version bar/"),
+/// #         under("Hero/"),
+/// #         under("Icon/"),
+/// #         names.len()
+/// #     ),
+/// #     (1, 5, 2, 1, 9),
 /// #     "{names:?}"
 /// # );
 /// ```
@@ -129,6 +137,7 @@ pub fn stories_for(site: StorySite) -> Stories {
         .into_iter()
         .chain(version_bar_stories::for_site(site))
         .chain(hero_stories::for_site(site))
+        .chain(icon_stories::for_site(site))
         .collect()
 }
 

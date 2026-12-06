@@ -38,6 +38,12 @@
   text-decoration: underline;
 }
 
+.pyle-hero-actions a:has(> .pyle-icon) {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5em;
+}
+
 .pyle-hero-actions a:hover {
   color: var(--pyle-accent-hover);
 }

@@ -3,7 +3,7 @@
 //! deploy and drive.
 
 use leptos::prelude::*;
-use pyle::{Hero, LandingPage, Prefix, PyleStyles, Snapshot, VersionSwitcher};
+use pyle::{Hero, Icon, LandingPage, Prefix, PyleStyles, Snapshot, VersionSwitcher, icons};
 
 /// The snapshot this build is, from `SITE_VERSION` at build time.
 const SITE_VERSION: &str = env!("SITE_VERSION");
@@ -22,7 +22,10 @@ fn App() -> impl IntoView {
                 title="pyle"
                 tagline="The Leptos components my project landing pages are built from, so a fix lands once for every site."
             >
-                <a href="https://github.com/padamson/pyle">"Source"</a>
+                <a href="https://github.com/padamson/pyle">
+                    <Icon path=icons::GITHUB />
+                    "Source"
+                </a>
             </Hero>
         </LandingPage>
     }

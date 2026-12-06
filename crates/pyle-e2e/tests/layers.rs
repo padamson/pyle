@@ -1,7 +1,8 @@
 //! The cascade between a site's stylesheet and pyle's, in Chromium, on
 //! static pages: the site's stylesheet, then pyle's (which arrives after
 //! the site's, as `PyleStyles` does), then the version bar with a utility
-//! class from the site on it, and a hero.
+//! class from the site on it, a hero with two links, one of them holding
+//! an icon, and an icon in a line of text.
 //!
 //! The Tailwind cases read stylesheets built by Tailwind 4.3.5, the release
 //! the sites use, and committed beside this file
@@ -19,7 +20,7 @@ use anyhow::{Context, Result, ensure};
 use leptos::prelude::*;
 use playwright_rs::expect;
 use playwright_rs::protocol::Page;
-use pyle::{Hero, Prefix, Snapshot, Theme, Version, VersionBar};
+use pyle::{Hero, Icon, Prefix, Snapshot, Theme, Version, VersionBar, icons};
 
 /// The site's utility on the bar, in Tailwind's arbitrary-value form so
 /// that its computed color is plain.
@@ -58,8 +59,17 @@ fn tailwind(name: &str) -> Result<String> {
         .with_context(|| format!("read {path}; run ./scripts/tailwind-fixtures.sh"))
 }
 
+/// The hero's link with an icon in it, and the one without.
+const ICON_LINK: &str = ".pyle-hero-actions a[href='#source']";
+const PLAIN_LINK: &str = ".pyle-hero-actions a[href='#docs']";
+
+/// The icon in a line of text, outside any row.
+const INLINE_ICON: &str = "#line .pyle-icon";
+
 /// A page holding `site_css`, then pyle's stylesheet, then the bar with
-/// `class` on it and a hero with a link.
+/// `class` on it, a hero with two links ([`ICON_LINK`], then
+/// [`PLAIN_LINK`], whose words are in two elements), and a paragraph
+/// holding [`INLINE_ICON`].
 fn page_with(site_css: &str, class: &'static str) -> String {
     let sections = leptotes::render(move || {
         view! {
@@ -70,8 +80,16 @@ fn page_with(site_css: &str, class: &'static str) -> String {
                 class
             />
             <Hero title="Project name">
-                <a href="#source">"Source"</a>
+                <a href="#source">
+                    <Icon path=icons::GITHUB />
+                    "Source"
+                </a>
+                <a href="#docs">
+                    <strong>"Read"</strong>
+                    " the docs"
+                </a>
             </Hero>
+            <p id="line">"Done " <Icon path=icons::TICK /></p>
         }
     });
     format!(
@@ -132,10 +150,82 @@ async fn tailwind_s_reset_leaves_the_menu_its_border() -> Result<()> {
 async fn tailwind_s_reset_leaves_the_hero_s_links_underlined() -> Result<()> {
     let html = page_with(&tailwind("tailwind-ordered")?, "");
     on(html, async |page: &Page| {
-        expect(page.locator(".pyle-hero-actions a"))
+        expect(page.locator(PLAIN_LINK))
             .to_have_css("text-decoration-line", "underline")
             .await
             .context("the link keeps pyle's underline over the reset's none")
+    })
+    .await
+}
+
+// Tailwind's reset makes every `<svg>` a block, which would put the icon on
+// a line of its own.
+#[tokio::test]
+#[ignore = "needs Chromium; run with --run-ignored all"]
+async fn tailwind_s_reset_leaves_an_icon_in_its_line_of_text() -> Result<()> {
+    let html = page_with(&tailwind("tailwind-ordered")?, "");
+    on(html, async |page: &Page| {
+        expect(page.locator(INLINE_ICON))
+            .to_have_css("display", "inline-block")
+            .await
+            .context("the icon keeps pyle's display over the reset's block")
+    })
+    .await
+}
+
+/// The icon's own `width` and `height` attributes say 24 pixels, for a page
+/// without pyle's stylesheet. With it, the icon is 1.25em square: 20 pixels
+/// in 16-pixel text.
+#[tokio::test]
+#[ignore = "needs Chromium; run with --run-ignored all"]
+async fn an_icon_is_1_25em_square_whatever_its_own_attributes_say() -> Result<()> {
+    on(page_with("", ""), async |page: &Page| {
+        let icon = page.locator(INLINE_ICON);
+        expect(icon.clone())
+            .to_have_css("width", "20px")
+            .await
+            .context("the icon is 1.25em wide")?;
+        expect(icon)
+            .to_have_css("height", "20px")
+            .await
+            .context("the icon is 1.25em high")
+    })
+    .await
+}
+
+/// The hero's row is a flex container, so a link in it computes to `flex`
+/// where its rule says `inline-flex`, and to `block` where it says nothing.
+#[tokio::test]
+#[ignore = "needs Chromium; run with --run-ignored all"]
+async fn a_hero_link_sets_a_gap_between_its_icon_and_its_words() -> Result<()> {
+    on(page_with("", ""), async |page: &Page| {
+        let link = page.locator(ICON_LINK);
+        expect(link.clone())
+            .to_have_css("display", "flex")
+            .await
+            .context("the link is a row")?;
+        expect(link.clone())
+            .to_have_css("align-items", "center")
+            .await
+            .context("the icon is centered on its words")?;
+        expect(link)
+            .to_have_css("column-gap", "8px")
+            .await
+            .context("the gap is 0.5em of the link's 16-pixel text")
+    })
+    .await
+}
+
+/// A row would set each run of a link's words apart as its own box, with
+/// the gap between them.
+#[tokio::test]
+#[ignore = "needs Chromium; run with --run-ignored all"]
+async fn a_hero_link_with_no_icon_stays_one_run_of_text() -> Result<()> {
+    on(page_with("", ""), async |page: &Page| {
+        expect(page.locator(PLAIN_LINK))
+            .to_have_css("display", "block")
+            .await
+            .context("the link is not a row")
     })
     .await
 }

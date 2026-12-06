@@ -5,15 +5,17 @@
 //! what the stories share and gathers them.
 
 mod hero;
+mod icon;
 mod landing_page;
 mod version_bar;
 
 pub use hero::Hero;
+pub use icon::{Icon, icons};
 pub use landing_page::LandingPage;
 pub use version_bar::{DEFAULT_DEV_NOTICE, VersionBar, VersionSwitcher};
 
 /// Every component's rules, for the one stylesheet.
-pub(crate) const CSS: &[&str] = &[landing_page::CSS, version_bar::CSS, hero::CSS];
+pub(crate) const CSS: &[&str] = &[landing_page::CSS, version_bar::CSS, hero::CSS, icon::CSS];
 
 /// A component's own class, then the site's `extra` classes after it.
 fn classes(own: &str, extra: &str) -> String {
@@ -62,6 +64,39 @@ pub(crate) mod test_support {
             .collect()
     }
 
+    /// The declarations in a `style` attribute, however Leptos punctuates
+    /// it.
+    pub(crate) fn declarations(style: Option<&str>) -> BTreeSet<&str> {
+        style
+            .unwrap_or_default()
+            .split(';')
+            .map(str::trim)
+            .filter(|declaration| !declaration.is_empty())
+            .collect()
+    }
+
+    /// The story `build` makes, drawn after `edit` is given the control of
+    /// its arg `arg`. The story is built and its view taken before the edit,
+    /// so a value read once, when the story is built, would be the first
+    /// one and fail the test.
+    pub(crate) fn drawn_after(
+        build: fn() -> theoria::Story,
+        arg: &'static str,
+        edit: impl FnOnce(theoria::ArgControl) + Send + Sync + 'static,
+    ) -> Dom {
+        leptotes::dom(move || {
+            let story = build();
+            let view = story.view();
+            edit(
+                story
+                    .arg(arg)
+                    .unwrap_or_else(|| panic!("no arg `{arg}`"))
+                    .control(),
+            );
+            view
+        })
+    }
+
     /// Every class an element of `dom` carries that has no rule in pyle's stylesheet. A
     /// class renamed in a component and not in its rules leaves that part
     /// unstyled, and no other native test would say so.
@@ -107,6 +142,10 @@ mod version_bar_stories;
 #[cfg(any(test, feature = "stories"))]
 #[path = "hero.stories.rs"]
 mod hero_stories;
+
+#[cfg(any(test, feature = "stories"))]
+#[path = "icon.stories.rs"]
+mod icon_stories;
 
 #[cfg(any(test, feature = "stories"))]
 #[path = "landing_page.stories.rs"]
