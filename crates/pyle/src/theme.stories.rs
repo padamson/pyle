@@ -49,7 +49,7 @@ pub fn stories() -> Vec<Story> {
 #[cfg(test)]
 mod tests {
     use leptotes::Dom;
-    use theoria::{ArgControl, Color, GroupControl};
+    use theoria::{ArgControl, Bounded, Color, GroupControl};
 
     use super::*;
     use crate::Palette;
@@ -101,6 +101,37 @@ mod tests {
                 accent: "rebeccapurple",
                 ..START.palette
             },
+            ..START
+        };
+        assert_eq!(stylesheets(&dom), [styles_of(&edited)], "{dom}");
+    }
+
+    #[test]
+    fn the_radius_starts_on_a_slider_from_0_to_2_rem_in_eighths() {
+        Owner::new().with(|| {
+            let ArgControl::Bounded(radius) = field(
+                group(playground().arg("theme").expect("a theme arg").control()),
+                "radius",
+            ) else {
+                panic!("`radius` did not get a slider");
+            };
+            assert_eq!(
+                radius.get_untracked(),
+                Bounded::new(0.25).min(0.0).max(2.0).step(0.125)
+            );
+        });
+    }
+
+    #[test]
+    fn a_radius_set_on_its_slider_is_written_in_rem() {
+        let dom = drawn_after(|theme| {
+            let ArgControl::Bounded(radius) = field(theme, "radius") else {
+                panic!("`radius` did not get a slider");
+            };
+            radius.set(Bounded::new(0.5));
+        });
+        let edited = Theme {
+            radius: "0.5rem",
             ..START
         };
         assert_eq!(stylesheets(&dom), [styles_of(&edited)], "{dom}");

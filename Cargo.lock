@@ -1960,7 +1960,7 @@ dependencies = [
 [[package]]
 name = "theoria"
 version = "0.1.0"
-source = "git+https://github.com/padamson/theoria?branch=main#294a774aca854a93650e57d0254c23c14993c689"
+source = "git+https://github.com/padamson/theoria?branch=main#8878872af630c064fb0598c000c428989daa3e1a"
 dependencies = [
  "form_urlencoded",
  "js-sys",
@@ -1974,7 +1974,7 @@ dependencies = [
 [[package]]
 name = "theoria-cli"
 version = "0.1.0"
-source = "git+https://github.com/padamson/theoria?branch=main#294a774aca854a93650e57d0254c23c14993c689"
+source = "git+https://github.com/padamson/theoria?branch=main#8878872af630c064fb0598c000c428989daa3e1a"
 dependencies = [
  "anyhow",
  "clap",
@@ -1985,7 +1985,7 @@ dependencies = [
 [[package]]
 name = "theoria-macros"
 version = "0.1.0"
-source = "git+https://github.com/padamson/theoria?branch=main#294a774aca854a93650e57d0254c23c14993c689"
+source = "git+https://github.com/padamson/theoria?branch=main#8878872af630c064fb0598c000c428989daa3e1a"
 dependencies = [
  "proc-macro2",
  "quote",

@@ -15,7 +15,7 @@ pub(crate) mod stories;
 #[cfg_attr(
     any(test, feature = "stories"),
     derive(theoria::StoryArg),
-    story_arg(color)
+    story_arg(color, seed = DARK)
 )]
 pub struct Palette {
     /// Behind the whole page.
@@ -54,6 +54,10 @@ pub struct Theme {
     /// a site that looks the same either way.
     pub dark: Option<Palette>,
     /// How round a control's corners are, as a CSS length.
+    #[cfg_attr(
+        any(test, feature = "stories"),
+        story_arg(length(min = 0, max = 2, step = 0.125, unit = "rem"))
+    )]
     pub radius: &'static str,
     /// The font stack, as CSS `font-family` takes it.
     pub font: &'static str,
@@ -64,14 +68,6 @@ impl Default for Theme {
     /// that has not chosen one.
     fn default() -> Self {
         DEFAULT
-    }
-}
-
-impl Default for Palette {
-    /// The default theme's dark palette, a place to start designing a
-    /// site's own. Not the light one: that is `Theme::default().palette`.
-    fn default() -> Self {
-        DARK
     }
 }
 
@@ -267,11 +263,6 @@ mod tests {
             .filter(|name| !css.contains(&format!("  {name}: ")))
             .collect();
         assert_eq!(unset, Vec::<&str>::new(), "{css}");
-    }
-
-    #[test]
-    fn the_default_palette_is_the_default_theme_s_dark_one() {
-        assert_eq!(Some(Palette::default()), Theme::default().dark);
     }
 
     #[test]

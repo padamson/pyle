@@ -38,6 +38,12 @@ Take it from git, pinned to a commit:
 pyle = { git = "https://github.com/padamson/pyle", rev = "<sha>" }
 ```
 
+pyle's `stories` feature takes theoria from its `main` branch, and a
+site's `Cargo.lock` keeps the theoria commit it already has when the pin
+moves. So when you move the pin, run `cargo update -p theoria` too: pyle's
+stories may use a part of theoria newer than the commit your lockfile
+records.
+
 ## Building a page
 
 Mount `PyleStyles` once with the site's theme, then a `LandingPage` with
@@ -103,9 +109,9 @@ Each field is CSS, so `"#f2d16b"` and `"rgb(36 56 50 / 0.8)"` both work.
 
 To design one, run pyle's gallery (`cargo theoria serve` in a clone, under
 Development below) and open "Theme/Playground". Each control is one
-field: a color for each part of the palette, and the radius and the font
-stack as CSS text. `dark` starts off; turn it on to design the second
-palette, which starts at the default theme's dark one (`Palette::default()`),
+field: a color for each part of the palette, the radius as a slider in
+rem, and the font stack as CSS text. `dark` starts off; turn it on to
+design the second palette, which starts at the default theme's dark one,
 and set your system to dark to see it. The stylesheet is written again as
 you edit, and under the controls the panel shows the `Theme` as Rust, with
 a Copy button, to paste into the site.
