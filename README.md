@@ -101,6 +101,11 @@ A site with its own `base` and `utilities` layers writes `@layer base,
 pyle, utilities;`. Without the line, pyle's layer is declared last and
 outranks the utilities.
 
+A reset outside any layer outranks every rule of pyle's, so put it in a
+layer below `pyle`. One that zeroes padding (`* { padding: 0 }`, or
+Tailwind v3's) would otherwise take the room the version menu keeps for
+its arrow, and the version would run under it.
+
 ## Choosing a theme
 
 A site's look is a `Theme`: a palette (the page's color among them), an

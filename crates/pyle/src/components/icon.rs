@@ -102,6 +102,8 @@ pub mod icons {
         BOX = "M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Zm.4 2.4v13.2h13.2V5.4Z";
         /// A cross, for closing a popover.
         CLOSE = "M4.8 6.5 6.5 4.8 12 10.3 17.5 4.8 19.2 6.5 13.7 12 19.2 17.5 17.5 19.2 12 13.7 6.5 19.2 4.8 17.5 10.3 12Z";
+        /// A chevron pointing down, for a menu that opens.
+        CHEVRON_DOWN = "M6.4 7.5 12 13.1 17.6 7.5 19.3 9.2 12 16.5 4.7 9.2Z";
     }
 }
 

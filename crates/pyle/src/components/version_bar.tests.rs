@@ -8,6 +8,7 @@ use pyle_core::{Manifest, Prefix, Snapshot, Version};
 
 use super::{BAR, DEFAULT_DEV_NOTICE, NOTICE_WORDS, VersionBar, VersionSwitcher, message};
 use crate::components::test_support::unruled_classes;
+use crate::icons::CHEVRON_DOWN;
 use crate::versions::Notice;
 
 const V13: Version = Version::new(0, 13, 0);
@@ -63,6 +64,19 @@ fn the_bar_keeps_the_ids_a_site_s_tests_find_it_by() {
             dom.count("select#version-select")
         ),
         (1, 1),
+        "{dom}"
+    );
+}
+
+#[test]
+fn the_menu_is_followed_by_a_chevron_that_assistive_technology_skips() {
+    let dom = bar(Snapshot::Dev, releases());
+    assert_eq!(
+        (
+            dom.attrs("select + svg path", "d"),
+            dom.attrs("select + svg", "aria-hidden")
+        ),
+        (vec![Some(CHEVRON_DOWN)], vec![Some("true")]),
         "{dom}"
     );
 }

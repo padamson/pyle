@@ -22,13 +22,32 @@
   color: var(--pyle-text-muted);
 }
 
+.pyle-version-menu {
+  display: inline-grid;
+  align-items: center;
+  color: var(--pyle-text);
+}
+
+.pyle-version-menu > * {
+  grid-area: 1 / 1;
+}
+
 .pyle-version-select {
+  appearance: none;
   border: 1px solid var(--pyle-border);
   border-radius: var(--pyle-radius);
   background: var(--pyle-surface-strong);
-  color: var(--pyle-text);
+  color: inherit;
   font: inherit;
-  padding: 0.25rem 0.5rem;
+  padding: 0.25rem calc(1em + 1rem) 0.25rem 0.5rem;
+}
+
+.pyle-version-menu > .pyle-icon {
+  justify-self: end;
+  width: 1em;
+  height: 1em;
+  margin-right: 0.5rem;
+  pointer-events: none;
 }
 
 .pyle-version-notice {

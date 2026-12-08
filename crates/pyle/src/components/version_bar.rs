@@ -7,6 +7,7 @@ use leptos::task::spawn_local;
 use pyle_core::{Manifest, Prefix, Snapshot};
 
 use super::classes;
+use super::icon::{Icon, icons};
 use crate::versions::{Notice, notice, version_options};
 
 /// The bar's rules, which [`crate::stylesheet`] puts in `@layer pyle`.
@@ -82,28 +83,31 @@ pub fn VersionBar(
                 <label for="version-select" class="pyle-version-label">
                     "Version"
                 </label>
-                <select
-                    id="version-select"
-                    class="pyle-version-select"
-                    node_ref=menu
-                    on:change=select
-                >
-                    {move || {
-                        options()
-                            .into_iter()
-                            .map(|option| {
-                                view! {
-                                    <option
-                                        value=option.snapshot.to_string()
-                                        selected=option.selected
-                                    >
-                                        {option.label()}
-                                    </option>
-                                }
-                            })
-                            .collect_view()
-                    }}
-                </select>
+                <span class="pyle-version-menu">
+                    <select
+                        id="version-select"
+                        class="pyle-version-select"
+                        node_ref=menu
+                        on:change=select
+                    >
+                        {move || {
+                            options()
+                                .into_iter()
+                                .map(|option| {
+                                    view! {
+                                        <option
+                                            value=option.snapshot.to_string()
+                                            selected=option.selected
+                                        >
+                                            {option.label()}
+                                        </option>
+                                    }
+                                })
+                                .collect_view()
+                        }}
+                    </select>
+                    <Icon path=icons::CHEVRON_DOWN />
+                </span>
                 {move || {
                     note()
                         .map(|note| {

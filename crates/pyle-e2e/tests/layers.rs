@@ -66,6 +66,10 @@ const PLAIN_LINK: &str = ".pyle-hero-actions a[href='#docs']";
 /// The icon in a line of text, outside any row.
 const INLINE_ICON: &str = "#line .pyle-icon";
 
+/// The bar's menu, and the arrow drawn over its right end.
+const MENU: &str = "#version-select";
+const MENU_ARROW: &str = ".pyle-version-menu > .pyle-icon";
+
 /// A page holding `site_css`, then pyle's stylesheet, then the bar with
 /// `class` on it, a hero with two links ([`ICON_LINK`], then
 /// [`PLAIN_LINK`], whose words are in two elements), and a paragraph
@@ -140,6 +144,204 @@ async fn tailwind_s_reset_leaves_the_menu_its_border() -> Result<()> {
             .to_have_css("border-top-width", "1px")
             .await
             .context("the menu keeps pyle's border over the reset's zero")
+    })
+    .await
+}
+
+/// The platform's own control, which Safari draws in place of the menu's
+/// box, ignores the menu's corner radius.
+#[tokio::test]
+#[ignore = "needs Chromium; run with --run-ignored all"]
+async fn the_menu_is_drawn_by_pyle_and_not_by_the_platform() -> Result<()> {
+    on(page_with("", ""), async |page: &Page| {
+        expect(page.locator(MENU))
+            .to_have_css("appearance", "none")
+            .await
+            .context("the menu has no appearance of the platform's")
+    })
+    .await
+}
+
+#[tokio::test]
+#[ignore = "needs Chromium; run with --run-ignored all"]
+async fn a_click_on_the_menu_s_arrow_lands_on_the_menu() -> Result<()> {
+    on(page_with("", ""), async |page: &Page| {
+        let hit: String = page
+            .locator(MENU_ARROW)
+            .evaluate(
+                "(arrow) => { const r = arrow.getBoundingClientRect(); \
+                 return document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2).id; }",
+                None::<()>,
+            )
+            .await
+            .context("find what is under the arrow's middle")?;
+        ensure!(
+            hit == "version-select",
+            "a click on the arrow lands on {hit:?}"
+        );
+        Ok(())
+    })
+    .await
+}
+
+/// Where the menu's words end, where its arrow starts and ends, and where
+/// its right border starts, in CSS pixels from the left of the page.
+async fn menu_and_arrow(page: &Page) -> Result<[f64; 4]> {
+    page.locator(MENU)
+        .evaluate(
+            "(menu) => { const m = menu.getBoundingClientRect(); const s = getComputedStyle(menu); \
+             const a = menu.nextElementSibling.getBoundingClientRect(); \
+             const border = m.right - parseFloat(s.borderRightWidth); \
+             return [border - parseFloat(s.paddingRight), a.left, a.right, border]; }",
+            None::<()>,
+        )
+        .await
+        .context("measure the menu and its arrow")
+}
+
+/// Tailwind's reset zeroes the menu's padding, which would run the version
+/// under the arrow.
+#[tokio::test]
+#[ignore = "needs Chromium; run with --run-ignored all"]
+async fn the_menu_s_words_stop_before_its_arrow_under_tailwind_s_reset() -> Result<()> {
+    let html = page_with(&tailwind("tailwind-ordered")?, "");
+    on(html, async |page: &Page| {
+        let [words_end, arrow_start, ..] = menu_and_arrow(page).await?;
+        ensure!(
+            words_end <= arrow_start,
+            "the words end at {words_end}, past the arrow's start at {arrow_start}"
+        );
+        Ok(())
+    })
+    .await
+}
+
+#[tokio::test]
+#[ignore = "needs Chromium; run with --run-ignored all"]
+async fn the_menu_s_arrow_sits_inside_its_border() -> Result<()> {
+    on(page_with("", ""), async |page: &Page| {
+        let [.., arrow_end, border] = menu_and_arrow(page).await?;
+        ensure!(
+            arrow_end <= border,
+            "the arrow ends at {arrow_end}, past the border's start at {border}"
+        );
+        Ok(())
+    })
+    .await
+}
+
+/// A site's size for the bar's text, outside any layer, so it outranks
+/// pyle's 14 pixels.
+const OWN_BAR_TEXT_SIZE: &str = "#version-switcher { font-size: 32px; }";
+
+/// The arrow grows with the bar's text, so its room does too.
+#[tokio::test]
+#[ignore = "needs Chromium; run with --run-ignored all"]
+async fn the_menu_s_words_stop_before_its_arrow_in_larger_text() -> Result<()> {
+    on(page_with(OWN_BAR_TEXT_SIZE, ""), async |page: &Page| {
+        let [words_end, arrow_start, ..] = menu_and_arrow(page).await?;
+        ensure!(
+            words_end <= arrow_start,
+            "the words end at {words_end}, past the arrow's start at {arrow_start}"
+        );
+        Ok(())
+    })
+    .await
+}
+
+/// The bar's text is 14 pixels under the default theme.
+#[tokio::test]
+#[ignore = "needs Chromium; run with --run-ignored all"]
+async fn the_menu_s_arrow_is_as_wide_and_as_high_as_the_bar_s_text() -> Result<()> {
+    on(page_with("", ""), async |page: &Page| {
+        let arrow = page.locator(MENU_ARROW);
+        expect(arrow.clone())
+            .to_have_css("width", "14px")
+            .await
+            .context("the arrow is 1em wide")?;
+        expect(arrow)
+            .to_have_css("height", "14px")
+            .await
+            .context("the arrow is 1em high")
+    })
+    .await
+}
+
+#[tokio::test]
+#[ignore = "needs Chromium; run with --run-ignored all"]
+async fn the_menu_s_arrow_is_centered_on_the_menu_s_height() -> Result<()> {
+    on(page_with("", ""), async |page: &Page| {
+        let [menu, arrow]: [f64; 2] = page
+            .locator(MENU)
+            .evaluate(
+                "(menu) => [menu, menu.nextElementSibling].map((el) => { \
+                 const r = el.getBoundingClientRect(); return r.y + r.height / 2; })",
+                None::<()>,
+            )
+            .await
+            .context("measure the menu and its arrow")?;
+        ensure!(
+            (menu - arrow).abs() < 0.5,
+            "the menu's middle is at {menu} and the arrow's at {arrow}"
+        );
+        Ok(())
+    })
+    .await
+}
+
+/// A positioned box is drawn over a fixed header that sets no `z-index`,
+/// while the rest of the bar scrolls under it.
+#[tokio::test]
+#[ignore = "needs Chromium; run with --run-ignored all"]
+async fn a_site_s_fixed_header_covers_the_menu_as_it_does_the_rest_of_the_bar() -> Result<()> {
+    on(page_with("", ""), async |page: &Page| {
+        let on_top: String = page
+            .locator(MENU)
+            .evaluate(
+                "(menu) => { const header = document.createElement('div'); header.id = 'header'; \
+                 header.style.cssText = 'position: fixed; inset: 0 0 auto 0; height: 200px; background: white'; \
+                 document.body.prepend(header); const m = menu.getBoundingClientRect(); \
+                 return document.elementFromPoint(m.x + m.width / 2, m.y + m.height / 2).id; }",
+                None::<()>,
+            )
+            .await
+            .context("find what is drawn at the menu's middle")?;
+        ensure!(on_top == "header", "{on_top:?} is drawn over the header");
+        Ok(())
+    })
+    .await
+}
+
+/// The default theme's text, as a computed style.
+const PYLE_TEXT: &str = "rgb(31, 35, 40)";
+
+/// A site's color for the bar, outside any layer, so it outranks pyle, and
+/// a reset that has a menu take the color around it, as Tailwind 3's does.
+const OWN_BAR_COLOR: &str =
+    "#version-switcher { color: rgb(255 0 255); } select { color: inherit; }";
+
+/// The menu is on the theme's `surface_strong`, so its words are the
+/// theme's `text` whatever color the site gives the bar's.
+#[tokio::test]
+#[ignore = "needs Chromium; run with --run-ignored all"]
+async fn the_menu_s_words_stay_the_theme_s_text_on_a_bar_the_site_recolors() -> Result<()> {
+    on(page_with(OWN_BAR_COLOR, ""), async |page: &Page| {
+        expect(page.locator(MENU))
+            .to_have_css("color", PYLE_TEXT)
+            .await
+            .context("the menu's words are the theme's text")
+    })
+    .await
+}
+
+#[tokio::test]
+#[ignore = "needs Chromium; run with --run-ignored all"]
+async fn the_menu_s_arrow_stays_the_theme_s_text_on_a_bar_the_site_recolors() -> Result<()> {
+    on(page_with(OWN_BAR_COLOR, ""), async |page: &Page| {
+        expect(page.locator(MENU_ARROW))
+            .to_have_css("color", PYLE_TEXT)
+            .await
+            .context("the arrow is the theme's text, as the menu's words are")
     })
     .await
 }

@@ -23,6 +23,10 @@ of intent, and the mistake a first use makes.
   the sheet names the order first. Tailwind v4: `@layer theme, base,
   components, pyle, utilities;` above `@import "tailwindcss";`. Hand-written
   layers: `@layer base, pyle, utilities;`.
+- First-use mistake: a reset outside any layer, which outranks every rule
+  of pyle's. Put it in a layer below `pyle`. One that zeroes padding takes
+  the room the version menu keeps for its arrow, and the version runs under
+  it.
 
 ## Page and sections
 
@@ -37,7 +41,7 @@ of intent, and the mistake a first use makes.
   optional. Also takes `class`.
 - `<Icon path />`: one glyph from SVG path data on a 24-unit square,
   filled in the color of the text around it. `pyle::icons` holds the ones
-  pyle's sections use (`GITHUB`, `DOCS_RS`, `TICK`, `BOX`, `CLOSE`); a
+  pyle's sections use (`GITHUB`, `DOCS_RS`, `TICK`, `BOX`, `CLOSE`, `CHEVRON_DOWN`); a
   site's own mark is its path data. Optional: `size` (a CSS length; 1.25em
   when unset), `label` (unset, the icon is decoration and hidden from
   assistive technology; set, it is an image with that name), and `class`.
@@ -93,6 +97,9 @@ of intent, and the mistake a first use makes.
   a version with no `v`.
 - The bar keeps the ids `version-switcher` and `version-select`, so a page
   holds one.
+- The menu is pyle's own box with a chevron, not the platform's control,
+  so it looks the same in every browser and takes the theme's radius in
+  Safari too.
 - A page the browser restores from its back/forward cache shows its own
   build in the menu again, so the site needs no `pageshow` handler.
 - First-use mistake: mounting the bar without `PyleStyles`, which leaves it
