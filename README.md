@@ -40,9 +40,10 @@ pyle = { git = "https://github.com/padamson/pyle", rev = "<sha>" }
 
 pyle's `stories` feature takes theoria from its `main` branch, and a
 site's `Cargo.lock` keeps the theoria commit it already has when the pin
-moves. So when you move the pin, run `cargo update -p theoria` too: pyle's
-stories may use a part of theoria newer than the commit your lockfile
-records.
+moves. So a site that builds the `stories` feature runs `cargo update -p
+theoria` when it moves the pin: pyle's stories may use a part of theoria
+newer than the commit its lockfile records. A site without the feature has
+no theoria to update.
 
 ## Building a page
 
