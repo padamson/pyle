@@ -8,8 +8,9 @@ use super::classes;
 /// The hero's rules, which [`crate::stylesheet`] puts in `@layer pyle`.
 pub(crate) const CSS: &str = include_str!("hero.css");
 
-/// The opening section: `title` as the page's heading, `tagline` under it,
-/// and the children, such as links to the source and the docs, under that.
+/// The hero: the opening section of a landing page. `title` is the page's
+/// heading, `tagline` goes under it, and the children, such as links to the
+/// source and the docs, go under that.
 #[component]
 pub fn Hero(
     /// The page's heading, usually the project's name.

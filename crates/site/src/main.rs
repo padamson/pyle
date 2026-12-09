@@ -3,7 +3,9 @@
 //! deploy and drive.
 
 use leptos::prelude::*;
-use pyle::{Hero, Icon, LandingPage, Prefix, PyleStyles, Snapshot, VersionSwitcher, icons};
+use pyle::{
+    Hero, Icon, LandingPage, Prefix, Prose, PyleStyles, Section, Snapshot, VersionSwitcher, icons,
+};
 
 /// The snapshot this build is, from `SITE_VERSION` at build time.
 const SITE_VERSION: &str = env!("SITE_VERSION");
@@ -27,6 +29,15 @@ fn App() -> impl IntoView {
                     "Source"
                 </a>
             </Hero>
+            <Section id="install" title="Install" narrow=true>
+                <Prose>
+                    "pyle is not on crates.io. A site takes it from git, pinned to a commit; the "
+                    <a href="https://github.com/padamson/pyle#readme">"README"</a>
+                    " has the line for its "
+                    <code>"Cargo.toml"</code>
+                    "."
+                </Prose>
+            </Section>
         </LandingPage>
     }
 }

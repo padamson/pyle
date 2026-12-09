@@ -7,7 +7,9 @@
 //!
 //! ```
 //! use leptos::prelude::*;
-//! use pyle::{Hero, LandingPage, Prefix, PyleStyles, Snapshot, Theme, VersionSwitcher};
+//! use pyle::{
+//!     Hero, LandingPage, Prefix, Prose, PyleStyles, Section, Snapshot, Theme, VersionSwitcher,
+//! };
 //!
 //! #[component]
 //! fn App() -> impl IntoView {
@@ -19,6 +21,9 @@
 //!             <Hero title="cqa-grader" tagline="What it does, in a line.">
 //!                 <a href="https://github.com/padamson/cqa-grader">"Source"</a>
 //!             </Hero>
+//!             <Section id="install" title="Install" narrow=true>
+//!                 <Prose>"Add " <code>"cqa-grader"</code> " to your dependencies."</Prose>
+//!             </Section>
 //!         </LandingPage>
 //!     }
 //! }
@@ -37,7 +42,7 @@ mod theme;
 mod versions;
 
 pub use components::{
-    DEFAULT_DEV_NOTICE, Hero, Icon, LandingPage, VersionBar, VersionSwitcher, icons,
+    DEFAULT_DEV_NOTICE, Hero, Icon, LandingPage, Prose, Section, VersionBar, VersionSwitcher, icons,
 };
 pub use pyle_core::{Manifest, Prefix, Snapshot, Version};
 pub use theme::{Palette, PyleStyles, Theme, stylesheet};

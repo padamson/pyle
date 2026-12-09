@@ -25,7 +25,8 @@ const START: Theme = Theme {
 /// `text_muted`, the menu on `surface_strong` with `border` and `radius`,
 /// the notice in `accent`, and its link in `accent_hover` under the pointer.
 /// The hero's title is in `text`, its tagline in `text_muted`, and its
-/// links in `accent`.
+/// links in `accent`. The section's heading is in `accent`, its words in
+/// `text_muted`, its code in `accent`, and its link in `link`.
 ///
 /// `dark` starts off, so the system's setting changes nothing here. A site
 /// that follows the system designs its light palette first, then turns

@@ -11,8 +11,11 @@ of intent, and the mistake a first use makes.
   also takes a `Signal<Theme>`, for a page that changes its look while
   open: a change writes the stylesheet again and redraws nothing else.
 - `Theme { palette, dark, radius, font }` and `Palette { page, surface,
-  surface_strong, border, text, text_muted, accent, accent_hover }`: each
-  field is a `&'static str` of CSS, written to `:root` as `--pyle-*`.
+  surface_strong, border, text, text_muted, accent, accent_hover, link }`:
+  each field is a `&'static str` of CSS, written to `:root` as `--pyle-*`.
+  `Palette` grows a field when a component needs a new color (the
+  CHANGELOG names each), so a site that writes its palette out in full
+  adds the field when it moves its pin.
   `dark: None` is a site that looks the same either way. To set one
   variable from CSS instead, write it outside any layer (or in a layer
   ranked above `pyle`); in `@layer base` or Tailwind's `@theme` it loses
@@ -39,6 +42,21 @@ of intent, and the mistake a first use makes.
 - `<Hero title tagline>{links}</Hero>`: the opening section. `tagline` and
   the children (links or buttons, in a row under the tagline) are
   optional. Also takes `class`.
+- `<Section id title>{children}</Section>`: a titled part of the page
+  below the hero, such as Install. `id` is what a link to it and a site's
+  tests find it by; the heading's id is `<id>-title`, which names the
+  section for assistive technology. The children follow the `<h2>` heading in a column
+  64rem wide, 1rem apart (0.5rem under the heading). The section sets the
+  margin of each part: respace one with a utility class or a rule outside
+  any layer, since a margin in a layer below `pyle` loses to the section's. Optional:
+  `narrow=true` (a 48rem column, for one column of text and code) and
+  `class`.
+- `<Prose>{text, <code>, <a>}</Prose>`: a paragraph of the site's words
+  in `text_muted`, 48rem at most. A code span is set in a monospace font
+  and the `accent`; a link is underlined in the palette's `link`.
+  Optional: `note=true` (0.875rem, in `text_muted` at 80%, for a detail under
+  the part above it, such as the features under an install snippet) and
+  `class`. Rich text is children, never an HTML string.
 - `<Icon path />`: one glyph from SVG path data on a 24-unit square,
   filled in the color of the text around it. `pyle::icons` holds the ones
   pyle's sections use (`GITHUB`, `DOCS_RS`, `TICK`, `BOX`, `CLOSE`, `CHEVRON_DOWN`); a
@@ -69,9 +87,13 @@ of intent, and the mistake a first use makes.
   hero's title (`text`), tagline (`text_muted`), and links (`accent`) on
   it; `surface` behind a bar, `surface_strong` behind a control on it,
   `border` around both, `text` and `text_muted` (labels) on `surface`,
-  `accent` for a notice and its link, `accent_hover` for a link under the
-  pointer. Check the contrast of `text`, `text_muted`, and `accent` against
-  both `page` and `surface`, and of `text` against `surface_strong`.
+  `text_muted` for prose and (at 80%) for a note,
+  `accent` for a notice and its link, a section's heading, and code in
+  prose, `accent_hover` for a notice's or the hero's link under the
+  pointer, and `link`
+  for a link in prose, which turns `text` under the pointer. Check the contrast of `text`, `text_muted`, `accent`, and `link`
+  against both `page` and `surface`, and of `text` against
+  `surface_strong`.
   Nothing in pyle checks it.
 - `StorySite { prefix, theme, ..StorySite::default() }` and
   `pyle::stories_for(site) -> theoria::Stories` (the
@@ -124,3 +146,23 @@ of intent, and the mistake a first use makes.
   and then loads none of its assets.
 - First-use mistake: one `concurrency` group for every deploy, which can
   cancel a release's pending deploy without a failure to show for it.
+
+## Terms
+
+The design terms pyle uses, defined in each type's rustdoc and in the
+README's Terms list. A component that brings in a new one adds it to both
+and here.
+
+- **accent**: the one color used for emphasis (`Palette::accent`).
+- **chevron**: a V-shaped arrow (`icons::CHEVRON_DOWN`).
+- **glyph**: a small drawn symbol, such as an arrow or a project's logo.
+- **hero**: the opening section of a landing page (`Hero`).
+- **icon**: a glyph drawn in the color of the text around it (`Icon`).
+- **note**: a paragraph of prose that adds a detail to the part above it
+  (`Prose`, with `note`).
+- **palette**: the named colors a theme gives a site (`Palette`).
+- **prose**: running text, as opposed to a heading, a list, or a block of
+  code (`Prose`).
+- **section**: one titled part of a landing page (`Section`).
+- **surface**: a background a bar or a panel sits on (`Palette::surface`).
+- **theme**: a site's whole look (`Theme`).

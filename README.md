@@ -35,8 +35,13 @@ Take it from git, pinned to a commit:
 
 ```toml
 [dependencies]
-pyle = { git = "https://github.com/padamson/pyle", rev = "<sha>" }
+pyle = { version = "0.1", git = "https://github.com/padamson/pyle", rev = "<sha>" }
 ```
+
+`version` keeps cargo deny from reading the git dependency as a wildcard.
+`Palette` grows a field when a component needs a new color, so a site
+that writes its palette out in full adds the field when it moves the pin;
+the CHANGELOG names each one.
 
 pyle's `stories` feature takes theoria from its `main` branch, and a
 site's `Cargo.lock` keeps the theoria commit it already has when the pin
@@ -52,7 +57,7 @@ the site's sections in the order it wants them:
 
 ```rust
 use leptos::prelude::*;
-use pyle::{Hero, LandingPage, Prefix, PyleStyles, Snapshot, Theme, VersionSwitcher};
+use pyle::{Hero, LandingPage, Prefix, Prose, PyleStyles, Section, Snapshot, Theme, VersionSwitcher};
 
 #[component]
 fn App() -> impl IntoView {
@@ -64,15 +69,29 @@ fn App() -> impl IntoView {
             <Hero title="cqa-grader" tagline="What it does, in a line.">
                 <a href="https://github.com/padamson/cqa-grader">"Source"</a>
             </Hero>
+            <Section id="install" title="Install" narrow=true>
+                <Prose>"Add " <code>"cqa-grader"</code> " to your dependencies."</Prose>
+            </Section>
         </LandingPage>
     }
 }
 ```
 
 `LandingPage` paints the page in the theme's colors and stacks the
-sections; each section sets its own width. It also takes over the `<body>`
-that holds it: no margin, and the page's color behind the page. pyle's own landing page
-(`crates/site`) is built this way and nothing else.
+sections; each section sets its own width. It also takes over the
+`<body>` that holds it: no margin, and the page's color behind the page.
+pyle's own landing page (`crates/site`) is built this way and nothing
+else.
+
+A `Section` is a heading and whatever the site puts under it, in a
+column 64rem wide (48rem with `narrow`). The section spaces its parts: it
+sets the margin of each, 1rem apart and 0.5rem under the heading. To
+respace one, give it a utility class or a rule outside any layer; a
+margin set in a layer below `pyle` loses to the section's. Its words go
+in `Prose`, a paragraph of text, `<code>`, and `<a>`, which pyle styles:
+the words in `text_muted`, code in a monospace font and the `accent`,
+links underlined in the palette's `link` color. `<Prose note=true>` is a
+note, smaller and fainter, for a detail under the part above it.
 
 ## Using the version switcher
 
@@ -167,6 +186,27 @@ the job needs:
 Build the site for the folder it lands in (`trunk build --public-url
 /cqa-grader/dev/`), and pin the action to the same commit as the site's
 `pyle` dependency.
+
+## Terms
+
+The design terms pyle's docs use, each linked to the type that draws it.
+
+| Term | Meaning |
+|---|---|
+| accent | The one color used for emphasis: a notice, the hero's links, a section's heading, code in prose ([`Palette::accent`](crates/pyle/src/theme.rs)) |
+| chevron | A V-shaped arrow; pyle's points down, for a menu that opens ([`icons::CHEVRON_DOWN`](crates/pyle/src/components/icon.rs)) |
+| glyph | A small drawn symbol, such as an arrow or a project's logo |
+| hero | The opening section of a landing page: the name, what it does in a line, and the main links ([`Hero`](crates/pyle/src/components/hero.rs)) |
+| icon | A glyph drawn in the color of the text around it ([`Icon`](crates/pyle/src/components/icon.rs)) |
+| note | A paragraph of prose that adds a detail to the part above it, set smaller and fainter ([`Prose`](crates/pyle/src/components/prose.rs)) |
+| palette | The named colors a theme gives a site: `page`, `surface`, `accent`, and the rest ([`Palette`](crates/pyle/src/theme.rs)) |
+| prose | Running text, as opposed to a heading, a list, or a block of code ([`Prose`](crates/pyle/src/components/prose.rs)) |
+| section | One titled part of a landing page, such as Install ([`Section`](crates/pyle/src/components/section.rs)) |
+| surface | A background a bar or a panel sits on, set off from the page's ([`Palette::surface`](crates/pyle/src/theme.rs)) |
+| theme | A site's whole look: its palettes, corner radius, and font ([`Theme`](crates/pyle/src/theme.rs)) |
+
+A component that brings in a new term defines it in its rustdoc and adds
+it here.
 
 ## Development
 

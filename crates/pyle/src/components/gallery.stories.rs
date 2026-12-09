@@ -7,8 +7,8 @@ use pyle_core::{Manifest, Prefix, Snapshot, Version};
 use theoria::Stories;
 
 use super::{
-    DEFAULT_DEV_NOTICE, Hero, LandingPage, hero_stories, icon_stories, landing_page_stories,
-    version_bar_stories,
+    DEFAULT_DEV_NOTICE, Hero, LandingPage, Prose, Section, hero_stories, icon_stories,
+    landing_page_stories, prose_stories, section_stories, version_bar_stories,
 };
 use crate::{PyleStyles, Theme};
 
@@ -84,6 +84,12 @@ pub(crate) fn sample_sections(prefix: &'static str, dev_notice: &'static str) ->
                 <a href="#source">"Source"</a>
                 <a href="#docs">"Docs"</a>
             </Hero>
+            <Section id="install" title="Install">
+                <Prose>
+                    "Add " <code>"project-name"</code> " to your dependencies, as the "
+                    <a href="#readme">"README"</a> " shows."
+                </Prose>
+            </Section>
         </LandingPage>
     }
     // Erased, as the bar's own stories are, for rustc's query depth limit.
@@ -96,6 +102,8 @@ pub fn stories() -> Stories {
         .into_iter()
         .chain(version_bar_stories::stories())
         .chain(hero_stories::for_site(StorySite::default()))
+        .chain(section_stories::stories())
+        .chain(prose_stories::stories())
         .chain(icon_stories::stories())
         .chain(crate::theme::stories::stories())
         .collect()
@@ -122,10 +130,12 @@ pub fn stories() -> Stories {
 /// #         under("Landing page/"),
 /// #         under("Version bar/"),
 /// #         under("Hero/"),
+/// #         under("Section/"),
+/// #         under("Prose/"),
 /// #         under("Icon/"),
 /// #         names.len()
 /// #     ),
-/// #     (1, 5, 2, 1, 9),
+/// #     (1, 5, 2, 2, 2, 1, 13),
 /// #     "{names:?}"
 /// # );
 /// ```
@@ -137,6 +147,8 @@ pub fn stories_for(site: StorySite) -> Stories {
         .into_iter()
         .chain(version_bar_stories::for_site(site))
         .chain(hero_stories::for_site(site))
+        .chain(section_stories::for_site(site))
+        .chain(prose_stories::for_site(site))
         .chain(icon_stories::for_site(site))
         .collect()
 }

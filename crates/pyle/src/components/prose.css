@@ -1,0 +1,29 @@
+.pyle-prose {
+  max-width: 48rem;
+  color: var(--pyle-text-muted);
+  line-height: 1.5;
+}
+
+.pyle-prose-note {
+  color: color-mix(in srgb, var(--pyle-text-muted) 80%, transparent);
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+}
+
+.pyle-prose code {
+  color: var(--pyle-accent);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+.pyle-prose a {
+  color: var(--pyle-link);
+  text-decoration: underline;
+}
+
+.pyle-prose a code {
+  color: inherit;
+}
+
+.pyle-prose a:hover {
+  color: var(--pyle-text);
+}

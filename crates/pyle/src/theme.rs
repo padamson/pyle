@@ -9,8 +9,8 @@ use crate::components;
 #[path = "theme.stories.rs"]
 pub(crate) mod stories;
 
-/// The colors a pyle component draws with. Each is any CSS color, written
-/// into the stylesheet as given.
+/// A palette: the named colors a pyle component draws with. Each is any CSS
+/// color, written into the stylesheet as given.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 #[cfg_attr(
     any(test, feature = "stories"),
@@ -20,23 +20,30 @@ pub(crate) mod stories;
 pub struct Palette {
     /// Behind the whole page.
     pub page: &'static str,
-    /// Behind a bar or a panel.
+    /// A surface: the background a bar or a panel sits on, set off from
+    /// the page's.
     pub surface: &'static str,
     /// Behind a control that sits on a surface.
     pub surface_strong: &'static str,
     /// Lines around and between things.
     pub border: &'static str,
-    /// Text: a title, a paragraph.
+    /// Text: the hero's title, the bar's words, and a link in prose under
+    /// the pointer.
     pub text: &'static str,
-    /// Text that matters less, such as a label.
+    /// Text set back from a heading: a label, a tagline, a paragraph of
+    /// [`crate::Prose`], and, faded, a note.
     pub text_muted: &'static str,
-    /// What draws the eye: a notice, a link.
+    /// The accent: the one color used for emphasis, such as a notice and
+    /// its link, the hero's links, a section's heading, or code in prose.
     pub accent: &'static str,
-    /// The accent under the pointer.
+    /// The accent under the pointer, on the hero's links and the notice's.
     pub accent_hover: &'static str,
+    /// A link in [`crate::Prose`]. Under the pointer it turns `text`.
+    pub link: &'static str,
 }
 
-/// A site's look. `<PyleStyles theme=.../>` writes it to `:root` as
+/// A theme: a site's whole look, as its palettes, corner radius, and font.
+/// `<PyleStyles theme=.../>` writes it to `:root` as
 /// `--pyle-*` variables, so a site can also set any one of them in its own
 /// CSS, outside any layer or in a layer it ranks above `pyle`. A
 /// declaration in a layer ranked below `pyle` (a `base` layer, Tailwind's
@@ -81,6 +88,7 @@ const DARK: Palette = Palette {
     text_muted: "#9198a1",
     accent: "#d29922",
     accent_hover: "#e6edf3",
+    link: "#4493f8",
 };
 
 /// [`Theme::default`] as a constant, for the theme playground's start.
@@ -94,6 +102,7 @@ pub(crate) const DEFAULT: Theme = Theme {
         text_muted: "#59636e",
         accent: "#9a6700",
         accent_hover: "#1f2328",
+        link: "#0969da",
     },
     dark: Some(DARK),
     radius: "0.25rem",
@@ -110,6 +119,7 @@ fn colors(palette: &Palette) -> String {
         ("text-muted", palette.text_muted),
         ("accent", palette.accent),
         ("accent-hover", palette.accent_hover),
+        ("link", palette.link),
     ]
     .map(|(name, value)| format!("  --pyle-{name}: {value};\n"))
     .concat()
@@ -236,7 +246,9 @@ mod tests {
     }
 
     // pyle styles its own elements and no others. The exceptions are the
-    // root and the body that hold a `LandingPage`, whose page pyle draws.
+    // root and the body that hold a `LandingPage`, whose page pyle draws,
+    // and the margins of the parts a site puts in a `Section`, which the
+    // section spaces (`.pyle-section-inner > *`).
     #[test]
     fn every_rule_is_a_pyle_class_or_the_root() {
         let css = stylesheet(&Theme::default());
@@ -272,7 +284,7 @@ mod tests {
             "  --pyle-page: p;\n  --pyle-surface: s;\n  --pyle-surface-strong: ss;\n  \
              --pyle-border: b;\n  \
              --pyle-text: t;\n  --pyle-text-muted: tm;\n  --pyle-accent: a;\n  \
-             --pyle-accent-hover: ah;\n"
+             --pyle-accent-hover: ah;\n  --pyle-link: l;\n"
         );
     }
 

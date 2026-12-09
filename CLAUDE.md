@@ -6,7 +6,9 @@ tabs, the roadmap, and the rest) and a page component that frames them, so
 a fix lands once for every site. A site supplies content, a theme, an
 arrangement, and settings on each component; a section a site needs and
 pyle lacks is built here. Each component gets theoria stories and leptotes
-tests. Sites take pyle through git, pinned to a commit, and it is not
+tests, and each design term it brings in (hero, palette, chevron) is
+defined in its type's rustdoc, in the README's Terms list, and in the
+skill's. Sites take pyle through git, pinned to a commit, and it is not
 published to crates.io.
 
 The workspace has one crate per job:
@@ -40,8 +42,12 @@ the browser tests, which drive Chromium with playwright-rs. `site.rs`
 deploys the site's snapshots with pyle-cli and tests them, `layers.rs`
 tests the cascade between a site's stylesheet and pyle's on static pages
 (two of them built by Tailwind and committed under `tests/fixtures/`), and
-`gallery.rs` checks that every story renders with pyle's styles and
-what an edit in each playground redraws.
+`gallery.rs` checks that every story renders with pyle's styles and,
+for each playground whose edit must leave the rest of its story as it
+was (the theme, the icon, the version bar), what the edit redraws. A
+playground that draws its component again on every edit (the section,
+prose) needs no browser test: its leptotes tests hold which control feeds
+which input.
 
 ## Development
 

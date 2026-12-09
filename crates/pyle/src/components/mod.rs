@@ -7,15 +7,26 @@
 mod hero;
 mod icon;
 mod landing_page;
+mod prose;
+mod section;
 mod version_bar;
 
 pub use hero::Hero;
 pub use icon::{Icon, icons};
 pub use landing_page::LandingPage;
+pub use prose::Prose;
+pub use section::Section;
 pub use version_bar::{DEFAULT_DEV_NOTICE, VersionBar, VersionSwitcher};
 
 /// Every component's rules, for the one stylesheet.
-pub(crate) const CSS: &[&str] = &[landing_page::CSS, version_bar::CSS, hero::CSS, icon::CSS];
+pub(crate) const CSS: &[&str] = &[
+    landing_page::CSS,
+    version_bar::CSS,
+    hero::CSS,
+    prose::CSS,
+    section::CSS,
+    icon::CSS,
+];
 
 /// A component's own class, then the site's `extra` classes after it.
 fn classes(own: &str, extra: &str) -> String {
@@ -40,6 +51,7 @@ pub(crate) mod test_support {
         text_muted: "tm",
         accent: "a",
         accent_hover: "ah",
+        link: "l",
     };
 
     /// A theme unlike the default in every field, with no dark palette.
@@ -146,6 +158,14 @@ mod hero_stories;
 #[cfg(any(test, feature = "stories"))]
 #[path = "icon.stories.rs"]
 mod icon_stories;
+
+#[cfg(any(test, feature = "stories"))]
+#[path = "prose.stories.rs"]
+mod prose_stories;
+
+#[cfg(any(test, feature = "stories"))]
+#[path = "section.stories.rs"]
+mod section_stories;
 
 #[cfg(any(test, feature = "stories"))]
 #[path = "landing_page.stories.rs"]

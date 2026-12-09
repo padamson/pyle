@@ -1,0 +1,33 @@
+.pyle-section {
+  padding-block: 3rem;
+}
+
+.pyle-section-inner {
+  box-sizing: border-box;
+  max-width: 64rem;
+  margin-inline: auto;
+  padding-inline: 1.5rem;
+}
+
+.pyle-section-narrow {
+  max-width: 48rem;
+}
+
+.pyle-section-inner > * {
+  margin-block: 0;
+}
+
+.pyle-section-inner > * + * {
+  margin-top: 1rem;
+}
+
+.pyle-section-title {
+  color: var(--pyle-accent);
+  font-size: 1.5rem;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.pyle-section-title + * {
+  margin-top: 0.5rem;
+}

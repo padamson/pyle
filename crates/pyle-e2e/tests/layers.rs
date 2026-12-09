@@ -2,7 +2,8 @@
 //! static pages: the site's stylesheet, then pyle's (which arrives after
 //! the site's, as `PyleStyles` does), then the version bar with a utility
 //! class from the site on it, a hero with two links, one of them holding
-//! an icon, and an icon in a line of text.
+//! an icon, a wide section of two paragraphs of prose, a narrow section,
+//! and an icon in a line of text.
 //!
 //! The Tailwind cases read stylesheets built by Tailwind 4.3.5, the release
 //! the sites use, and committed beside this file
@@ -20,7 +21,7 @@ use anyhow::{Context, Result, ensure};
 use leptos::prelude::*;
 use playwright_rs::expect;
 use playwright_rs::protocol::Page;
-use pyle::{Hero, Icon, Prefix, Snapshot, Theme, Version, VersionBar, icons};
+use pyle::{Hero, Icon, Prefix, Prose, Section, Snapshot, Theme, Version, VersionBar, icons};
 
 /// The site's utility on the bar, in Tailwind's arbitrary-value form so
 /// that its computed color is plain.
@@ -66,14 +67,28 @@ const PLAIN_LINK: &str = ".pyle-hero-actions a[href='#docs']";
 /// The icon in a line of text, outside any row.
 const INLINE_ICON: &str = "#line .pyle-icon";
 
+/// The wide section's title, its first paragraph and that paragraph's code
+/// span, link, and code span inside a link, the narrow section's column,
+/// and the note in it.
+const SECTION_TITLE: &str = "#wide .pyle-section-title";
+const PROSE: &str = "#wide .pyle-prose >> nth=0";
+const PROSE_CODE: &str = "#wide .pyle-prose > code";
+const PROSE_LINK: &str = "#wide .pyle-prose a[href='#readme']";
+const LINKED_CODE: &str = "#wide .pyle-prose a code";
+const NARROW_COLUMN: &str = "#narrow .pyle-section-inner";
+const NOTE: &str = "#narrow .pyle-prose-note";
+
 /// The bar's menu, and the arrow drawn over its right end.
 const MENU: &str = "#version-select";
 const MENU_ARROW: &str = ".pyle-version-menu > .pyle-icon";
 
 /// A page holding `site_css`, then pyle's stylesheet, then the bar with
 /// `class` on it, a hero with two links ([`ICON_LINK`], then
-/// [`PLAIN_LINK`], whose words are in two elements), and a paragraph
-/// holding [`INLINE_ICON`].
+/// [`PLAIN_LINK`], whose words are in two elements), the section `#wide`
+/// (a paragraph with a code span, a link, and a code span inside a link,
+/// then a second paragraph), the
+/// section `#narrow` (a paragraph, then a note), and a paragraph holding
+/// [`INLINE_ICON`].
 fn page_with(site_css: &str, class: &'static str) -> String {
     let sections = leptotes::render(move || {
         view! {
@@ -93,6 +108,17 @@ fn page_with(site_css: &str, class: &'static str) -> String {
                     " the docs"
                 </a>
             </Hero>
+            <Section id="wide" title="Wide">
+                <Prose>
+                    "Run " <code>"pyle add"</code> " as the " <a href="#readme">"README"</a>
+                    " says, or read " <a href="#api"><code>"Section"</code></a> "."
+                </Prose>
+                <Prose>"A second paragraph."</Prose>
+            </Section>
+            <Section id="narrow" title="Narrow" narrow=true>
+                <Prose>"One paragraph."</Prose>
+                <Prose note=true>"A note."</Prose>
+            </Section>
             <p id="line">"Done " <Icon path=icons::TICK /></p>
         }
     });
@@ -440,7 +466,11 @@ async fn a_hero_link_with_no_icon_stays_one_run_of_text() -> Result<()> {
 #[ignore = "needs Chromium; run with --run-ignored all"]
 async fn a_section_s_column_holds_its_padding_on_a_site_with_no_reset() -> Result<()> {
     on(page_with("", ""), async |page: &Page| {
-        for column in [".pyle-version-bar-inner", ".pyle-hero-inner"] {
+        for column in [
+            ".pyle-version-bar-inner",
+            ".pyle-hero-inner",
+            "#wide .pyle-section-inner",
+        ] {
             let width = drawn_width(page, column).await?;
             ensure!(
                 (width - 1024.0).abs() < 0.5,
@@ -448,6 +478,341 @@ async fn a_section_s_column_holds_its_padding_on_a_site_with_no_reset() -> Resul
             );
         }
         Ok(())
+    })
+    .await
+}
+
+#[tokio::test]
+#[ignore = "needs Chromium; run with --run-ignored all"]
+async fn a_narrow_section_s_column_is_48rem_with_its_padding_inside() -> Result<()> {
+    on(page_with("", ""), async |page: &Page| {
+        let width = drawn_width(page, NARROW_COLUMN).await?;
+        ensure!(
+            (width - 768.0).abs() < 0.5,
+            "the narrow column is {width}px wide, not 48rem (768px)"
+        );
+        Ok(())
+    })
+    .await
+}
+
+#[tokio::test]
+#[ignore = "needs Chromium; run with --run-ignored all"]
+async fn a_narrow_section_s_title_starts_1_5rem_inside_its_column() -> Result<()> {
+    on(page_with("", ""), async |page: &Page| {
+        let inset: f64 = page
+            .locator(NARROW_COLUMN)
+            .evaluate(
+                "(column) => column.firstElementChild.getBoundingClientRect().left \
+                 - column.getBoundingClientRect().left",
+                None::<()>,
+            )
+            .await
+            .context("measure how far inside the column its title starts")?;
+        ensure!(
+            (inset - 24.0).abs() < 0.5,
+            "the title starts {inset}px inside the column, not 1.5rem (24px)"
+        );
+        Ok(())
+    })
+    .await
+}
+
+/// A paragraph wider than about 48rem is hard to read, and the wide
+/// column is 64rem.
+#[tokio::test]
+#[ignore = "needs Chromium; run with --run-ignored all"]
+async fn prose_in_a_wide_section_is_at_most_48rem_wide() -> Result<()> {
+    on(page_with("", ""), async |page: &Page| {
+        let width = drawn_width(page, PROSE).await?;
+        ensure!(
+            (width - 768.0).abs() < 0.5,
+            "the paragraph is {width}px wide, not 48rem (768px)"
+        );
+        Ok(())
+    })
+    .await
+}
+
+#[tokio::test]
+#[ignore = "needs Chromium; run with --run-ignored all"]
+async fn a_section_s_title_sits_3rem_below_the_section_s_top() -> Result<()> {
+    on(page_with("", ""), async |page: &Page| {
+        let above: f64 = page
+            .locator(SECTION_TITLE)
+            .evaluate(
+                "(title) => title.getBoundingClientRect().top \
+                 - title.closest('section').getBoundingClientRect().top",
+                None::<()>,
+            )
+            .await
+            .context("measure the space above the title")?;
+        ensure!(
+            (above - 48.0).abs() < 0.5,
+            "the title is {above}px below the section's top, not 3rem (48px)"
+        );
+        Ok(())
+    })
+    .await
+}
+
+/// How far below the bottom of each of the wide section's parts the next
+/// one starts: the title, then the first paragraph.
+async fn gaps_under_the_section_s_parts(page: &Page) -> Result<[f64; 2]> {
+    page.locator("#wide .pyle-section-inner")
+        .evaluate(
+            "(column) => { const [title, first, second] = [...column.children] \
+             .map((part) => part.getBoundingClientRect()); \
+             return [first.top - title.bottom, second.top - first.bottom]; }",
+            None::<()>,
+        )
+        .await
+        .context("measure the gaps between the section's parts")
+}
+
+/// The browser's own margins on a heading and a paragraph would set the
+/// gaps instead.
+#[tokio::test]
+#[ignore = "needs Chromium; run with --run-ignored all"]
+async fn a_section_s_first_part_sits_0_5rem_under_its_title() -> Result<()> {
+    on(page_with("", ""), async |page: &Page| {
+        let [under_the_title, _] = gaps_under_the_section_s_parts(page).await?;
+        ensure!(
+            (under_the_title - 8.0).abs() < 0.5,
+            "the first part is {under_the_title}px under the title, not 0.5rem (8px)"
+        );
+        Ok(())
+    })
+    .await
+}
+
+#[tokio::test]
+#[ignore = "needs Chromium; run with --run-ignored all"]
+async fn a_section_s_parts_after_the_first_are_1rem_apart() -> Result<()> {
+    on(page_with("", ""), async |page: &Page| {
+        let [_, between] = gaps_under_the_section_s_parts(page).await?;
+        ensure!(
+            (between - 16.0).abs() < 0.5,
+            "the paragraphs are {between}px apart, not 1rem (16px)"
+        );
+        Ok(())
+    })
+    .await
+}
+
+// Tailwind's reset has a heading inherit the size of the text around it.
+#[tokio::test]
+#[ignore = "needs Chromium; run with --run-ignored all"]
+async fn tailwind_s_reset_leaves_a_section_s_title_1_5rem() -> Result<()> {
+    let html = page_with(&tailwind("tailwind-ordered")?, "");
+    on(html, async |page: &Page| {
+        expect(page.locator(SECTION_TITLE))
+            .to_have_css("font-size", "24px")
+            .await
+            .context("the title keeps pyle's size over the reset's inherit")
+    })
+    .await
+}
+
+// Tailwind's reset has a heading inherit the weight of the text around it.
+#[tokio::test]
+#[ignore = "needs Chromium; run with --run-ignored all"]
+async fn tailwind_s_reset_leaves_a_section_s_title_bold() -> Result<()> {
+    let html = page_with(&tailwind("tailwind-ordered")?, "");
+    on(html, async |page: &Page| {
+        expect(page.locator(SECTION_TITLE))
+            .to_have_css("font-weight", "700")
+            .await
+            .context("the title keeps pyle's weight over the reset's inherit")
+    })
+    .await
+}
+
+/// A browser sets `font-family: monospace` alone in a smaller default size,
+/// so a code span would shrink if pyle named no other font.
+#[tokio::test]
+#[ignore = "needs Chromium; run with --run-ignored all"]
+async fn a_code_span_in_prose_is_as_large_as_its_words() -> Result<()> {
+    on(page_with("", ""), async |page: &Page| {
+        expect(page.locator(PROSE_CODE))
+            .to_have_css("font-size", "16px")
+            .await
+            .context("the code span is the paragraph's 16-pixel text")
+    })
+    .await
+}
+
+/// The default theme's light `text_muted`, as a computed style.
+const PYLE_TEXT_MUTED: &str = "rgb(89, 99, 110)";
+
+#[tokio::test]
+#[ignore = "needs Chromium; run with --run-ignored all"]
+async fn prose_is_in_the_theme_s_muted_text() -> Result<()> {
+    on(page_with("", ""), async |page: &Page| {
+        expect(page.locator(PROSE))
+            .to_have_css("color", PYLE_TEXT_MUTED)
+            .await
+            .context("the paragraph is in text_muted")
+    })
+    .await
+}
+
+#[tokio::test]
+#[ignore = "needs Chromium; run with --run-ignored all"]
+async fn prose_lines_are_1_5_times_its_text_apart() -> Result<()> {
+    on(page_with("", ""), async |page: &Page| {
+        expect(page.locator(PROSE))
+            .to_have_css("line-height", "24px")
+            .await
+            .context("the line height is 1.5 of the paragraph's 16-pixel text")
+    })
+    .await
+}
+
+#[tokio::test]
+#[ignore = "needs Chromium; run with --run-ignored all"]
+async fn a_note_is_0_875rem() -> Result<()> {
+    on(page_with("", ""), async |page: &Page| {
+        expect(page.locator(NOTE))
+            .to_have_css("font-size", "14px")
+            .await
+            .context("the note is 0.875rem")
+    })
+    .await
+}
+
+#[tokio::test]
+#[ignore = "needs Chromium; run with --run-ignored all"]
+async fn a_note_s_lines_are_1_25rem_apart() -> Result<()> {
+    on(page_with("", ""), async |page: &Page| {
+        expect(page.locator(NOTE))
+            .to_have_css("line-height", "20px")
+            .await
+            .context("the note's line height is 1.25rem")
+    })
+    .await
+}
+
+/// The default theme's light `text_muted` (89, 99, 110) at 80%, as a
+/// computed style: Chromium writes a `color-mix` result in `color()` form.
+const PYLE_TEXT_MUTED_FADED: &str = "color(srgb 0.34902 0.388235 0.431373 / 0.8)";
+
+/// Faded from `text_muted`, which prose is drawn in, a note is fainter than
+/// the prose above it under any palette; faded from `text`, it was brighter
+/// than prose under the default dark one.
+#[tokio::test]
+#[ignore = "needs Chromium; run with --run-ignored all"]
+async fn a_note_is_in_the_theme_s_muted_text_faded_to_80_percent() -> Result<()> {
+    on(page_with("", ""), async |page: &Page| {
+        expect(page.locator(NOTE))
+            .to_have_css("color", PYLE_TEXT_MUTED_FADED)
+            .await
+            .context("the note is in text_muted at 80%")
+    })
+    .await
+}
+
+/// The default theme's light `accent`, as a computed style.
+const PYLE_ACCENT: &str = "rgb(154, 103, 0)";
+
+#[tokio::test]
+#[ignore = "needs Chromium; run with --run-ignored all"]
+async fn a_section_s_title_is_in_the_accent() -> Result<()> {
+    on(page_with("", ""), async |page: &Page| {
+        expect(page.locator(SECTION_TITLE))
+            .to_have_css("color", PYLE_ACCENT)
+            .await
+            .context("the title is in the accent")
+    })
+    .await
+}
+
+#[tokio::test]
+#[ignore = "needs Chromium; run with --run-ignored all"]
+async fn a_code_span_in_prose_is_in_the_accent() -> Result<()> {
+    on(page_with("", ""), async |page: &Page| {
+        expect(page.locator(PROSE_CODE))
+            .to_have_css("color", PYLE_ACCENT)
+            .await
+            .context("the code span is in the accent")
+    })
+    .await
+}
+
+// Tailwind's reset sets code in its own monospace stack.
+#[tokio::test]
+#[ignore = "needs Chromium; run with --run-ignored all"]
+async fn tailwind_s_reset_leaves_a_code_span_in_prose_in_pyle_s_monospace_fonts() -> Result<()> {
+    let html = page_with(&tailwind("tailwind-ordered")?, "");
+    on(html, async |page: &Page| {
+        expect(page.locator(PROSE_CODE))
+            .to_have_css(
+                "font-family",
+                "ui-monospace, SFMono-Regular, Menlo, Consolas, monospace",
+            )
+            .await
+            .context("the code span keeps pyle's font stack")
+    })
+    .await
+}
+
+/// A code span takes the accent, so inside a link it would not look like
+/// the link it is.
+#[tokio::test]
+#[ignore = "needs Chromium; run with --run-ignored all"]
+async fn a_code_span_inside_a_link_in_prose_is_the_link_color() -> Result<()> {
+    on(page_with("", ""), async |page: &Page| {
+        expect(page.locator(LINKED_CODE))
+            .to_have_css("color", PYLE_LINK)
+            .await
+            .context("the linked code span is in the link color")
+    })
+    .await
+}
+
+#[tokio::test]
+#[ignore = "needs Chromium; run with --run-ignored all"]
+async fn a_link_in_prose_turns_the_theme_s_text_under_the_pointer() -> Result<()> {
+    on(page_with("", ""), async |page: &Page| {
+        page.locator(PROSE_LINK)
+            .hover(None)
+            .await
+            .context("point at the link")?;
+        expect(page.locator(PROSE_LINK))
+            .to_have_css("color", PYLE_TEXT)
+            .await
+            .context("the link under the pointer is in text")
+    })
+    .await
+}
+
+/// The default theme's light `link` color, as a computed style.
+const PYLE_LINK: &str = "rgb(9, 105, 218)";
+
+// Tailwind's reset has a link take the color around it.
+#[tokio::test]
+#[ignore = "needs Chromium; run with --run-ignored all"]
+async fn tailwind_s_reset_leaves_a_link_in_prose_the_link_color() -> Result<()> {
+    let html = page_with(&tailwind("tailwind-ordered")?, "");
+    on(html, async |page: &Page| {
+        expect(page.locator(PROSE_LINK))
+            .to_have_css("color", PYLE_LINK)
+            .await
+            .context("the link keeps the theme's link color")
+    })
+    .await
+}
+
+// Tailwind's reset has a link take the decoration around it, which is none.
+#[tokio::test]
+#[ignore = "needs Chromium; run with --run-ignored all"]
+async fn tailwind_s_reset_leaves_a_link_in_prose_underlined() -> Result<()> {
+    let html = page_with(&tailwind("tailwind-ordered")?, "");
+    on(html, async |page: &Page| {
+        expect(page.locator(PROSE_LINK))
+            .to_have_css("text-decoration-line", "underline")
+            .await
+            .context("the link keeps its underline")
     })
     .await
 }
