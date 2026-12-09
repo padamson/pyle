@@ -129,7 +129,7 @@ mod tests {
             let ArgControl::Bounded(radius) = field(theme, "radius") else {
                 panic!("`radius` did not get a slider");
             };
-            radius.set(Bounded::new(0.5));
+            radius.update(|r| *r = r.with_value(0.5));
         });
         let edited = Theme {
             radius: "0.5rem",

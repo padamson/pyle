@@ -361,7 +361,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "d045de693cb712d0b22c6a64be5b953f67b3ce00ab5ad3dd5d8b441886ab8e1a"
 dependencies = [
  "quote",
- "syn 2.0.119",
+ "syn 3.0.10",
 ]
 
 [[package]]
@@ -1960,7 +1960,7 @@ dependencies = [
 [[package]]
 name = "theoria"
 version = "0.1.0"
-source = "git+https://github.com/padamson/theoria?branch=main#8878872af630c064fb0598c000c428989daa3e1a"
+source = "git+https://github.com/padamson/theoria?branch=main#799d8489af8db504f9836a69ff31d43247bbf9a2"
 dependencies = [
  "form_urlencoded",
  "js-sys",
@@ -1974,7 +1974,7 @@ dependencies = [
 [[package]]
 name = "theoria-cli"
 version = "0.1.0"
-source = "git+https://github.com/padamson/theoria?branch=main#8878872af630c064fb0598c000c428989daa3e1a"
+source = "git+https://github.com/padamson/theoria?branch=main#799d8489af8db504f9836a69ff31d43247bbf9a2"
 dependencies = [
  "anyhow",
  "clap",
@@ -1985,7 +1985,7 @@ dependencies = [
 [[package]]
 name = "theoria-macros"
 version = "0.1.0"
-source = "git+https://github.com/padamson/theoria?branch=main#8878872af630c064fb0598c000c428989daa3e1a"
+source = "git+https://github.com/padamson/theoria?branch=main#799d8489af8db504f9836a69ff31d43247bbf9a2"
 dependencies = [
  "proc-macro2",
  "quote",
