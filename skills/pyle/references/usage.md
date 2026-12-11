@@ -11,8 +11,11 @@ of intent, and the mistake a first use makes.
   also takes a `Signal<Theme>`, for a page that changes its look while
   open: a change writes the stylesheet again and redraws nothing else.
 - `Theme { palette, dark, radius, font }` and `Palette { page, surface,
-  surface_strong, border, text, text_muted, accent, accent_hover, link }`:
+  surface_strong, border, text, text_muted, accent, accent_hover, link,
+  code }`:
   each field is a `&'static str` of CSS, written to `:root` as `--pyle-*`.
+  `radius` rounds a control's corners; a box, such as a code block's, has
+  corners twice as round.
   `Palette` grows a field when a component needs a new color (the
   CHANGELOG names each), so a site that writes its palette out in full
   adds the field when it moves its pin.
@@ -57,6 +60,29 @@ of intent, and the mistake a first use makes.
   Optional: `note=true` (0.875rem, in `text_muted` at 80%, for a detail under
   the part above it, such as the features under an install snippet) and
   `class`. Rich text is children, never an HTML string.
+- `<CodeBlock code />`: code in a box on the palette's `code` color, in a
+  monospace font, with its `<pre>` inside a `<figure>` (so a site's tests
+  find `#install pre`). `code` is a `Code`: a string is plain text, drawn
+  as written, and `Code::html(..)` is the highlighted HTML a site's
+  `build.rs` makes (token spans with their own colors, no `<pre>` around
+  them), put in the page as written. Optional: `caption` (a label above
+  the box, in capitals and the `accent`; empty draws none) and `class`. A
+  line too long for the box scrolls inside it, and the box is a stop for
+  the Tab key so the line can be scrolled from the keyboard.
+- `<CodeTabs tabs=vec![("Rust", Code::html(..)), ("Shell", "cargo
+  run".into())] />`: several blocks of code behind a row of tabs, the
+  first shown. Each tab is a `<button role="tab">` carrying its label as
+  `data-lang` and `aria-selected`; the code is in a `<pre role="tabpanel">`
+  named by the tab it shows. The arrow keys, Home, and End pick a tab and
+  move the focus to it, and only the tab shown is a stop for the Tab key.
+  Optional: `class`. With no tabs it draws nothing.
+- First-use mistake: passing highlighted HTML as a bare string, which
+  draws the markup as text. Wrap it in `Code::html`. The reverse, text
+  from anywhere but the site's own build in `Code::html`, puts that text
+  in the page as markup.
+- First-use mistake: leaving `code` at the default under a syntect theme.
+  The tokens carry the highlight theme's colors, so set `Palette.code` to
+  that theme's background.
 - `<Icon path />`: one glyph from SVG path data on a 24-unit square,
   filled in the color of the text around it. `pyle::icons` holds the ones
   pyle's sections use (`GITHUB`, `DOCS_RS`, `TICK`, `BOX`, `CLOSE`, `CHEVRON_DOWN`); a
@@ -90,10 +116,13 @@ of intent, and the mistake a first use makes.
   `text_muted` for prose and (at 80%) for a note,
   `accent` for a notice and its link, a section's heading, and code in
   prose, `accent_hover` for a notice's or the hero's link under the
-  pointer, and `link`
-  for a link in prose, which turns `text` under the pointer. Check the contrast of `text`, `text_muted`, `accent`, and `link`
+  pointer, `link`
+  for a link in prose, which turns `text` under the pointer, and `code`
+  behind a code block, whose plain text is in `text`, with its border
+  (faded), its caption, and the tab shown in `accent`, and the other tabs
+  and the box's scroll bar in `text_muted`. Check the contrast of `text`, `text_muted`, `accent`, and `link`
   against both `page` and `surface`, and of `text` against
-  `surface_strong`.
+  `surface_strong` and `code`.
   Nothing in pyle checks it.
 - `StorySite { prefix, theme, ..StorySite::default() }` and
   `pyle::stories_for(site) -> theoria::Stories` (the
@@ -111,7 +140,8 @@ of intent, and the mistake a first use makes.
 - `<VersionBar current prefix manifest=Signal<Option<Manifest>> />`: the
   same bar with the manifest passed in, for a story, a test, or a site that
   reads the manifest itself. Also takes `on_select`, called with the
-  picked `Snapshot` in place of opening it.
+  picked `Snapshot` in place of opening it; the menu then stays on the
+  build being viewed.
 - `version_options(current, manifest)` and `notice(current, manifest)`:
   what the bar lists and says, as plain values, for a site that wants its
   own markup.
@@ -154,7 +184,11 @@ README's Terms list. A component that brings in a new one adds it to both
 and here.
 
 - **accent**: the one color used for emphasis (`Palette::accent`).
+- **caption**: a short label above a block of code that says what the
+  code is (`CodeBlock`, with `caption`).
 - **chevron**: a V-shaped arrow (`icons::CHEVRON_DOWN`).
+- **code block**: lines of code set apart from the words around them, in
+  a box and a monospace font (`CodeBlock`).
 - **glyph**: a small drawn symbol, such as an arrow or a project's logo.
 - **hero**: the opening section of a landing page (`Hero`).
 - **icon**: a glyph drawn in the color of the text around it (`Icon`).
@@ -165,4 +199,6 @@ and here.
   code (`Prose`).
 - **section**: one titled part of a landing page (`Section`).
 - **surface**: a background a bar or a panel sits on (`Palette::surface`).
+- **tab**: one of a row of labels above a box; picking it shows its
+  content there (`CodeTabs`).
 - **theme**: a site's whole look (`Theme`).

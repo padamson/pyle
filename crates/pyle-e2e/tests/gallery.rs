@@ -1,8 +1,8 @@
 //! The theoria gallery built from pyle's stories, in Chromium: that every
-//! story renders with pyle's styles, how a story stands in for the
-//! navigation a site would do, and what an edit in a playground redraws.
-//! A site sets its theme and the bar's classes once, so only a playground
-//! changes them on an open page, and only the gallery shows it.
+//! story renders with pyle's styles, that a story stubs the navigation a
+//! site would do, and what an edit in a playground redraws. A site sets
+//! its theme once, so only a playground changes it on an open page, and
+//! only the gallery shows it.
 //!
 //! Every test needs the built gallery and Chromium, so each is `#[ignore]`d
 //! and fails, naming the build command, when run without the gallery.
@@ -78,19 +78,6 @@ fn control(page: &Page, path: &[&str]) -> Locator {
     ))
 }
 
-/// Picks `version` in the bar's menu and waits for the story to draw that
-/// release's bar.
-async fn pick(page: &Page, version: &str) -> Result<()> {
-    page.locator("#version-select")
-        .select_option(version, None)
-        .await
-        .with_context(|| format!("pick {version}"))?;
-    expect(page.locator(".story-lands"))
-        .to_contain_text(&format!("/my-site/v{version}/"))
-        .await
-        .with_context(|| format!("the story draws {version}'s bar"))
-}
-
 /// Waits for the next frame and the task after it, so that a change the
 /// last edit set off for later has been made.
 async fn after_the_next_frame(page: &Page) -> Result<()> {
@@ -132,23 +119,52 @@ async fn every_story_carries_pyle_s_styles_once() -> Result<()> {
     .await
 }
 
+/// Opens `name` and picks 0.15.0 in its bar's menu, which on a site would
+/// open that release's page. Returns the story's link.
+async fn pick_the_newest_release_in(page: &Page, origin: &str, name: &str) -> Result<String> {
+    let link = show(page, origin, name).await?;
+    page.locator("#version-select")
+        .select_option("0.15.0", None)
+        .await
+        .context("pick 0.15.0")?;
+    Ok(link)
+}
+
+/// Opens the page story and follows its bar's link to the newest release,
+/// an address the gallery does not serve. Returns the story's link.
+async fn follow_the_notice_s_link_in_the_page_story(page: &Page, origin: &str) -> Result<String> {
+    let link = show(page, origin, "Landing page/A page from pyle's sections").await?;
+    page.locator("#version-switcher a")
+        .click(None)
+        .await
+        .context("follow the link to the newest release")?;
+    Ok(link)
+}
+
 #[tokio::test]
 #[ignore = "needs the built gallery and Chromium; run with --run-ignored all after cargo theoria build"]
-async fn a_story_draws_the_bar_of_the_release_a_visitor_picks_and_stays() -> Result<()> {
+async fn a_release_picked_in_a_story_s_bar_is_where_the_story_says_a_visitor_would_land()
+-> Result<()> {
     with_gallery(async |page: &Page, origin: &str| {
-        let link = show(page, origin, "Version bar/On an older release").await?;
-        page.locator("#version-select")
-            .select_option("0.15.0", None)
-            .await
-            .context("pick 0.15.0")?;
+        pick_the_newest_release_in(page, origin, "Version bar/On an older release").await?;
         expect(page.locator(".story-lands"))
             .to_contain_text("/my-site/v0.15.0/")
             .await
-            .context("the story says where the visitor would land")?;
-        expect(page.locator("#version-select"))
-            .to_have_value("0.15.0")
+            .context("the story says where the visitor would land")
+    })
+    .await
+}
+
+#[tokio::test]
+#[ignore = "needs the built gallery and Chromium; run with --run-ignored all after cargo theoria build"]
+async fn a_release_picked_in_a_story_s_bar_leaves_the_browser_in_the_gallery() -> Result<()> {
+    with_gallery(async |page: &Page, origin: &str| {
+        let link =
+            pick_the_newest_release_in(page, origin, "Version bar/On an older release").await?;
+        expect(page.locator(".story-lands"))
+            .to_be_visible()
             .await
-            .context("the story draws that release's bar")?;
+            .context("the pick is reported")?;
         expect_page(page)
             .to_have_url(&link)
             .await
@@ -157,21 +173,48 @@ async fn a_story_draws_the_bar_of_the_release_a_visitor_picks_and_stays() -> Res
     .await
 }
 
-/// The page story's bar is the same one: its notice links to an address
-/// the gallery does not serve.
+/// A bar that hands the pick to `on_select` opens no page, so the build
+/// being viewed is still the story's.
+#[tokio::test]
+#[ignore = "needs the built gallery and Chromium; run with --run-ignored all after cargo theoria build"]
+async fn a_release_picked_in_a_story_s_bar_leaves_its_menu_on_the_story_s_build() -> Result<()> {
+    with_gallery(async |page: &Page, origin: &str| {
+        pick_the_newest_release_in(page, origin, "Version bar/On an older release").await?;
+        expect(page.locator(".story-lands"))
+            .to_be_visible()
+            .await
+            .context("the pick is reported")?;
+        expect(page.locator("#version-select"))
+            .to_have_value("0.13.0")
+            .await
+            .context("the menu shows the build the story views")
+    })
+    .await
+}
+
+#[tokio::test]
+#[ignore = "needs the built gallery and Chromium; run with --run-ignored all after cargo theoria build"]
+async fn the_notice_s_link_in_the_page_story_is_where_the_story_says_a_visitor_would_land()
+-> Result<()> {
+    with_gallery(async |page: &Page, origin: &str| {
+        follow_the_notice_s_link_in_the_page_story(page, origin).await?;
+        expect(page.locator(".story-lands"))
+            .to_contain_text("/my-site/v0.15.0/")
+            .await
+            .context("the story says where the visitor would land")
+    })
+    .await
+}
+
 #[tokio::test]
 #[ignore = "needs the built gallery and Chromium; run with --run-ignored all after cargo theoria build"]
 async fn following_the_notice_s_link_in_the_page_story_stays_in_the_gallery() -> Result<()> {
     with_gallery(async |page: &Page, origin: &str| {
-        let link = show(page, origin, "Landing page/A page from pyle's sections").await?;
-        page.locator("#version-switcher a")
-            .click(None)
+        let link = follow_the_notice_s_link_in_the_page_story(page, origin).await?;
+        expect(page.locator(".story-lands"))
+            .to_be_visible()
             .await
-            .context("follow the link to the newest release")?;
-        expect(page.locator("#version-select"))
-            .to_have_value("0.15.0")
-            .await
-            .context("the story draws the newest release's bar")?;
+            .context("the click is reported")?;
         expect_page(page)
             .to_have_url(&link)
             .await
@@ -252,49 +295,6 @@ async fn an_edit_to_the_icon_s_path_changes_its_path_data_and_redraws_nothing() 
             .await
             .context("the icon draws the tick")?;
         nothing_was_redrawn(page).await
-    })
-    .await
-}
-
-#[tokio::test]
-#[ignore = "needs the built gallery and Chromium; run with --run-ignored all after cargo theoria build"]
-async fn an_edit_to_the_bar_s_classes_keeps_the_version_picked_in_it() -> Result<()> {
-    with_gallery(async |page: &Page, origin: &str| {
-        show(page, origin, "Version bar/Playground").await?;
-        pick(page, "0.15.0").await?;
-        control(page, &["class"])
-            .fill("sticky", None)
-            .await
-            .context("give the bar a class")?;
-        expect(page.locator(".theoria-stage .pyle-version-bar.sticky"))
-            .to_be_visible()
-            .await
-            .context("the bar is drawn again with the class")?;
-        expect(page.locator("#version-select"))
-            .to_have_value("0.15.0")
-            .await
-            .context("the bar drawn again is 0.15.0's")
-    })
-    .await
-}
-
-/// The notice is drawn only on main's build, so on 0.15.0 the edit changes
-/// nothing to wait on; the test waits a frame instead.
-#[tokio::test]
-#[ignore = "needs the built gallery and Chromium; run with --run-ignored all after cargo theoria build"]
-async fn an_edit_to_the_bar_s_notice_keeps_the_version_picked_in_it() -> Result<()> {
-    with_gallery(async |page: &Page, origin: &str| {
-        show(page, origin, "Version bar/Playground").await?;
-        pick(page, "0.15.0").await?;
-        control(page, &["dev_notice"])
-            .fill("Not released yet.", None)
-            .await
-            .context("give the bar other words for main's build")?;
-        after_the_next_frame(page).await?;
-        expect(page.locator("#version-select"))
-            .to_have_value("0.15.0")
-            .await
-            .context("the bar is still 0.15.0's")
     })
     .await
 }

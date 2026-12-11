@@ -4,6 +4,8 @@
 //! names, so each is declared with `#[path]`. `gallery.stories.rs` holds
 //! what the stories share and gathers them.
 
+mod code_block;
+mod code_tabs;
 mod hero;
 mod icon;
 mod landing_page;
@@ -11,6 +13,8 @@ mod prose;
 mod section;
 mod version_bar;
 
+pub use code_block::{Code, CodeBlock};
+pub use code_tabs::CodeTabs;
 pub use hero::Hero;
 pub use icon::{Icon, icons};
 pub use landing_page::LandingPage;
@@ -25,6 +29,8 @@ pub(crate) const CSS: &[&str] = &[
     hero::CSS,
     prose::CSS,
     section::CSS,
+    code_block::CSS,
+    code_tabs::CSS,
     icon::CSS,
 ];
 
@@ -52,6 +58,7 @@ pub(crate) mod test_support {
         accent: "a",
         accent_hover: "ah",
         link: "l",
+        code: "c",
     };
 
     /// A theme unlike the default in every field, with no dark palette.
@@ -88,25 +95,37 @@ pub(crate) mod test_support {
     }
 
     /// The story `build` makes, drawn after `edit` is given the control of
-    /// its arg `arg`. The story is built and its view taken before the edit,
-    /// so a value read once, when the story is built, would be the first
-    /// one and fail the test.
+    /// its arg `arg`.
     pub(crate) fn drawn_after(
         build: fn() -> theoria::Story,
         arg: &'static str,
         edit: impl FnOnce(theoria::ArgControl) + Send + Sync + 'static,
     ) -> Dom {
+        drawn_after_edits(build, move |story| edit(control_of(story, arg)))
+    }
+
+    /// The story `build` makes, drawn after `edits` has edited its args.
+    /// The story is built and its view taken before the edits, so a value
+    /// read once, when the story is built, would be the first one and fail
+    /// the test.
+    pub(crate) fn drawn_after_edits(
+        build: fn() -> theoria::Story,
+        edits: impl FnOnce(&theoria::Story) + Send + Sync + 'static,
+    ) -> Dom {
         leptotes::dom(move || {
             let story = build();
             let view = story.view();
-            edit(
-                story
-                    .arg(arg)
-                    .unwrap_or_else(|| panic!("no arg `{arg}`"))
-                    .control(),
-            );
+            edits(&story);
             view
         })
+    }
+
+    /// The control of `story`'s arg `arg`.
+    pub(crate) fn control_of(story: &theoria::Story, arg: &str) -> theoria::ArgControl {
+        story
+            .arg(arg)
+            .unwrap_or_else(|| panic!("no arg `{arg}`"))
+            .control()
     }
 
     /// Every class an element of `dom` carries that has no rule in pyle's stylesheet. A
@@ -166,6 +185,14 @@ mod prose_stories;
 #[cfg(any(test, feature = "stories"))]
 #[path = "section.stories.rs"]
 mod section_stories;
+
+#[cfg(any(test, feature = "stories"))]
+#[path = "code_block.stories.rs"]
+mod code_block_stories;
+
+#[cfg(any(test, feature = "stories"))]
+#[path = "code_tabs.stories.rs"]
+mod code_tabs_stories;
 
 #[cfg(any(test, feature = "stories"))]
 #[path = "landing_page.stories.rs"]

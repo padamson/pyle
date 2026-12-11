@@ -1,0 +1,32 @@
+.pyle-code-block {
+  min-width: 0;
+  margin-inline: 0;
+}
+
+:where(.pyle-code-block) {
+  margin-block: 0;
+}
+
+.pyle-code-caption {
+  margin-bottom: 0.5rem;
+  color: var(--pyle-accent);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  line-height: 1rem;
+  text-transform: uppercase;
+}
+
+.pyle-code {
+  overflow-x: auto;
+  scrollbar-color: var(--pyle-text-muted) transparent;
+  margin: 0;
+  padding: 1rem;
+  border: 1px solid color-mix(in srgb, var(--pyle-accent) 40%, transparent);
+  border-radius: calc(var(--pyle-radius) * 2);
+  background: var(--pyle-code);
+  color: var(--pyle-text);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.875rem;
+  line-height: 1.625;
+}

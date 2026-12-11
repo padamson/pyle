@@ -2,8 +2,9 @@
 //! static pages: the site's stylesheet, then pyle's (which arrives after
 //! the site's, as `PyleStyles` does), then the version bar with a utility
 //! class from the site on it, a hero with two links, one of them holding
-//! an icon, a wide section of two paragraphs of prose, a narrow section,
-//! and an icon in a line of text.
+//! an icon, a wide section of two paragraphs of prose, a narrow section, a
+//! section of code (a block and tabs, then a block and tabs in a grid
+//! narrower than their longest line), and an icon in a line of text.
 //!
 //! The Tailwind cases read stylesheets built by Tailwind 4.3.5, the release
 //! the sites use, and committed beside this file
@@ -21,7 +22,10 @@ use anyhow::{Context, Result, ensure};
 use leptos::prelude::*;
 use playwright_rs::expect;
 use playwright_rs::protocol::Page;
-use pyle::{Hero, Icon, Prefix, Prose, Section, Snapshot, Theme, Version, VersionBar, icons};
+use pyle::{
+    CodeBlock, CodeTabs, Hero, Icon, Prefix, Prose, Section, Snapshot, Theme, Version, VersionBar,
+    icons,
+};
 
 /// The site's utility on the bar, in Tailwind's arbitrary-value form so
 /// that its computed color is plain.
@@ -78,6 +82,26 @@ const LINKED_CODE: &str = "#wide .pyle-prose a code";
 const NARROW_COLUMN: &str = "#narrow .pyle-section-inner";
 const NOTE: &str = "#narrow .pyle-prose-note";
 
+/// The code section's block, its caption and its box, the tabs' row, the
+/// tab shown and the one that is not, and the tabs' panel.
+const CODE_BLOCK: &str = "#code .pyle-section-inner > .pyle-code-block";
+const CAPTION: &str = "#code .pyle-section-inner > .pyle-code-block > .pyle-code-caption";
+const CODE_BOX: &str = "#code .pyle-section-inner > .pyle-code-block > .pyle-code";
+const TAB_ROW: &str = "#code .pyle-section-inner > .pyle-code-tabs > .pyle-code-tablist";
+const TAB_SHOWN: &str = "#code .pyle-section-inner > .pyle-code-tabs [data-lang='first']";
+const TAB_NOT_SHOWN: &str = "#code .pyle-section-inner > .pyle-code-tabs [data-lang='second']";
+const PANEL: &str = "#code .pyle-section-inner > .pyle-code-tabs > .pyle-code-panel";
+
+/// A line of code longer than any column on the page.
+const LONG_LINE: &str = "pyle = { version = \"0.1\", git = \"https://github.com/padamson/pyle\", \
+     rev = \"0123456789abcdef0123456789abcdef01234567\", features = [\"stories\"] }";
+
+/// A grid of one `1fr` column, 20rem wide.
+const ONE_TRACK: &str = "display: grid; grid-template-columns: 1fr; width: 20rem";
+
+/// The font stack pyle sets code in, as a computed style.
+const PYLE_MONOSPACE: &str = "ui-monospace, SFMono-Regular, Menlo, Consolas, monospace";
+
 /// The bar's menu, and the arrow drawn over its right end.
 const MENU: &str = "#version-select";
 const MENU_ARROW: &str = ".pyle-version-menu > .pyle-icon";
@@ -87,8 +111,11 @@ const MENU_ARROW: &str = ".pyle-version-menu > .pyle-icon";
 /// [`PLAIN_LINK`], whose words are in two elements), the section `#wide`
 /// (a paragraph with a code span, a link, and a code span inside a link,
 /// then a second paragraph), the
-/// section `#narrow` (a paragraph, then a note), and a paragraph holding
-/// [`INLINE_ICON`].
+/// section `#narrow` (a paragraph, then a note), the narrow section `#code`
+/// (a captioned block of [`LONG_LINE`], tabs `first` and `second`, then two
+/// grids of one column 20rem wide, `#block-grid` holding another block of
+/// [`LONG_LINE`] and `#tabs-grid` holding six tabs, the first of
+/// [`LONG_LINE`]), and a paragraph holding [`INLINE_ICON`].
 fn page_with(site_css: &str, class: &'static str) -> String {
     let sections = leptotes::render(move || {
         view! {
@@ -118,6 +145,23 @@ fn page_with(site_css: &str, class: &'static str) -> String {
             <Section id="narrow" title="Narrow" narrow=true>
                 <Prose>"One paragraph."</Prose>
                 <Prose note=true>"A note."</Prose>
+            </Section>
+            <Section id="code" title="Code" narrow=true>
+                <CodeBlock code=LONG_LINE caption="Cargo.toml" />
+                <CodeTabs tabs=vec![("first", "one".into()), ("second", "two".into())] />
+                <div id="block-grid" style=ONE_TRACK>
+                    <CodeBlock code=LONG_LINE />
+                </div>
+                <div id="tabs-grid" style=ONE_TRACK>
+                    <CodeTabs tabs=vec![
+                        ("Cargo.toml", LONG_LINE.into()),
+                        ("build.rs", "".into()),
+                        ("main.rs", "".into()),
+                        ("model.c4", "".into()),
+                        ("pages.yml", "".into()),
+                        ("GitHub Actions", "".into()),
+                    ] />
+                </div>
             </Section>
             <p id="line">"Done " <Icon path=icons::TICK /></p>
         }
@@ -746,10 +790,7 @@ async fn tailwind_s_reset_leaves_a_code_span_in_prose_in_pyle_s_monospace_fonts(
     let html = page_with(&tailwind("tailwind-ordered")?, "");
     on(html, async |page: &Page| {
         expect(page.locator(PROSE_CODE))
-            .to_have_css(
-                "font-family",
-                "ui-monospace, SFMono-Regular, Menlo, Consolas, monospace",
-            )
+            .to_have_css("font-family", PYLE_MONOSPACE)
             .await
             .context("the code span keeps pyle's font stack")
     })
@@ -813,6 +854,754 @@ async fn tailwind_s_reset_leaves_a_link_in_prose_underlined() -> Result<()> {
             .to_have_css("text-decoration-line", "underline")
             .await
             .context("the link keeps its underline")
+    })
+    .await
+}
+
+/// How far the top of the element `lower` finds is below the bottom of the
+/// one `upper` finds, in CSS pixels.
+async fn gap_between(page: &Page, upper: &str, lower: &str) -> Result<f64> {
+    let bottom: f64 = page
+        .locator(upper)
+        .evaluate("(el) => el.getBoundingClientRect().bottom", None::<()>)
+        .await
+        .with_context(|| format!("measure {upper}"))?;
+    let top: f64 = page
+        .locator(lower)
+        .evaluate("(el) => el.getBoundingClientRect().top", None::<()>)
+        .await
+        .with_context(|| format!("measure {lower}"))?;
+    Ok(top - bottom)
+}
+
+/// A browser gives a `<figure>` 40 pixels of margin on each side, and
+/// none to the `<div>` the tabs are in.
+#[tokio::test]
+#[ignore = "needs Chromium; run with --run-ignored all"]
+async fn a_code_block_is_as_wide_as_the_section_s_next_part() -> Result<()> {
+    on(page_with("", ""), async |page: &Page| {
+        let block = drawn_width(page, CODE_BLOCK).await?;
+        let tabs = drawn_width(page, "#code .pyle-section-inner > .pyle-code-tabs").await?;
+        ensure!(
+            (block - tabs).abs() < 0.5,
+            "the block is {block}px wide and the tabs after it {tabs}px"
+        );
+        Ok(())
+    })
+    .await
+}
+
+#[tokio::test]
+#[ignore = "needs Chromium; run with --run-ignored all"]
+async fn a_line_of_code_longer_than_its_box_does_not_widen_the_page() -> Result<()> {
+    on(page_with("", ""), async |page: &Page| {
+        let [line_end, document, window]: [f64; 3] = page
+            .locator(CODE_BOX)
+            .evaluate(
+                "(box) => [box.getBoundingClientRect().left + box.scrollWidth, \
+                 document.documentElement.scrollWidth, document.documentElement.clientWidth]",
+                None::<()>,
+            )
+            .await
+            .context("measure the line and the page")?;
+        ensure!(
+            line_end > window,
+            "the page's line of code ends {line_end}px across a window of {window}px, \
+             so it could not widen the page"
+        );
+        ensure!(
+            document <= window,
+            "the page is {document}px wide in a window of {window}px"
+        );
+        Ok(())
+    })
+    .await
+}
+
+/// A box that clipped its line would keep the page as narrow, with the
+/// rest of the line out of reach.
+#[tokio::test]
+#[ignore = "needs Chromium; run with --run-ignored all"]
+async fn a_line_of_code_longer_than_its_box_scrolls_inside_it() -> Result<()> {
+    on(page_with("", ""), async |page: &Page| {
+        expect(page.locator(CODE_BOX))
+            .to_have_css("overflow-x", "auto")
+            .await
+            .context("the box scrolls what overflows it sideways")
+    })
+    .await
+}
+
+/// A browser picks its scroll bar's colors from the page's color scheme,
+/// and neither a story nor a site with one dark look names one, so the bar
+/// would be the dark one made for a light page, on a dark box.
+#[tokio::test]
+#[ignore = "needs Chromium; run with --run-ignored all"]
+async fn a_code_block_s_scroll_bar_is_in_the_theme_s_muted_text() -> Result<()> {
+    on(page_with("", ""), async |page: &Page| {
+        expect(page.locator(CODE_BOX))
+            .to_have_css(
+                "scrollbar-color",
+                &format!("{PYLE_TEXT_MUTED} rgba(0, 0, 0, 0)"),
+            )
+            .await
+            .context("the bar is muted text on a track that does not show")
+    })
+    .await
+}
+
+/// The rest of a long line is reached from the keyboard by scrolling the
+/// box, so the box is the next stop after the last link before it.
+#[tokio::test]
+#[ignore = "needs Chromium; run with --run-ignored all"]
+async fn a_box_with_a_line_to_scroll_is_the_next_stop_for_the_tab_key() -> Result<()> {
+    on(page_with("", ""), async |page: &Page| {
+        let last_link_before_it = page.locator("#wide .pyle-prose a[href='#api']");
+        last_link_before_it
+            .focus()
+            .await
+            .context("move the focus to the last link before the box")?;
+        last_link_before_it
+            .press("Tab", None)
+            .await
+            .context("press Tab")?;
+        expect(page.locator(CODE_BOX))
+            .to_be_focused()
+            .await
+            .context("the box holds the focus")
+    })
+    .await
+}
+
+/// A grid's `1fr` track is as wide as its widest item's shortest line, and
+/// code does not wrap, so a block that is a grid's item would widen the
+/// track to its longest line.
+#[tokio::test]
+#[ignore = "needs Chromium; run with --run-ignored all"]
+async fn a_code_block_in_a_grid_stays_as_wide_as_its_track() -> Result<()> {
+    on(page_with("", ""), async |page: &Page| {
+        let width = drawn_width(page, "#block-grid > .pyle-code-block").await?;
+        ensure!(
+            (width - 320.0).abs() < 0.5,
+            "the block is {width}px wide in a 20rem (320px) track"
+        );
+        Ok(())
+    })
+    .await
+}
+
+#[tokio::test]
+#[ignore = "needs Chromium; run with --run-ignored all"]
+async fn code_tabs_in_a_grid_stay_as_wide_as_their_track() -> Result<()> {
+    on(page_with("", ""), async |page: &Page| {
+        let width = drawn_width(page, "#tabs-grid > .pyle-code-tabs").await?;
+        ensure!(
+            (width - 320.0).abs() < 0.5,
+            "the tabs are {width}px wide in a 20rem (320px) track"
+        );
+        Ok(())
+    })
+    .await
+}
+
+/// A browser's own 1em of margin above a `<pre>` would set the gap in
+/// place of the caption's 0.5rem below it, since the two collapse into the
+/// larger.
+#[tokio::test]
+#[ignore = "needs Chromium; run with --run-ignored all"]
+async fn a_code_block_s_box_sits_0_5rem_under_its_caption() -> Result<()> {
+    on(page_with("", ""), async |page: &Page| {
+        let gap = gap_between(page, CAPTION, CODE_BOX).await?;
+        ensure!(
+            (gap - 8.0).abs() < 0.5,
+            "the box is {gap}px under the caption, not 0.5rem (8px)"
+        );
+        Ok(())
+    })
+    .await
+}
+
+/// Under a caption the margin above the box shows, and the one below it
+/// shows wherever it cannot collapse into the next part's, as in a grid.
+#[tokio::test]
+#[ignore = "needs Chromium; run with --run-ignored all"]
+async fn a_code_block_s_box_has_no_margin_under_it_on_a_site_with_no_reset() -> Result<()> {
+    on(page_with("", ""), async |page: &Page| {
+        expect(page.locator(CODE_BOX))
+            .to_have_css("margin-bottom", "0px")
+            .await
+            .context("the box has pyle's margin and not the browser's 1em")
+    })
+    .await
+}
+
+/// The browser gives a `<figure>` 1em above and below it, which a section
+/// zeroes for its own parts and nothing else does.
+#[tokio::test]
+#[ignore = "needs Chromium; run with --run-ignored all"]
+async fn a_code_block_outside_a_section_s_column_has_no_margin_above_it_on_a_site_with_no_reset()
+-> Result<()> {
+    on(page_with("", ""), async |page: &Page| {
+        expect(page.locator("#block-grid > .pyle-code-block"))
+            .to_have_css("margin-top", "0px")
+            .await
+            .context("the block has pyle's margin and not the browser's 1em")
+    })
+    .await
+}
+
+// The block's own margin gives way to the section's spacing of its parts.
+#[tokio::test]
+#[ignore = "needs Chromium; run with --run-ignored all"]
+async fn a_code_block_first_in_a_section_sits_0_5rem_under_its_title() -> Result<()> {
+    on(page_with("", ""), async |page: &Page| {
+        expect(page.locator(CODE_BLOCK))
+            .to_have_css("margin-top", "8px")
+            .await
+            .context("the block is 0.5rem (8px) under the title")
+    })
+    .await
+}
+
+/// The default theme's light `code` color, as a computed style.
+const PYLE_CODE: &str = "rgb(246, 248, 250)";
+
+#[tokio::test]
+#[ignore = "needs Chromium; run with --run-ignored all"]
+async fn a_code_block_s_box_is_on_the_theme_s_code_color() -> Result<()> {
+    on(page_with("", ""), async |page: &Page| {
+        expect(page.locator(CODE_BOX))
+            .to_have_css("background-color", PYLE_CODE)
+            .await
+            .context("the box is on the code color")
+    })
+    .await
+}
+
+/// The default theme's light `accent` (154, 103, 0) at 40% and at 30%, as
+/// computed styles.
+const PYLE_ACCENT_AT_40: &str = "color(srgb 0.603922 0.403922 0 / 0.4)";
+const PYLE_ACCENT_AT_30: &str = "color(srgb 0.603922 0.403922 0 / 0.3)";
+
+#[tokio::test]
+#[ignore = "needs Chromium; run with --run-ignored all"]
+async fn a_code_block_s_border_is_a_line_in_the_accent_faded_to_40_percent() -> Result<()> {
+    on(page_with("", ""), async |page: &Page| {
+        expect(page.locator(CODE_BOX))
+            .to_have_css("border-top", &format!("1px solid {PYLE_ACCENT_AT_40}"))
+            .await
+            .context("the border is a solid line in the accent at 40%")
+    })
+    .await
+}
+
+// Tailwind's reset zeroes every element's border.
+#[tokio::test]
+#[ignore = "needs Chromium; run with --run-ignored all"]
+async fn tailwind_s_reset_leaves_a_code_block_its_border() -> Result<()> {
+    let html = page_with(&tailwind("tailwind-ordered")?, "");
+    on(html, async |page: &Page| {
+        expect(page.locator(CODE_BOX))
+            .to_have_css("border-top-width", "1px")
+            .await
+            .context("the box keeps pyle's border over the reset's none")
+    })
+    .await
+}
+
+/// A radius the default theme does not have, so that corners of a fixed
+/// size would not pass for twice the theme's.
+const OWN_RADIUS: &str = ":root { --pyle-radius: 3px; }";
+
+#[tokio::test]
+#[ignore = "needs Chromium; run with --run-ignored all"]
+async fn a_code_block_s_corners_are_twice_the_theme_s_radius() -> Result<()> {
+    on(page_with(OWN_RADIUS, ""), async |page: &Page| {
+        expect(page.locator(CODE_BOX))
+            .to_have_css("border-top-left-radius", "6px")
+            .await
+            .context("the corners are 6px under a radius of 3px")
+    })
+    .await
+}
+
+#[tokio::test]
+#[ignore = "needs Chromium; run with --run-ignored all"]
+async fn a_code_block_s_box_has_1rem_of_padding() -> Result<()> {
+    on(page_with("", ""), async |page: &Page| {
+        expect(page.locator(CODE_BOX))
+            .to_have_css("padding", "16px")
+            .await
+            .context("the box has 1rem of padding on every side")
+    })
+    .await
+}
+
+#[tokio::test]
+#[ignore = "needs Chromium; run with --run-ignored all"]
+async fn plain_code_is_in_the_theme_s_text() -> Result<()> {
+    on(page_with("", ""), async |page: &Page| {
+        expect(page.locator(CODE_BOX))
+            .to_have_css("color", PYLE_TEXT)
+            .await
+            .context("the code is in text")
+    })
+    .await
+}
+
+/// A browser sets `font-family: monospace` alone in a smaller default size,
+/// so the code would be 13 pixels if pyle named no size.
+#[tokio::test]
+#[ignore = "needs Chromium; run with --run-ignored all"]
+async fn code_in_a_block_is_0_875rem() -> Result<()> {
+    on(page_with("", ""), async |page: &Page| {
+        expect(page.locator(CODE_BOX))
+            .to_have_css("font-size", "14px")
+            .await
+            .context("the code is 0.875rem")
+    })
+    .await
+}
+
+#[tokio::test]
+#[ignore = "needs Chromium; run with --run-ignored all"]
+async fn lines_of_code_are_1_625_times_their_text_apart() -> Result<()> {
+    on(page_with("", ""), async |page: &Page| {
+        expect(page.locator(CODE_BOX))
+            .to_have_css("line-height", "22.75px")
+            .await
+            .context("the line height is 1.625 of the code's 14-pixel text")
+    })
+    .await
+}
+
+// Tailwind's reset sets a `<pre>` in its own monospace stack.
+#[tokio::test]
+#[ignore = "needs Chromium; run with --run-ignored all"]
+async fn tailwind_s_reset_leaves_a_code_block_in_pyle_s_monospace_fonts() -> Result<()> {
+    let html = page_with(&tailwind("tailwind-ordered")?, "");
+    on(html, async |page: &Page| {
+        expect(page.locator(CODE_BOX))
+            .to_have_css("font-family", PYLE_MONOSPACE)
+            .await
+            .context("the box keeps pyle's font stack")
+    })
+    .await
+}
+
+#[tokio::test]
+#[ignore = "needs Chromium; run with --run-ignored all"]
+async fn a_code_block_s_caption_is_in_the_accent() -> Result<()> {
+    on(page_with("", ""), async |page: &Page| {
+        expect(page.locator(CAPTION))
+            .to_have_css("color", PYLE_ACCENT)
+            .await
+            .context("the caption is in the accent")
+    })
+    .await
+}
+
+#[tokio::test]
+#[ignore = "needs Chromium; run with --run-ignored all"]
+async fn a_code_block_s_caption_is_set_in_capitals() -> Result<()> {
+    on(page_with("", ""), async |page: &Page| {
+        expect(page.locator(CAPTION))
+            .to_have_css("text-transform", "uppercase")
+            .await
+            .context("the caption is drawn in capitals")
+    })
+    .await
+}
+
+#[tokio::test]
+#[ignore = "needs Chromium; run with --run-ignored all"]
+async fn a_code_block_s_caption_is_0_75rem() -> Result<()> {
+    on(page_with("", ""), async |page: &Page| {
+        expect(page.locator(CAPTION))
+            .to_have_css("font-size", "12px")
+            .await
+            .context("the caption is 0.75rem")
+    })
+    .await
+}
+
+#[tokio::test]
+#[ignore = "needs Chromium; run with --run-ignored all"]
+async fn a_code_block_s_caption_is_semibold() -> Result<()> {
+    on(page_with("", ""), async |page: &Page| {
+        expect(page.locator(CAPTION))
+            .to_have_css("font-weight", "600")
+            .await
+            .context("the caption's weight is 600")
+    })
+    .await
+}
+
+/// Tailwind's reset sets a line at 1.5 times its text, so the caption
+/// would be 18 pixels high on a Tailwind site and the browser's own height
+/// on another.
+#[tokio::test]
+#[ignore = "needs Chromium; run with --run-ignored all"]
+async fn a_code_block_s_caption_is_one_line_1rem_high() -> Result<()> {
+    on(page_with("", ""), async |page: &Page| {
+        expect(page.locator(CAPTION))
+            .to_have_css("line-height", "16px")
+            .await
+            .context("the caption's line height is 1rem")
+    })
+    .await
+}
+
+/// 0.05em of the caption's 12-pixel text.
+#[tokio::test]
+#[ignore = "needs Chromium; run with --run-ignored all"]
+async fn a_code_block_s_caption_has_its_letters_spaced_out() -> Result<()> {
+    on(page_with("", ""), async |page: &Page| {
+        expect(page.locator(CAPTION))
+            .to_have_css("letter-spacing", "0.6px")
+            .await
+            .context("the caption's letters are 0.05em apart")
+    })
+    .await
+}
+
+#[tokio::test]
+#[ignore = "needs Chromium; run with --run-ignored all"]
+async fn a_tab_starts_0_25rem_after_the_one_before_it() -> Result<()> {
+    on(page_with("", ""), async |page: &Page| {
+        let gap: f64 = page
+            .locator(TAB_ROW)
+            .evaluate(
+                "(row) => { const [first, second] = [...row.children] \
+                 .map((tab) => tab.getBoundingClientRect()); \
+                 return second.left - first.right; }",
+                None::<()>,
+            )
+            .await
+            .context("measure the tabs")?;
+        ensure!(
+            (gap - 4.0).abs() < 0.5,
+            "the second tab starts {gap}px after the first, not 0.25rem (4px)"
+        );
+        Ok(())
+    })
+    .await
+}
+
+/// Six tabs are wider than the grid's 20rem track.
+#[tokio::test]
+#[ignore = "needs Chromium; run with --run-ignored all"]
+async fn tabs_too_many_for_one_row_go_on_to_the_next() -> Result<()> {
+    on(page_with("", ""), async |page: &Page| {
+        let past: f64 = page
+            .locator("#tabs-grid .pyle-code-tablist")
+            .evaluate(
+                "(row) => Math.max(...[...row.children] \
+                 .map((tab) => tab.getBoundingClientRect().right)) \
+                 - row.getBoundingClientRect().right",
+                None::<()>,
+            )
+            .await
+            .context("measure the tabs against their row")?;
+        ensure!(
+            past < 0.5,
+            "a tab ends {past}px past the right end of the row"
+        );
+        Ok(())
+    })
+    .await
+}
+
+/// The rows are 0.25rem apart, and a tab's line hangs one pixel below its
+/// row to cover the line under the last one.
+#[tokio::test]
+#[ignore = "needs Chromium; run with --run-ignored all"]
+async fn a_second_row_of_tabs_starts_3_pixels_under_the_first_row_s_lines() -> Result<()> {
+    on(page_with("", ""), async |page: &Page| {
+        let gap: f64 = page
+            .locator("#tabs-grid .pyle-code-tablist")
+            .evaluate(
+                "(row) => { const tabs = [...row.children] \
+                 .map((tab) => tab.getBoundingClientRect()); \
+                 const second = tabs.find((tab) => tab.top > tabs[0].top); \
+                 return second.top - tabs[0].bottom; }",
+                None::<()>,
+            )
+            .await
+            .context("measure the rows of tabs")?;
+        ensure!(
+            (gap - 3.0).abs() < 0.5,
+            "the second row starts {gap}px under the first, not 3px"
+        );
+        Ok(())
+    })
+    .await
+}
+
+#[tokio::test]
+#[ignore = "needs Chromium; run with --run-ignored all"]
+async fn the_row_of_tabs_has_a_line_under_it_in_the_accent_at_30_percent() -> Result<()> {
+    on(page_with("", ""), async |page: &Page| {
+        expect(page.locator(TAB_ROW))
+            .to_have_css("border-bottom", &format!("1px solid {PYLE_ACCENT_AT_30}"))
+            .await
+            .context("the row's bottom border is the accent at 30%")
+    })
+    .await
+}
+
+#[tokio::test]
+#[ignore = "needs Chromium; run with --run-ignored all"]
+async fn the_tab_shown_is_in_the_accent() -> Result<()> {
+    on(page_with("", ""), async |page: &Page| {
+        expect(page.locator(TAB_SHOWN))
+            .to_have_css("color", PYLE_ACCENT)
+            .await
+            .context("the tab shown is in the accent")
+    })
+    .await
+}
+
+#[tokio::test]
+#[ignore = "needs Chromium; run with --run-ignored all"]
+async fn the_tab_shown_has_a_line_under_it_in_the_accent() -> Result<()> {
+    on(page_with("", ""), async |page: &Page| {
+        expect(page.locator(TAB_SHOWN))
+            .to_have_css("border-bottom", &format!("2px solid {PYLE_ACCENT}"))
+            .await
+            .context("the tab shown is underlined in the accent")
+    })
+    .await
+}
+
+/// The tab's line is drawn over the row's, not above it.
+#[tokio::test]
+#[ignore = "needs Chromium; run with --run-ignored all"]
+async fn the_line_under_the_tab_shown_covers_the_row_s_line() -> Result<()> {
+    on(page_with("", ""), async |page: &Page| {
+        let above: f64 = page
+            .locator(TAB_SHOWN)
+            .evaluate(
+                "(tab) => tab.parentElement.getBoundingClientRect().bottom \
+                 - tab.getBoundingClientRect().bottom",
+                None::<()>,
+            )
+            .await
+            .context("measure the tab against its row")?;
+        ensure!(
+            above.abs() < 0.5,
+            "the tab ends {above}px above the bottom of the row's line"
+        );
+        Ok(())
+    })
+    .await
+}
+
+#[tokio::test]
+#[ignore = "needs Chromium; run with --run-ignored all"]
+async fn a_tab_not_shown_is_in_the_theme_s_muted_text() -> Result<()> {
+    on(page_with("", ""), async |page: &Page| {
+        expect(page.locator(TAB_NOT_SHOWN))
+            .to_have_css("color", PYLE_TEXT_MUTED)
+            .await
+            .context("the tab not shown is in text_muted")
+    })
+    .await
+}
+
+/// It keeps the room of a line, so its label sits level with the shown
+/// tab's.
+#[tokio::test]
+#[ignore = "needs Chromium; run with --run-ignored all"]
+async fn a_tab_not_shown_has_a_line_under_it_that_does_not_show() -> Result<()> {
+    on(page_with("", ""), async |page: &Page| {
+        expect(page.locator(TAB_NOT_SHOWN))
+            .to_have_css("border-bottom", "2px solid rgba(0, 0, 0, 0)")
+            .await
+            .context("the tab not shown has a transparent line under it")
+    })
+    .await
+}
+
+#[tokio::test]
+#[ignore = "needs Chromium; run with --run-ignored all"]
+async fn a_tab_not_shown_turns_the_theme_s_text_under_the_pointer() -> Result<()> {
+    on(page_with("", ""), async |page: &Page| {
+        page.locator(TAB_NOT_SHOWN)
+            .hover(None)
+            .await
+            .context("point at the tab")?;
+        expect(page.locator(TAB_NOT_SHOWN))
+            .to_have_css("color", PYLE_TEXT)
+            .await
+            .context("the tab under the pointer is in text")
+    })
+    .await
+}
+
+#[tokio::test]
+#[ignore = "needs Chromium; run with --run-ignored all"]
+async fn the_tab_shown_stays_in_the_accent_under_the_pointer() -> Result<()> {
+    on(page_with("", ""), async |page: &Page| {
+        page.locator(TAB_SHOWN)
+            .hover(None)
+            .await
+            .context("point at the tab")?;
+        let pointed_at: bool = page
+            .locator(TAB_SHOWN)
+            .evaluate("(tab) => tab.matches(':hover')", None::<()>)
+            .await
+            .context("ask whether the pointer is on the tab")?;
+        ensure!(pointed_at, "the pointer is not on the tab shown");
+        expect(page.locator(TAB_SHOWN))
+            .to_have_css("color", PYLE_ACCENT)
+            .await
+            .context("the tab shown is still in the accent")
+    })
+    .await
+}
+
+/// A browser draws a `<button>` on a gray face, which this page has no
+/// reset to take away.
+#[tokio::test]
+#[ignore = "needs Chromium; run with --run-ignored all"]
+async fn a_tab_has_no_button_face_on_a_site_with_no_reset() -> Result<()> {
+    on(page_with("", ""), async |page: &Page| {
+        expect(page.locator(TAB_NOT_SHOWN))
+            .to_have_css("background-color", "rgba(0, 0, 0, 0)")
+            .await
+            .context("the tab has nothing behind its label")
+    })
+    .await
+}
+
+/// A browser draws a `<button>` with a border on every side.
+#[tokio::test]
+#[ignore = "needs Chromium; run with --run-ignored all"]
+async fn a_tab_has_no_border_but_the_line_under_it_on_a_site_with_no_reset() -> Result<()> {
+    on(page_with("", ""), async |page: &Page| {
+        let tab = page.locator(TAB_NOT_SHOWN);
+        for side in [
+            "border-top-width",
+            "border-left-width",
+            "border-right-width",
+        ] {
+            expect(tab.clone())
+                .to_have_css(side, "0px")
+                .await
+                .with_context(|| format!("the tab's {side} is zero"))?;
+        }
+        Ok(())
+    })
+    .await
+}
+
+/// A browser sets a `<button>` in the system's font, whatever the page's.
+#[tokio::test]
+#[ignore = "needs Chromium; run with --run-ignored all"]
+async fn a_tab_is_set_in_the_font_of_the_page_around_it() -> Result<()> {
+    on(page_with("", ""), async |page: &Page| {
+        let [tab, row]: [String; 2] = page
+            .locator(TAB_NOT_SHOWN)
+            .evaluate(
+                "(tab) => [getComputedStyle(tab).fontFamily, \
+                 getComputedStyle(tab.parentElement).fontFamily]",
+                None::<()>,
+            )
+            .await
+            .context("read the tab's font and its row's")?;
+        ensure!(tab == row, "the tab is in {tab:?} in a row in {row:?}");
+        Ok(())
+    })
+    .await
+}
+
+/// Tailwind's reset sets a line at 1.5 times its text, which would make
+/// the row of tabs taller on a Tailwind site than on another.
+#[tokio::test]
+#[ignore = "needs Chromium; run with --run-ignored all"]
+async fn a_tab_s_label_is_one_line_1rem_high() -> Result<()> {
+    on(page_with("", ""), async |page: &Page| {
+        expect(page.locator(TAB_NOT_SHOWN))
+            .to_have_css("line-height", "16px")
+            .await
+            .context("the tab's line height is 1rem")
+    })
+    .await
+}
+
+#[tokio::test]
+#[ignore = "needs Chromium; run with --run-ignored all"]
+async fn a_tab_s_label_is_0_75rem() -> Result<()> {
+    on(page_with("", ""), async |page: &Page| {
+        expect(page.locator(TAB_NOT_SHOWN))
+            .to_have_css("font-size", "12px")
+            .await
+            .context("the label is 0.75rem")
+    })
+    .await
+}
+
+#[tokio::test]
+#[ignore = "needs Chromium; run with --run-ignored all"]
+async fn a_tab_s_label_is_semibold() -> Result<()> {
+    on(page_with("", ""), async |page: &Page| {
+        expect(page.locator(TAB_NOT_SHOWN))
+            .to_have_css("font-weight", "600")
+            .await
+            .context("the label's weight is 600")
+    })
+    .await
+}
+
+#[tokio::test]
+#[ignore = "needs Chromium; run with --run-ignored all"]
+async fn a_tab_s_label_has_0_375rem_above_and_below_it_and_0_75rem_beside_it() -> Result<()> {
+    on(page_with("", ""), async |page: &Page| {
+        expect(page.locator(TAB_NOT_SHOWN))
+            .to_have_css("padding", "6px 12px")
+            .await
+            .context("the tab's padding is 0.375rem by 0.75rem")
+    })
+    .await
+}
+
+#[tokio::test]
+#[ignore = "needs Chromium; run with --run-ignored all"]
+async fn a_tab_shows_the_pointer_as_a_hand() -> Result<()> {
+    on(page_with("", ""), async |page: &Page| {
+        expect(page.locator(TAB_NOT_SHOWN))
+            .to_have_css("cursor", "pointer")
+            .await
+            .context("the pointer over a tab is a hand")
+    })
+    .await
+}
+
+/// The row of tabs starts at the panel's left edge, so a round corner
+/// there would leave a notch under the first tab.
+#[tokio::test]
+#[ignore = "needs Chromium; run with --run-ignored all"]
+async fn the_panel_s_corner_under_the_first_tab_is_square() -> Result<()> {
+    on(page_with("", ""), async |page: &Page| {
+        expect(page.locator(PANEL))
+            .to_have_css("border-radius", "0px 8px 8px")
+            .await
+            .context("the panel's top left corner is square and the rest are round")
+    })
+    .await
+}
+
+#[tokio::test]
+#[ignore = "needs Chromium; run with --run-ignored all"]
+async fn the_panel_sits_directly_under_the_row_of_tabs() -> Result<()> {
+    on(page_with("", ""), async |page: &Page| {
+        let gap = gap_between(page, TAB_ROW, PANEL).await?;
+        ensure!(
+            gap.abs() < 0.5,
+            "the panel is {gap}px under the row of tabs"
+        );
+        Ok(())
     })
     .await
 }

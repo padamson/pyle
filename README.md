@@ -93,6 +93,28 @@ the words in `text_muted`, code in a monospace font and the `accent`,
 links underlined in the palette's `link` color. `<Prose note=true>` is a
 note, smaller and fainter, for a detail under the part above it.
 
+Code goes in a `CodeBlock`, a box on the palette's `code` color with an
+optional caption above it, or in `CodeTabs`, several blocks behind a row
+of tabs, the first one shown:
+
+```rust
+view! {
+    <CodeBlock code="cargo add cqa-grader" caption="Shell" />
+    <CodeTabs tabs=vec![
+        ("Rust", Code::html(snippets::EXAMPLE_RS)),
+        ("Output", "3 of 3 graded".into()),
+    ] />
+}
+```
+
+A string is plain text, drawn as written. `Code::html` takes the
+highlighted HTML a site's `build.rs` makes (token spans that carry their
+own colors, with no `<pre>` around them) and puts it in the page as
+written, so a site that highlights its snippets sets `code` to the
+background of the theme it highlights with. A line too long for the box
+scrolls inside it. Each tab carries its label as `data-lang`, for a
+site's tests to find it by.
+
 ## Using the version switcher
 
 The switcher takes the snapshot this build is and the path the site is
@@ -194,7 +216,9 @@ The design terms pyle's docs use, each linked to the type that draws it.
 | Term | Meaning |
 |---|---|
 | accent | The one color used for emphasis: a notice, the hero's links, a section's heading, code in prose ([`Palette::accent`](crates/pyle/src/theme.rs)) |
+| caption | A short label above a block of code that says what the code is, such as the file it goes in ([`CodeBlock`](crates/pyle/src/components/code_block.rs)) |
 | chevron | A V-shaped arrow; pyle's points down, for a menu that opens ([`icons::CHEVRON_DOWN`](crates/pyle/src/components/icon.rs)) |
+| code block | Lines of code set apart from the words around them, in a box and a monospace font ([`CodeBlock`](crates/pyle/src/components/code_block.rs)) |
 | glyph | A small drawn symbol, such as an arrow or a project's logo |
 | hero | The opening section of a landing page: the name, what it does in a line, and the main links ([`Hero`](crates/pyle/src/components/hero.rs)) |
 | icon | A glyph drawn in the color of the text around it ([`Icon`](crates/pyle/src/components/icon.rs)) |
@@ -203,6 +227,7 @@ The design terms pyle's docs use, each linked to the type that draws it.
 | prose | Running text, as opposed to a heading, a list, or a block of code ([`Prose`](crates/pyle/src/components/prose.rs)) |
 | section | One titled part of a landing page, such as Install ([`Section`](crates/pyle/src/components/section.rs)) |
 | surface | A background a bar or a panel sits on, set off from the page's ([`Palette::surface`](crates/pyle/src/theme.rs)) |
+| tab | One of a row of labels above a box; picking it shows its content there ([`CodeTabs`](crates/pyle/src/components/code_tabs.rs)) |
 | theme | A site's whole look: its palettes, corner radius, and font ([`Theme`](crates/pyle/src/theme.rs)) |
 
 A component that brings in a new term defines it in its rustdoc and adds

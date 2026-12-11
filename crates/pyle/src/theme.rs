@@ -27,19 +27,27 @@ pub struct Palette {
     pub surface_strong: &'static str,
     /// Lines around and between things.
     pub border: &'static str,
-    /// Text: the hero's title, the bar's words, and a link in prose under
-    /// the pointer.
+    /// Text: the hero's title, the bar's words, plain code in a block,
+    /// and a link in prose or a tab under the pointer.
     pub text: &'static str,
     /// Text set back from a heading: a label, a tagline, a paragraph of
-    /// [`crate::Prose`], and, faded, a note.
+    /// [`crate::Prose`], a tab that is not the one shown, the scroll bar
+    /// of a code block, and, faded, a note.
     pub text_muted: &'static str,
     /// The accent: the one color used for emphasis, such as a notice and
-    /// its link, the hero's links, a section's heading, or code in prose.
+    /// its link, the hero's links, a section's heading, code in prose, a
+    /// code block's caption, or the tab shown. Faded, it is the border of
+    /// a code block.
     pub accent: &'static str,
     /// The accent under the pointer, on the hero's links and the notice's.
     pub accent_hover: &'static str,
     /// A link in [`crate::Prose`]. Under the pointer it turns `text`.
     pub link: &'static str,
+    /// Behind a block of code: a [`crate::CodeBlock`]'s box and the panel
+    /// of [`crate::CodeTabs`]. A site that highlights its snippets sets it
+    /// to the background of the theme it highlights them with. Plain code
+    /// is drawn on it in `text`, so it is a color `text` reads on.
+    pub code: &'static str,
 }
 
 /// A theme: a site's whole look, as its palettes, corner radius, and font.
@@ -60,7 +68,8 @@ pub struct Theme {
     /// The palette when the visitor's system asks for dark, or `None` for
     /// a site that looks the same either way.
     pub dark: Option<Palette>,
-    /// How round a control's corners are, as a CSS length.
+    /// How round a control's corners are, as a CSS length. A box, such as
+    /// a code block's, has corners twice as round.
     #[cfg_attr(
         any(test, feature = "stories"),
         story_arg(length(min = 0, max = 2, step = 0.125, unit = "rem"))
@@ -89,6 +98,7 @@ const DARK: Palette = Palette {
     accent: "#d29922",
     accent_hover: "#e6edf3",
     link: "#4493f8",
+    code: "#151b23",
 };
 
 /// [`Theme::default`] as a constant, for the theme playground's start.
@@ -103,6 +113,7 @@ pub(crate) const DEFAULT: Theme = Theme {
         accent: "#9a6700",
         accent_hover: "#1f2328",
         link: "#0969da",
+        code: "#f6f8fa",
     },
     dark: Some(DARK),
     radius: "0.25rem",
@@ -120,6 +131,7 @@ fn colors(palette: &Palette) -> String {
         ("accent", palette.accent),
         ("accent-hover", palette.accent_hover),
         ("link", palette.link),
+        ("code", palette.code),
     ]
     .map(|(name, value)| format!("  --pyle-{name}: {value};\n"))
     .concat()
@@ -248,7 +260,8 @@ mod tests {
     // pyle styles its own elements and no others. The exceptions are the
     // root and the body that hold a `LandingPage`, whose page pyle draws,
     // and the margins of the parts a site puts in a `Section`, which the
-    // section spaces (`.pyle-section-inner > *`).
+    // section spaces (`.pyle-section-inner > *`). A pyle class in `:where()`
+    // is one whose rule gives way to any other.
     #[test]
     fn every_rule_is_a_pyle_class_or_the_root() {
         let css = stylesheet(&Theme::default());
@@ -256,6 +269,7 @@ mod tests {
             .into_iter()
             .filter(|selector| {
                 !(selector.starts_with(".pyle-")
+                    || selector.starts_with(":where(.pyle-")
                     || *selector == ":root"
                     || *selector == ":root:has(.pyle-page)"
                     || *selector == "body:has(.pyle-page)"
@@ -284,7 +298,7 @@ mod tests {
             "  --pyle-page: p;\n  --pyle-surface: s;\n  --pyle-surface-strong: ss;\n  \
              --pyle-border: b;\n  \
              --pyle-text: t;\n  --pyle-text-muted: tm;\n  --pyle-accent: a;\n  \
-             --pyle-accent-hover: ah;\n  --pyle-link: l;\n"
+             --pyle-accent-hover: ah;\n  --pyle-link: l;\n  --pyle-code: c;\n"
         );
     }
 

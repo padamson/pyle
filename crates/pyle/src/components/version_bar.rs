@@ -36,7 +36,8 @@ pub fn VersionBar(
     /// What the bar says on main's build.
     #[prop(into, default = DEFAULT_DEV_NOTICE.to_string())]
     dev_notice: String,
-    /// Called with the snapshot a visitor picks, in place of opening it.
+    /// Called with the snapshot a visitor picks, in place of opening it; the
+    /// menu stays on the build being viewed.
     #[prop(optional, into)]
     on_select: Option<Callback<Snapshot>>,
     /// Classes for the bar, after pyle's own.
@@ -67,7 +68,12 @@ pub fn VersionBar(
                 return;
             };
             match on_select {
-                Some(on_select) => on_select.run(snapshot),
+                Some(on_select) => {
+                    on_select.run(snapshot);
+                    if let Some(menu) = menu.get_untracked() {
+                        menu.set_value(&current.to_string());
+                    }
+                }
                 None => {
                     let _ = window()
                         .location()

@@ -42,11 +42,13 @@ the browser tests, which drive Chromium with playwright-rs. `site.rs`
 deploys the site's snapshots with pyle-cli and tests them, `layers.rs`
 tests the cascade between a site's stylesheet and pyle's on static pages
 (two of them built by Tailwind and committed under `tests/fixtures/`), and
-`gallery.rs` checks that every story renders with pyle's styles and,
-for each playground whose edit must leave the rest of its story as it
-was (the theme, the icon, the version bar), what the edit redraws. A
-playground that draws its component again on every edit (the section,
-prose) needs no browser test: its leptotes tests hold which control feeds
+`gallery.rs` checks that every story renders with pyle's styles, that
+the version bar's stories stub its navigation (they say where a visitor
+would land and stay in the gallery), and, for each playground whose edit
+must leave the rest of its story as it was (the theme, the icon), what
+the edit redraws. A playground that draws its component again on every
+edit (the section, prose, the code block, the code tabs, the version
+bar) needs no browser test: its leptotes tests hold which control feeds
 which input.
 
 ## Development

@@ -7,8 +7,9 @@ use pyle_core::{Manifest, Prefix, Snapshot, Version};
 use theoria::Stories;
 
 use super::{
-    DEFAULT_DEV_NOTICE, Hero, LandingPage, Prose, Section, hero_stories, icon_stories,
-    landing_page_stories, prose_stories, section_stories, version_bar_stories,
+    CodeBlock, DEFAULT_DEV_NOTICE, Hero, LandingPage, Prose, Section, code_block_stories,
+    code_tabs_stories, hero_stories, icon_stories, landing_page_stories, prose_stories,
+    section_stories, version_bar_stories,
 };
 use crate::{PyleStyles, Theme};
 
@@ -52,6 +53,12 @@ pub(crate) fn framed(theme: Theme, children: impl IntoView) -> impl IntoView {
     }
 }
 
+/// `children` in a column 48rem wide, as a narrow section holds them: the
+/// room a story gives a part of a section that has no width of its own.
+pub(crate) fn in_a_column(children: impl IntoView) -> impl IntoView {
+    view! { <div style="box-sizing: border-box; max-width: 48rem; padding: 1.5rem">{children}</div> }
+}
+
 /// A whole page as `site` shows it, under the site's theme: the page story.
 pub(crate) fn sample_page(site: StorySite) -> impl IntoView {
     view! {
@@ -66,16 +73,16 @@ pub(crate) fn sample_page(site: StorySite) -> impl IntoView {
 /// draw. A section added to pyle joins it here.
 ///
 /// The bar starts on an older release, the state that draws with the most
-/// of the theme, and stays in the gallery as [`version_bar_stories`] has it.
+/// of the theme, with its navigation stubbed as [`version_bar_stories`] has
+/// it.
 pub(crate) fn sample_sections(prefix: &'static str, dev_notice: &'static str) -> impl IntoView {
     let older = Version::new(0, 14, 0);
     let newest = Version::new(0, 15, 0);
-    let bar = version_bar_stories::staying_bar(
-        RwSignal::new(Snapshot::Release(older)),
+    let bar = version_bar_stories::stubbed_bar(
+        Snapshot::Release(older),
         Prefix::new(prefix),
         Some(Manifest::new([older, newest])),
-        dev_notice.to_string().into(),
-        String::new().into(),
+        dev_notice.to_string(),
     );
     view! {
         <LandingPage>
@@ -89,6 +96,7 @@ pub(crate) fn sample_sections(prefix: &'static str, dev_notice: &'static str) ->
                     "Add " <code>"project-name"</code> " to your dependencies, as the "
                     <a href="#readme">"README"</a> " shows."
                 </Prose>
+                <CodeBlock code=code_block_stories::SAMPLE_TEXT caption="Cargo.toml" />
             </Section>
         </LandingPage>
     }
@@ -104,6 +112,8 @@ pub fn stories() -> Stories {
         .chain(hero_stories::for_site(StorySite::default()))
         .chain(section_stories::stories())
         .chain(prose_stories::stories())
+        .chain(code_block_stories::stories())
+        .chain(code_tabs_stories::stories())
         .chain(icon_stories::stories())
         .chain(crate::theme::stories::stories())
         .collect()
@@ -132,10 +142,12 @@ pub fn stories() -> Stories {
 /// #         under("Hero/"),
 /// #         under("Section/"),
 /// #         under("Prose/"),
+/// #         under("Code block/"),
+/// #         under("Code tabs/"),
 /// #         under("Icon/"),
 /// #         names.len()
 /// #     ),
-/// #     (1, 5, 2, 2, 2, 1, 13),
+/// #     (1, 5, 2, 2, 2, 2, 2, 1, 17),
 /// #     "{names:?}"
 /// # );
 /// ```
@@ -149,6 +161,8 @@ pub fn stories_for(site: StorySite) -> Stories {
         .chain(hero_stories::for_site(site))
         .chain(section_stories::for_site(site))
         .chain(prose_stories::for_site(site))
+        .chain(code_block_stories::for_site(site))
+        .chain(code_tabs_stories::for_site(site))
         .chain(icon_stories::for_site(site))
         .collect()
 }

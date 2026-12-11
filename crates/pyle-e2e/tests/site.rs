@@ -13,7 +13,7 @@ mod common;
 
 use anyhow::{Context, Result, ensure};
 use axum::Router;
-use playwright_rs::protocol::{ColorScheme, EmulateMediaOptions, Page};
+use playwright_rs::protocol::{ColorScheme, EmulateMediaOptions, Page, Viewport};
 use playwright_rs::{expect, expect_page};
 use pyle::{DEFAULT_DEV_NOTICE, Prefix, Snapshot};
 use tempfile::TempDir;
@@ -245,6 +245,306 @@ async fn a_page_the_browser_brings_back_shows_its_own_build_again() -> Result<()
             .to_have_value("0.2.0")
             .await
             .context("the menu is back on the build being viewed")
+    })
+    .await
+}
+
+/// The Install section's line is plain text with `<sha>` in it, which the
+/// browser would build as an element if the page set it as HTML.
+#[tokio::test]
+#[ignore = "needs the built site and Chromium; run with --run-ignored all after ./scripts/site.sh"]
+async fn the_install_line_is_drawn_as_written() -> Result<()> {
+    with_site("/pyle/dev/", "", async |page: &Page, _| {
+        expect(page.locator("#install pre"))
+            .to_contain_text("rev = \"<sha>\"")
+            .await
+            .context("the code block holds the pin, angle brackets and all")
+    })
+    .await
+}
+
+#[tokio::test]
+#[ignore = "needs the built site and Chromium; run with --run-ignored all after ./scripts/site.sh"]
+async fn the_install_line_s_angle_brackets_build_no_element() -> Result<()> {
+    with_site("/pyle/dev/", "", async |page: &Page, _| {
+        expect(page.locator("#install pre"))
+            .to_be_visible()
+            .await
+            .context("the code block is drawn")?;
+        expect(page.locator("#install pre *"))
+            .to_have_count(0)
+            .await
+            .context("the code block holds text and no element")
+    })
+    .await
+}
+
+/// The Deploy section's tabs, the first plain text and the second and
+/// third highlighted HTML, and the panel they share.
+const FIRST_TAB: &str = "#deploy [role=tab][data-lang='Shell']";
+const SECOND_TAB: &str = "#deploy [role=tab][data-lang='GitHub Actions']";
+const THIRD_TAB: &str = "#deploy [role=tab][data-lang='versions.json']";
+const DEPLOY_PANEL: &str = "#deploy [role=tabpanel]";
+
+/// How far the Deploy section's panel is scrolled sideways, in CSS pixels.
+async fn panel_scrolled(page: &Page) -> Result<f64> {
+    page.locator(DEPLOY_PANEL)
+        .evaluate("(panel) => panel.scrollLeft", None::<()>)
+        .await
+        .context("read how far the panel is scrolled")
+}
+
+/// Picks the Deploy section's second tab with a click.
+async fn pick_the_second_tab(page: &Page) -> Result<()> {
+    page.locator(SECOND_TAB)
+        .click(None)
+        .await
+        .context("pick the GitHub Actions tab")
+}
+
+/// Picks the second tab, waits for its code, then picks the first again.
+async fn pick_the_first_tab_again(page: &Page) -> Result<()> {
+    pick_the_second_tab(page).await?;
+    expect(page.locator(DEPLOY_PANEL))
+        .to_contain_text("padamson/pyle/deploy@<sha>")
+        .await
+        .context("the panel holds the workflow step")?;
+    page.locator(FIRST_TAB)
+        .click(None)
+        .await
+        .context("pick the Shell tab")
+}
+
+#[tokio::test]
+#[ignore = "needs the built site and Chromium; run with --run-ignored all after ./scripts/site.sh"]
+async fn the_tabs_open_on_the_first_tab_s_code() -> Result<()> {
+    with_site("/pyle/dev/", "", async |page: &Page, _| {
+        expect(page.locator(DEPLOY_PANEL))
+            .to_contain_text("pyle add dist --as 0.15.0")
+            .await
+            .context("the panel holds the shell commands")
+    })
+    .await
+}
+
+#[tokio::test]
+#[ignore = "needs the built site and Chromium; run with --run-ignored all after ./scripts/site.sh"]
+async fn picking_a_tab_shows_its_code() -> Result<()> {
+    with_site("/pyle/dev/", "", async |page: &Page, _| {
+        pick_the_second_tab(page).await?;
+        expect(page.locator(DEPLOY_PANEL))
+            .to_contain_text("padamson/pyle/deploy@<sha>")
+            .await
+            .context("the panel holds the workflow step")
+    })
+    .await
+}
+
+#[tokio::test]
+#[ignore = "needs the built site and Chromium; run with --run-ignored all after ./scripts/site.sh"]
+async fn picking_a_tab_takes_the_first_tab_s_code_away() -> Result<()> {
+    with_site("/pyle/dev/", "", async |page: &Page, _| {
+        pick_the_second_tab(page).await?;
+        expect(page.locator(DEPLOY_PANEL))
+            .not()
+            .to_contain_text("cargo install")
+            .await
+            .context("the panel no longer holds the shell commands")
+    })
+    .await
+}
+
+#[tokio::test]
+#[ignore = "needs the built site and Chromium; run with --run-ignored all after ./scripts/site.sh"]
+async fn picking_a_highlighted_tab_after_a_plain_one_builds_its_tokens() -> Result<()> {
+    with_site("/pyle/dev/", "", async |page: &Page, _| {
+        pick_the_second_tab(page).await?;
+        let tokens = page.locator(format!("{DEPLOY_PANEL} > span"));
+        // Reading the tokens does not wait for them, and this does.
+        expect(tokens.clone())
+            .to_have_count(4)
+            .await
+            .context("the panel holds four tokens")?;
+        let tokens = tokens
+            .all_text_contents()
+            .await
+            .context("read the panel's tokens")?;
+        ensure!(
+            tokens == ["uses", "with", "build", "snapshot"],
+            "the panel's tokens are {tokens:?}"
+        );
+        Ok(())
+    })
+    .await
+}
+
+/// A handler that showed the second tab whichever one was picked, or a
+/// panel that could draw a tab's code only once, would leave the workflow
+/// step in place.
+#[tokio::test]
+#[ignore = "needs the built site and Chromium; run with --run-ignored all after ./scripts/site.sh"]
+async fn picking_the_first_tab_again_shows_its_code_again() -> Result<()> {
+    with_site("/pyle/dev/", "", async |page: &Page, _| {
+        pick_the_first_tab_again(page).await?;
+        expect(page.locator(DEPLOY_PANEL))
+            .to_contain_text("pyle add dist --as 0.15.0")
+            .await
+            .context("the panel holds the shell commands")
+    })
+    .await
+}
+
+#[tokio::test]
+#[ignore = "needs the built site and Chromium; run with --run-ignored all after ./scripts/site.sh"]
+async fn picking_a_plain_tab_after_a_highlighted_one_leaves_no_token_behind() -> Result<()> {
+    with_site("/pyle/dev/", "", async |page: &Page, _| {
+        pick_the_first_tab_again(page).await?;
+        expect(page.locator(format!("{DEPLOY_PANEL} *")))
+            .to_have_count(0)
+            .await
+            .context("the panel holds text and no element")
+    })
+    .await
+}
+
+#[tokio::test]
+#[ignore = "needs the built site and Chromium; run with --run-ignored all after ./scripts/site.sh"]
+async fn picking_a_tab_makes_it_the_one_tab_selected() -> Result<()> {
+    with_site("/pyle/dev/", "", async |page: &Page, _| {
+        pick_the_second_tab(page).await?;
+        // A locator that finds two elements fails, so this is the one.
+        expect(page.locator("#deploy [role=tab][aria-selected=true]"))
+            .to_have_attribute("data-lang", "GitHub Actions")
+            .await
+            .context("the only tab selected is the one picked")
+    })
+    .await
+}
+
+#[tokio::test]
+#[ignore = "needs the built site and Chromium; run with --run-ignored all after ./scripts/site.sh"]
+async fn the_panel_takes_the_name_of_the_tab_picked() -> Result<()> {
+    with_site("/pyle/dev/", "", async |page: &Page, _| {
+        pick_the_second_tab(page).await?;
+        expect(page.locator(DEPLOY_PANEL))
+            .to_have_attribute("aria-label", "GitHub Actions")
+            .await
+            .context("the panel is named by the tab it shows")
+    })
+    .await
+}
+
+/// Were a pick to put a new button in the tab's place, the focus would fall
+/// back to the page, and the next press of Tab would start from its top.
+#[tokio::test]
+#[ignore = "needs the built site and Chromium; run with --run-ignored all after ./scripts/site.sh"]
+async fn a_tab_picked_with_the_keyboard_keeps_the_focus() -> Result<()> {
+    with_site("/pyle/dev/", "", async |page: &Page, _| {
+        let tab = page.locator(SECOND_TAB);
+        tab.focus().await.context("move the focus to the tab")?;
+        tab.press("Enter", None)
+            .await
+            .context("press Enter on it")?;
+        expect(tab.clone())
+            .to_have_attribute("aria-selected", "true")
+            .await
+            .context("Enter picks the tab")?;
+        expect(tab)
+            .to_be_focused()
+            .await
+            .context("the tab still holds the focus")
+    })
+    .await
+}
+
+/// Two tabs of highlighted HTML are drawn in the same `<pre>`, which would
+/// keep how far the reader scrolled the first.
+#[tokio::test]
+#[ignore = "needs the built site and Chromium; run with --run-ignored all after ./scripts/site.sh"]
+async fn a_tab_picked_after_another_was_scrolled_opens_at_the_start_of_its_lines() -> Result<()> {
+    with_site("/pyle/dev/", "", async |page: &Page, _| {
+        // Narrow enough that a line of each tab is wider than the panel.
+        page.set_viewport_size(Viewport {
+            width: 320,
+            height: 800,
+        })
+        .await
+        .context("narrow the window")?;
+        pick_the_second_tab(page).await?;
+        expect(page.locator(DEPLOY_PANEL))
+            .to_contain_text("padamson/pyle/deploy@<sha>")
+            .await
+            .context("the panel holds the workflow step")?;
+        page.locator(DEPLOY_PANEL)
+            .evaluate::<(), ()>("(panel) => { panel.scrollLeft = 100; }", None)
+            .await
+            .context("scroll the workflow step")?;
+        ensure!(
+            panel_scrolled(page).await? > 0.0,
+            "the workflow step did not scroll"
+        );
+        page.locator(THIRD_TAB)
+            .click(None)
+            .await
+            .context("pick the versions.json tab")?;
+        expect(page.locator(DEPLOY_PANEL))
+            .to_contain_text("\"latest\"")
+            .await
+            .context("the panel holds the manifest")?;
+        let scrolled = panel_scrolled(page).await?;
+        ensure!(
+            scrolled == 0.0,
+            "the manifest opens scrolled {scrolled}px in"
+        );
+        Ok(())
+    })
+    .await
+}
+
+#[tokio::test]
+#[ignore = "needs the built site and Chromium; run with --run-ignored all after ./scripts/site.sh"]
+async fn the_right_arrow_on_a_tab_picks_the_next() -> Result<()> {
+    with_site("/pyle/dev/", "", async |page: &Page, _| {
+        page.locator(FIRST_TAB)
+            .press("ArrowRight", None)
+            .await
+            .context("press the right arrow on the first tab")?;
+        expect(page.locator(SECOND_TAB))
+            .to_have_attribute("aria-selected", "true")
+            .await
+            .context("the second tab is picked")
+    })
+    .await
+}
+
+#[tokio::test]
+#[ignore = "needs the built site and Chromium; run with --run-ignored all after ./scripts/site.sh"]
+async fn the_right_arrow_on_a_tab_moves_the_focus_to_the_next() -> Result<()> {
+    with_site("/pyle/dev/", "", async |page: &Page, _| {
+        page.locator(FIRST_TAB)
+            .press("ArrowRight", None)
+            .await
+            .context("press the right arrow on the first tab")?;
+        expect(page.locator(SECOND_TAB))
+            .to_be_focused()
+            .await
+            .context("the second tab holds the focus")
+    })
+    .await
+}
+
+// Each tab but the picked one is skipped, so the next press of Tab goes on
+// to the panel.
+#[tokio::test]
+#[ignore = "needs the built site and Chromium; run with --run-ignored all after ./scripts/site.sh"]
+async fn the_picked_tab_is_the_one_stop_for_the_tab_key_in_the_row() -> Result<()> {
+    with_site("/pyle/dev/", "", async |page: &Page, _| {
+        pick_the_second_tab(page).await?;
+        // A locator that finds two elements fails, so this is the one.
+        expect(page.locator("#deploy [role=tab][tabindex='0']"))
+            .to_have_attribute("data-lang", "GitHub Actions")
+            .await
+            .context("the picked tab is the row's one stop")
     })
     .await
 }

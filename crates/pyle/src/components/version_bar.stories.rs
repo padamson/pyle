@@ -14,7 +14,6 @@ use theoria::{Choice, Story, story};
 
 use super::gallery_stories::{StorySite, framed};
 use super::{DEFAULT_DEV_NOTICE, VersionBar};
-use crate::notice;
 
 const V13: Version = Version::new(0, 13, 0);
 const V14: Version = Version::new(0, 14, 0);
@@ -75,112 +74,93 @@ fn states() -> [State; 5] {
     ]
 }
 
-/// The bar of the build `shown` holds, drawn again for another build when
-/// a visitor picks one or follows the notice's link.
-///
-/// On a site, either opens another page, built from another snapshot, with
-/// its own bar. A story has no other page, and the gallery does not serve
-/// the link's address, so the story draws that page's bar in place. An edit
-/// to `dev_notice` or `class` draws the bar again on the build it shows.
-pub(crate) fn staying_bar(
-    shown: RwSignal<Snapshot>,
+/// The bar of the build `current`, with its navigation stubbed. On a site,
+/// a pick in its menu or a click on its notice's link opens another page.
+/// A story has no other page, so neither opens one: the bar is handed an
+/// `on_select`, the link's click is stopped, and a line under the bar says
+/// the address a visitor would have landed on. The bar itself stays as it
+/// was.
+pub(crate) fn stubbed_bar(
+    current: Snapshot,
     prefix: Prefix,
     manifest: Option<Manifest>,
-    dev_notice: Signal<String>,
-    class: Signal<String>,
+    dev_notice: String,
 ) -> impl IntoView {
-    let follow_link = {
-        let manifest = manifest.clone();
-        move |ev: leptos::ev::MouseEvent| {
-            let on_link = event_target::<leptos::web_sys::Element>(&ev)
-                .closest("a")
-                .is_ok_and(|link| link.is_some());
-            if !on_link {
-                return;
-            }
+    let landed = RwSignal::new(None::<String>);
+    let on_select = {
+        let prefix = prefix.clone();
+        Callback::new(move |snapshot: Snapshot| {
+            landed.set(Some(prefix.snapshot_url(&snapshot)));
+        })
+    };
+    let stop_the_link = move |ev: leptos::ev::MouseEvent| {
+        let link = event_target::<leptos::web_sys::Element>(&ev)
+            .closest("a")
+            .ok()
+            .flatten();
+        if let Some(link) = link {
             ev.prevent_default();
-            let newest =
-                notice(shown.get_untracked(), manifest.as_ref()).and_then(|notice| notice.latest());
-            if let Some(newest) = newest {
-                shown.set(Snapshot::Release(newest));
-            }
+            landed.set(link.get_attribute("href"));
         }
     };
     view! {
-        <div on:click=follow_link>
-            {move || {
-                view! {
-                    <VersionBar
-                        current=shown.get()
-                        prefix=prefix.clone()
-                        manifest=Signal::stored(manifest.clone())
-                        dev_notice=dev_notice.get()
-                        on_select=Callback::new(move |snapshot| shown.set(snapshot))
-                        class=class.get()
-                    />
-                }
-                .into_any()
-            }}
+        <div on:click=stop_the_link>
+            <VersionBar
+                current
+                prefix
+                manifest=Signal::stored(manifest)
+                dev_notice
+                on_select
+            />
         </div>
+        {move || {
+            landed
+                .get()
+                .map(|address| {
+                    view! {
+                        <p style="margin: 0; padding: 1rem 1.5rem; font: 0.875rem ui-monospace, monospace; color: GrayText">
+                            <span class="story-lands">
+                                {format!("A visitor would land on {address}.")}
+                            </span>
+                        </p>
+                    }
+                })
+        }}
     }
+    // Erased, so the frame's view type stays shallow enough for rustc's
+    // query depth limit, which a cold build of the stories exceeds.
+    .into_any()
 }
 
-/// The bar as `site` shows it, over the site's page color, starting on the
-/// build `current`, with a line under it saying where a visitor who picked
-/// a version or followed the link would have landed.
+/// The bar as `site` shows it on the build `current`, over the site's page
+/// color, with its navigation stubbed.
 fn on_site(
     site: StorySite,
     current: Snapshot,
     manifest: Option<Manifest>,
-    dev_notice: Signal<String>,
-    class: Signal<String>,
+    dev_notice: String,
 ) -> impl IntoView {
-    let prefix = Prefix::new(site.prefix);
-    // The build whose bar is on show: the story's, until a pick or the link.
-    let shown = RwSignal::new(current);
-    let moved = move || shown.get() != current;
-    let landed = {
-        let prefix = prefix.clone();
-        move || {
-            moved().then(|| {
-                format!(
-                    "A visitor would land on {}. This is the bar on that page.",
-                    prefix.snapshot_url(&shown.get())
-                )
-            })
-        }
-    };
     framed(
         site.theme,
-        view! {
-            {staying_bar(shown, prefix, manifest, dev_notice, class)}
-            <p style="padding: 1rem 1.5rem; font: 0.875rem ui-monospace, monospace; color: GrayText">
-                <span class="story-lands">{landed}</span>
-                <Show when=moved>
-                    " "
-                    <button on:click=move |_| shown.set(current)>"Back to the story's build"</button>
-                </Show>
-            </p>
-        }
-        // Erased, so the frame's view type stays shallow enough for rustc's
-        // query depth limit, which a cold build of the stories exceeds.
-        .into_any(),
+        stubbed_bar(current, Prefix::new(site.prefix), manifest, dev_notice),
     )
 }
 
-/// The bar with every input editable:
+/// The bar with the inputs a site sets on it:
 ///
 /// - `current`: the build being viewed, main's or a release.
 /// - `newest`: the newest release the manifest lists, or none for a site
 ///   with no release yet.
 /// - `dev_notice`: what the bar says on main's build. It is drawn only
 ///   while `current` is `dev`.
-/// - `class`: classes from the site.
 ///
-/// It starts on `dev`, where all four show. Picking a `current` or a
-/// `newest` starts the story again from `current`, so a version picked in
-/// the bar's own menu is forgotten. An edit to `dev_notice` or `class`
-/// draws the bar again on the build it shows.
+/// The site's path is `/my-site`. `class` is left out, since a site's
+/// classes take effect only under the site's own stylesheet, which this
+/// gallery does not have. `on_select` is the story's own: a pick opens no
+/// page, and the line under the bar says where a visitor would land.
+///
+/// It starts on `dev`, where the bar shows everything it can. An edit draws
+/// the bar again.
 #[story(
     name = "Version bar/Playground",
     current = Choice::new([
@@ -196,24 +176,20 @@ fn on_site(
         ("0.15.0", Some(V15)),
     ])
     .selected("0.15.0"),
-    dev_notice = DEFAULT_DEV_NOTICE,
-    class = ""
+    dev_notice = DEFAULT_DEV_NOTICE
 )]
 fn playground(
     current: Signal<Choice<Snapshot>>,
     newest: Signal<Choice<Option<Version>>>,
     dev_notice: Signal<String>,
-    class: Signal<String>,
 ) -> impl IntoView {
     let site = StorySite::default();
     move || {
-        let manifest = Manifest::new(newest.get().value());
         on_site(
             site,
             current.get().value(),
-            Some(manifest),
-            dev_notice,
-            class,
+            Some(Manifest::new(newest.get().value())),
+            dev_notice.get(),
         )
         .into_any()
     }
@@ -230,8 +206,7 @@ pub fn for_site(site: StorySite) -> Vec<Story> {
                     site,
                     state.current,
                     state.manifest.clone(),
-                    site.dev_notice.to_string().into(),
-                    String::new().into(),
+                    site.dev_notice.to_string(),
                 )
             });
             match state.description {
@@ -252,31 +227,57 @@ pub fn stories() -> Vec<Story> {
 
 #[cfg(test)]
 mod tests {
-    use super::*;
-    use crate::components::version_bar::{BAR, NOTICE_WORDS};
+    use theoria::{ArgControl, Story};
 
-    // Set after the bar is built and before it is drawn: words or classes
-    // read once, when it is built, would be the first ones.
+    use super::*;
+    use crate::components::test_support::{control_of, drawn_after_edits};
+    use crate::components::version_bar::NOTICE_WORDS;
+
+    /// Picks the option at `index` in the menu of `story`'s arg `arg`.
+    fn choose(story: &Story, arg: &str, index: usize) {
+        let ArgControl::Choice(menu) = control_of(story, arg) else {
+            panic!("`{arg}` did not get a menu");
+        };
+        menu.select(index);
+    }
+
     #[test]
-    fn the_staying_bar_draws_the_notice_and_classes_its_signals_hold() {
-        let dom = leptotes::dom(|| {
-            let dev_notice = RwSignal::new(String::from("first words"));
-            let class = RwSignal::new(String::from("first"));
-            let bar = staying_bar(
-                RwSignal::new(Snapshot::Dev),
-                Prefix::new("/my-site"),
-                None,
-                dev_notice.into(),
-                class.into(),
-            );
-            dev_notice.set(String::from("later words"));
-            class.set(String::from("later"));
-            bar
-        });
+    fn a_build_picked_in_the_playground_is_the_one_the_bar_shows() {
+        let dom = drawn_after_edits(playground, |story| choose(story, "current", 2));
         assert_eq!(
-            (dom.find(NOTICE_WORDS).text(), dom.find(BAR).attr("class")),
-            (String::from("later words"), Some("pyle-version-bar later")),
+            dom.attrs("option[selected]", "value"),
+            [Some("0.14.0")],
             "{dom}"
         );
+    }
+
+    #[test]
+    fn no_release_picked_in_the_playground_leaves_main_s_build_alone_in_the_menu() {
+        let dom = drawn_after_edits(playground, |story| choose(story, "newest", 0));
+        assert_eq!(dom.attrs("option", "value"), [Some("dev")], "{dom}");
+    }
+
+    #[test]
+    fn words_edited_in_the_playground_are_what_the_bar_says_on_main_s_build() {
+        let dom = drawn_after_edits(playground, |story| {
+            let ArgControl::Text(words) = control_of(story, "dev_notice") else {
+                panic!("`dev_notice` did not get a text box");
+            };
+            words.set(String::from("Not released yet."));
+        });
+        assert_eq!(dom.find(NOTICE_WORDS).text(), "Not released yet.", "{dom}");
+    }
+
+    #[test]
+    fn a_story_s_bar_says_nothing_of_where_a_visitor_lands_until_one_moves() {
+        let dom = leptotes::dom(|| {
+            on_site(
+                StorySite::default(),
+                Snapshot::Release(V13),
+                None,
+                String::new(),
+            )
+        });
+        assert_eq!(dom.count(".story-lands"), 0, "{dom}");
     }
 }
