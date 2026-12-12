@@ -119,11 +119,11 @@ view! {
 }
 ```
 
-A string is plain text, drawn as written. `Code::html` takes the
-highlighted HTML a site's `build.rs` makes (token spans that carry their
-own colors, with no `<pre>` around them) and puts it in the page as
-written, so a site that highlights its snippets sets `code` to the
-background of the theme it highlights with. A line too long for the box
+A string, or `Code::text`, is plain text, drawn as written. `Code::html`
+takes the highlighted HTML a site's `build.rs` makes (token spans that
+carry their own colors, with no `<pre>` around them) and puts it in the
+page as written, so a site that highlights its snippets sets `code` to
+the background of the theme it highlights with. A line too long for the box
 scrolls inside it. Each tab carries its label as `data-lang`, for a
 site's tests to find it by.
 

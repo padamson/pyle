@@ -45,15 +45,16 @@ pub fn for_site(site: StorySite) -> Vec<Story> {
     ]
 }
 
-/// One of the two ways a site hands over its code: as a string, which is
-/// plain text, or through [`Code::html`].
+/// One of the two ways a site hands over its code: through [`Code::text`]
+/// (or a string), which is plain text, or through [`Code::html`].
 pub(crate) type PassedAs = fn(String) -> Code;
 
-/// The menu of the two ways, through `Code::html` first.
+/// The menu of the two ways, through `Code::html` first, each labelled
+/// with the function a site calls, which a struct arg's Copy text names.
 pub(crate) fn ways_to_pass() -> Choice<PassedAs> {
-    Choice::labelled([
-        ("Code::html", Code::Html as PassedAs),
-        ("a string", Code::Text as PassedAs),
+    Choice::coded([
+        ("Code::html", Code::html as PassedAs),
+        ("Code::text", Code::text as PassedAs),
     ])
 }
 
@@ -64,9 +65,9 @@ pub(crate) fn ways_to_pass() -> Choice<PassedAs> {
 /// - `code`: the code the site hands the block. It starts as highlighted
 ///   HTML, marked by hand: its string is in the theme's link color.
 /// - `passed_as`: how the site hands it over. Through `Code::html`, the
-///   block builds the markup, and the string takes its color. As a string,
-///   the block draws plain text as written, markup and all, which is what
-///   a site gets if it forgets `Code::html`.
+///   block builds the markup, and the string takes its color. Through
+///   `Code::text` (or as a string), the block draws plain text as written,
+///   markup and all, which is what a site gets if it forgets `Code::html`.
 ///
 /// pyle highlights nothing: a site's build does, and hands the block the
 /// result. An edit draws the block again.
@@ -116,6 +117,15 @@ mod tests {
             panic!("`passed_as` did not get a menu");
         };
         menu.select(index);
+    }
+
+    // A tab's Copy text in the code tabs' playground names its `passed_as`
+    // this way, where a plain menu would print a function's address.
+    #[test]
+    fn each_way_to_pass_prints_as_the_function_a_site_calls() {
+        let printed =
+            [ways_to_pass(), ways_to_pass().selected("Code::text")].map(|way| format!("{way:?}"));
+        assert_eq!(printed, ["Code::html", "Code::text"]);
     }
 
     #[test]

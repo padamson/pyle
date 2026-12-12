@@ -41,6 +41,11 @@ fn a_tag_in_plain_text_builds_no_element() {
     );
 }
 
+#[test]
+fn code_text_is_the_plain_text_a_string_is() {
+    assert_eq!(Code::text(PLAIN), Code::from(PLAIN));
+}
+
 /// A block of [`HIGHLIGHTED`].
 fn highlighted() -> Dom {
     leptotes::dom(|| view! { <CodeBlock code=Code::html(HIGHLIGHTED) /> })

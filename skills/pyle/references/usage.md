@@ -74,10 +74,10 @@ of intent, and the mistake a first use makes.
   `class`. Rich text is children, never an HTML string.
 - `<CodeBlock code />`: code in a box on the palette's `code` color, in a
   monospace font, with its `<pre>` inside a `<figure>` (so a site's tests
-  find `#install pre`). `code` is a `Code`: a string is plain text, drawn
-  as written, and `Code::html(..)` is the highlighted HTML a site's
-  `build.rs` makes (token spans with their own colors, no `<pre>` around
-  them), put in the page as written. Optional: `caption` (a label above
+  find `#install pre`). `code` is a `Code`: a string (or `Code::text(..)`)
+  is plain text, drawn as written, and `Code::html(..)` is the highlighted
+  HTML a site's `build.rs` makes (token spans with their own colors, no
+  `<pre>` around them), put in the page as written. Optional: `caption` (a label above
   the box, in capitals and the `accent`; empty draws none) and `class`. A
   line too long for the box scrolls inside it, and the box is a stop for
   the Tab key so the line can be scrolled from the keyboard.

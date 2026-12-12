@@ -9,8 +9,9 @@ pub(crate) const CSS: &str = include_str!("code_block.css");
 
 /// The code a [`CodeBlock`] or a tab of [`crate::CodeTabs`] shows: plain
 /// text, or HTML a site's build has already highlighted. A string is plain
-/// text (`"cargo doc".into()`, or the string itself where a prop takes
-/// `Code`), so a site says [`Code::html`] to have its markup built.
+/// text ([`Code::text`], `"cargo doc".into()`, or the string itself where a
+/// prop takes `Code`), so a site says [`Code::html`] to have its markup
+/// built.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Code {
     /// Plain text, drawn as written in the theme's `text`: a `<` or an `&`
@@ -24,6 +25,18 @@ pub enum Code {
 }
 
 impl Code {
+    /// Plain text, as [`Code::Text`] takes it: what a string gives, named
+    /// beside [`Code::html`].
+    ///
+    /// ```
+    /// use pyle::Code;
+    ///
+    /// assert_eq!(Code::text("a < b"), Code::Text("a < b".to_string()));
+    /// ```
+    pub fn text(text: impl Into<String>) -> Self {
+        Self::Text(text.into())
+    }
+
     /// Highlighted HTML, as [`Code::Html`] takes it.
     pub fn html(html: impl Into<String>) -> Self {
         Self::Html(html.into())
@@ -82,7 +95,8 @@ impl From<String> for Code {
 /// ```
 #[component]
 pub fn CodeBlock(
-    /// The code: a string of plain text, or [`Code::html`].
+    /// The code: plain text ([`Code::text`], or a string), or
+    /// [`Code::html`].
     #[prop(into)]
     code: Code,
     /// The caption above the box. Unset or empty, the block has none.
