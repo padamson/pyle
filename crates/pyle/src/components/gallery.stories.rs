@@ -7,9 +7,9 @@ use pyle_core::{Manifest, Prefix, Snapshot, Version};
 use theoria::Stories;
 
 use super::{
-    CodeBlock, DEFAULT_DEV_NOTICE, Hero, LandingPage, Prose, Section, code_block_stories,
-    code_tabs_stories, hero_stories, icon_stories, landing_page_stories, prose_stories,
-    section_stories, version_bar_stories,
+    CodeBlock, DEFAULT_DEV_NOTICE, Hero, LandingPage, Prose, Section, button_link_stories,
+    code_block_stories, code_tabs_stories, hero_stories, icon_stories, landing_page_stories,
+    prose_stories, section_stories, version_bar_stories,
 };
 use crate::{PyleStyles, Theme};
 
@@ -88,8 +88,7 @@ pub(crate) fn sample_sections(prefix: &'static str, dev_notice: &'static str) ->
         <LandingPage>
             {bar}
             <Hero title="Project name" tagline="What the project does, in a line or two.">
-                <a href="#source">"Source"</a>
-                <a href="#docs">"Docs"</a>
+                {button_link_stories::sample_buttons()}
             </Hero>
             <Section id="install" title="Install">
                 <Prose>
@@ -114,6 +113,7 @@ pub fn stories() -> Stories {
         .chain(prose_stories::stories())
         .chain(code_block_stories::stories())
         .chain(code_tabs_stories::stories())
+        .chain(button_link_stories::stories())
         .chain(icon_stories::stories())
         .chain(crate::theme::stories::stories())
         .collect()
@@ -144,10 +144,11 @@ pub fn stories() -> Stories {
 /// #         under("Prose/"),
 /// #         under("Code block/"),
 /// #         under("Code tabs/"),
+/// #         under("Button link/"),
 /// #         under("Icon/"),
 /// #         names.len()
 /// #     ),
-/// #     (1, 5, 2, 2, 2, 2, 2, 1, 17),
+/// #     (1, 5, 2, 2, 2, 2, 2, 1, 1, 18),
 /// #     "{names:?}"
 /// # );
 /// ```
@@ -163,6 +164,7 @@ pub fn stories_for(site: StorySite) -> Stories {
         .chain(prose_stories::for_site(site))
         .chain(code_block_stories::for_site(site))
         .chain(code_tabs_stories::for_site(site))
+        .chain(button_link_stories::for_site(site))
         .chain(icon_stories::for_site(site))
         .collect()
 }

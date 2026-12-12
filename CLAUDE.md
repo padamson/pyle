@@ -47,13 +47,13 @@ the version bar's stories stub its navigation (they say where a visitor
 would land and stay in the gallery), and, for each playground whose edit
 must leave the rest of its story as it was (the theme, the icon), what
 the edit redraws. A playground that draws its component again on every
-edit (the section, prose, the code block, the code tabs, the version
-bar) needs no browser test for an input it passes as a prop: its
-leptotes tests hold which control feeds which input. Words it passes as
-children are the exception. Leptos calls a component's children in its
-untracked body, so the playground passes them as a closure (`{move ||
-words.get()}`), and `gallery.rs` checks that an edit to them is drawn,
-which a leptotes test, rendering once, cannot see.
+edit (the section, prose, the code block, the code tabs, the button
+link, the version bar) needs no browser test for an input it passes as a
+prop: its leptotes tests hold which control feeds which input. Words it
+passes as children are the exception. Leptos calls a component's
+children in its untracked body, so the playground passes them as a
+closure (`{move || words.get()}`), and `gallery.rs` checks that an edit
+to them is drawn, which a leptotes test, rendering once, cannot see.
 
 ## Development
 

@@ -4,6 +4,7 @@
 //! names, so each is declared with `#[path]`. `gallery.stories.rs` holds
 //! what the stories share and gathers them.
 
+mod button_link;
 mod code_block;
 mod code_tabs;
 mod hero;
@@ -13,6 +14,7 @@ mod prose;
 mod section;
 mod version_bar;
 
+pub use button_link::ButtonLink;
 pub use code_block::{Code, CodeBlock};
 pub use code_tabs::CodeTabs;
 pub use hero::Hero;
@@ -32,6 +34,7 @@ pub(crate) const CSS: &[&str] = &[
     code_block::CSS,
     code_tabs::CSS,
     icon::CSS,
+    button_link::CSS,
 ];
 
 /// A component's own class, then the site's `extra` classes after it.
@@ -57,6 +60,7 @@ pub(crate) mod test_support {
         text_muted: "tm",
         accent: "a",
         accent_hover: "ah",
+        on_accent: "oa",
         link: "l",
         code: "c",
     };
@@ -185,6 +189,10 @@ mod prose_stories;
 #[cfg(any(test, feature = "stories"))]
 #[path = "section.stories.rs"]
 mod section_stories;
+
+#[cfg(any(test, feature = "stories"))]
+#[path = "button_link.stories.rs"]
+mod button_link_stories;
 
 #[cfg(any(test, feature = "stories"))]
 #[path = "code_block.stories.rs"]

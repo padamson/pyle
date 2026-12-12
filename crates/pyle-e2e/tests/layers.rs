@@ -1,10 +1,11 @@
 //! The cascade between a site's stylesheet and pyle's, in Chromium, on
 //! static pages: the site's stylesheet, then pyle's (which arrives after
 //! the site's, as `PyleStyles` does), then the version bar with a utility
-//! class from the site on it, a hero with two links, one of them holding
-//! an icon, a wide section of two paragraphs of prose, a narrow section, a
-//! section of code (a block and tabs, then a block and tabs in a grid
-//! narrower than their longest line), and an icon in a line of text.
+//! class from the site on it, a hero with two links (one holding an icon)
+//! and two button links, a wide section of two paragraphs of prose, a
+//! narrow section, a section of code (a block and tabs, then a block and
+//! tabs in a grid narrower than their longest line), and an icon and a
+//! button link in lines of text.
 //!
 //! The Tailwind cases read stylesheets built by Tailwind 4.3.5, the release
 //! the sites use, and committed beside this file
@@ -23,8 +24,8 @@ use leptos::prelude::*;
 use playwright_rs::expect;
 use playwright_rs::protocol::Page;
 use pyle::{
-    CodeBlock, CodeTabs, Hero, Icon, Prefix, Prose, Section, Snapshot, Theme, Version, VersionBar,
-    icons,
+    ButtonLink, CodeBlock, CodeTabs, Hero, Icon, Prefix, Prose, Section, Snapshot, Theme, Version,
+    VersionBar, icons,
 };
 
 /// The site's utility on the bar, in Tailwind's arbitrary-value form so
@@ -68,6 +69,12 @@ fn tailwind(name: &str) -> Result<String> {
 const ICON_LINK: &str = ".pyle-hero-actions a[href='#source']";
 const PLAIN_LINK: &str = ".pyle-hero-actions a[href='#docs']";
 
+/// The hero's filled button, its outlined one with an icon in it, and a
+/// button in a line of text, outside any row.
+const FILLED_BUTTON: &str = ".pyle-hero-actions #start";
+const OUTLINED_BUTTON: &str = ".pyle-hero-actions #more";
+const INLINE_BUTTON: &str = "#button-line .pyle-button";
+
 /// The icon in a line of text, outside any row.
 const INLINE_ICON: &str = "#line .pyle-icon";
 
@@ -108,14 +115,15 @@ const MENU_ARROW: &str = ".pyle-version-menu > .pyle-icon";
 
 /// A page holding `site_css`, then pyle's stylesheet, then the bar with
 /// `class` on it, a hero with two links ([`ICON_LINK`], then
-/// [`PLAIN_LINK`], whose words are in two elements), the section `#wide`
-/// (a paragraph with a code span, a link, and a code span inside a link,
-/// then a second paragraph), the
-/// section `#narrow` (a paragraph, then a note), the narrow section `#code`
+/// [`PLAIN_LINK`], whose words are in two elements) and two buttons
+/// ([`FILLED_BUTTON`], then [`OUTLINED_BUTTON`], holding an icon), the
+/// section `#wide` (a paragraph with a code span, a link, and a code span
+/// inside a link, then a second paragraph), the section `#narrow` (a paragraph, then a note), the narrow section `#code`
 /// (a captioned block of [`LONG_LINE`], tabs `first` and `second`, then two
 /// grids of one column 20rem wide, `#block-grid` holding another block of
 /// [`LONG_LINE`] and `#tabs-grid` holding six tabs, the first of
-/// [`LONG_LINE`]), and a paragraph holding [`INLINE_ICON`].
+/// [`LONG_LINE`]), a paragraph holding [`INLINE_ICON`], and one holding
+/// [`INLINE_BUTTON`].
 fn page_with(site_css: &str, class: &'static str) -> String {
     let sections = leptotes::render(move || {
         view! {
@@ -134,6 +142,11 @@ fn page_with(site_css: &str, class: &'static str) -> String {
                     <strong>"Read"</strong>
                     " the docs"
                 </a>
+                <ButtonLink href="#start" attr:id="start" filled=true>"Start"</ButtonLink>
+                <ButtonLink href="#more" attr:id="more">
+                    <Icon path=icons::GITHUB />
+                    "More"
+                </ButtonLink>
             </Hero>
             <Section id="wide" title="Wide">
                 <Prose>
@@ -164,6 +177,7 @@ fn page_with(site_css: &str, class: &'static str) -> String {
                 </div>
             </Section>
             <p id="line">"Done " <Icon path=icons::TICK /></p>
+            <p id="button-line">"Or " <ButtonLink href="#go">"go"</ButtonLink></p>
         }
     });
     format!(
@@ -1078,8 +1092,9 @@ async fn a_code_block_s_box_is_on_the_theme_s_code_color() -> Result<()> {
     .await
 }
 
-/// The default theme's light `accent` (154, 103, 0) at 40% and at 30%, as
+/// The default theme's light `accent` (154, 103, 0) at 50%, 40%, and 30%, as
 /// computed styles.
+const PYLE_ACCENT_AT_50: &str = "color(srgb 0.603922 0.403922 0 / 0.5)";
 const PYLE_ACCENT_AT_40: &str = "color(srgb 0.603922 0.403922 0 / 0.4)";
 const PYLE_ACCENT_AT_30: &str = "color(srgb 0.603922 0.403922 0 / 0.3)";
 
@@ -1645,6 +1660,252 @@ async fn a_site_s_own_value_for_a_pyle_variable_replaces_the_theme_s() -> Result
             .to_have_css("background-color", SITE_SURFACE)
             .await
             .context("the bar draws on the surface the site set")
+    })
+    .await
+}
+
+/// The default theme's light `on_accent`, as a computed style.
+const PYLE_ON_ACCENT: &str = "rgb(255, 255, 255)";
+
+/// A site's own `accent_hover`, unlike every other color of the default
+/// theme's: its light `accent_hover` is its `text`, which would hide a word
+/// that turned one in place of the other.
+const OWN_ACCENT_HOVER: &str = ":root { --pyle-accent-hover: rgb(1, 2, 3); }";
+const SITE_ACCENT_HOVER: &str = "rgb(1, 2, 3)";
+
+// The hero styles the plain links in its row with a rule that names more
+// than the button's does, so without giving way a button's words would take
+// the hero's accent and underline.
+#[tokio::test]
+#[ignore = "needs Chromium; run with --run-ignored all"]
+async fn a_filled_button_in_the_hero_is_in_the_color_on_the_accent() -> Result<()> {
+    on(page_with("", ""), async |page: &Page| {
+        expect(page.locator(FILLED_BUTTON))
+            .to_have_css("color", PYLE_ON_ACCENT)
+            .await
+            .context("the button's words are on_accent")
+    })
+    .await
+}
+
+#[tokio::test]
+#[ignore = "needs Chromium; run with --run-ignored all"]
+async fn a_filled_button_is_on_the_accent() -> Result<()> {
+    on(page_with("", ""), async |page: &Page| {
+        expect(page.locator(FILLED_BUTTON))
+            .to_have_css("background-color", PYLE_ACCENT)
+            .await
+            .context("the button is filled with the accent")
+    })
+    .await
+}
+
+#[tokio::test]
+#[ignore = "needs Chromium; run with --run-ignored all"]
+async fn a_filled_button_in_the_hero_is_not_underlined() -> Result<()> {
+    on(page_with("", ""), async |page: &Page| {
+        expect(page.locator(FILLED_BUTTON))
+            .to_have_css("text-decoration-line", "none")
+            .await
+            .context("the button's words have no underline")
+    })
+    .await
+}
+
+// The outlined button holds an icon, so the hero's rule for a link with an
+// icon reaches it as well as the one for every link.
+#[tokio::test]
+#[ignore = "needs Chromium; run with --run-ignored all"]
+async fn an_outlined_button_in_the_hero_is_not_underlined() -> Result<()> {
+    on(page_with("", ""), async |page: &Page| {
+        expect(page.locator(OUTLINED_BUTTON))
+            .to_have_css("text-decoration-line", "none")
+            .await
+            .context("the button's words have no underline")
+    })
+    .await
+}
+
+#[tokio::test]
+#[ignore = "needs Chromium; run with --run-ignored all"]
+async fn a_filled_button_under_the_pointer_turns_the_accent_hover() -> Result<()> {
+    on(page_with(OWN_ACCENT_HOVER, ""), async |page: &Page| {
+        let button = page.locator(FILLED_BUTTON);
+        button.hover(None).await.context("point at the button")?;
+        expect(button)
+            .to_have_css("background-color", SITE_ACCENT_HOVER)
+            .await
+            .context("the button turns accent_hover")
+    })
+    .await
+}
+
+// The hero's link under the pointer turns accent_hover, the color a filled
+// button turns: words in it would vanish into the button.
+#[tokio::test]
+#[ignore = "needs Chromium; run with --run-ignored all"]
+async fn a_filled_button_s_words_stay_on_accent_under_the_pointer() -> Result<()> {
+    on(page_with(OWN_ACCENT_HOVER, ""), async |page: &Page| {
+        let button = page.locator(FILLED_BUTTON);
+        button.hover(None).await.context("point at the button")?;
+        expect(button)
+            .to_have_css("color", PYLE_ON_ACCENT)
+            .await
+            .context("its words stay on_accent")
+    })
+    .await
+}
+
+#[tokio::test]
+#[ignore = "needs Chromium; run with --run-ignored all"]
+async fn an_outlined_button_in_the_hero_is_in_the_theme_s_text() -> Result<()> {
+    on(page_with("", ""), async |page: &Page| {
+        expect(page.locator(OUTLINED_BUTTON))
+            .to_have_css("color", PYLE_TEXT)
+            .await
+            .context("the button's words are in text")
+    })
+    .await
+}
+
+#[tokio::test]
+#[ignore = "needs Chromium; run with --run-ignored all"]
+async fn an_outlined_button_s_words_stay_in_the_theme_s_text_under_the_pointer() -> Result<()> {
+    on(page_with(OWN_ACCENT_HOVER, ""), async |page: &Page| {
+        let button = page.locator(OUTLINED_BUTTON);
+        button.hover(None).await.context("point at the button")?;
+        expect(button)
+            .to_have_css("color", PYLE_TEXT)
+            .await
+            .context("its words stay in text")
+    })
+    .await
+}
+
+#[tokio::test]
+#[ignore = "needs Chromium; run with --run-ignored all"]
+async fn an_outlined_button_s_border_is_a_line_in_the_accent_faded_to_50_percent() -> Result<()> {
+    on(page_with("", ""), async |page: &Page| {
+        expect(page.locator(OUTLINED_BUTTON))
+            .to_have_css("border-top", &format!("1px solid {PYLE_ACCENT_AT_50}"))
+            .await
+            .context("the border is a solid line in the accent at 50%")
+    })
+    .await
+}
+
+#[tokio::test]
+#[ignore = "needs Chromium; run with --run-ignored all"]
+async fn an_outlined_button_under_the_pointer_has_its_border_in_the_accent() -> Result<()> {
+    on(page_with("", ""), async |page: &Page| {
+        let button = page.locator(OUTLINED_BUTTON);
+        button.hover(None).await.context("point at the button")?;
+        expect(button)
+            .to_have_css("border-top-color", PYLE_ACCENT)
+            .await
+            .context("the border turns the full accent")
+    })
+    .await
+}
+
+#[tokio::test]
+#[ignore = "needs Chromium; run with --run-ignored all"]
+async fn a_button_s_corners_are_twice_the_theme_s_radius() -> Result<()> {
+    on(page_with(OWN_RADIUS, ""), async |page: &Page| {
+        expect(page.locator(OUTLINED_BUTTON))
+            .to_have_css("border-top-left-radius", "6px")
+            .await
+            .context("the corners are 6px under a radius of 3px")
+    })
+    .await
+}
+
+#[tokio::test]
+#[ignore = "needs Chromium; run with --run-ignored all"]
+async fn a_button_has_0_625rem_above_and_below_its_words_and_1_25rem_beside_them() -> Result<()> {
+    on(page_with("", ""), async |page: &Page| {
+        expect(page.locator(OUTLINED_BUTTON))
+            .to_have_css("padding", "10px 20px")
+            .await
+            .context("the padding is 0.625rem by 1.25rem")
+    })
+    .await
+}
+
+// Outside a row: the hero's row, a flex container itself, would compute
+// the button's `inline-flex` as `flex`.
+#[tokio::test]
+#[ignore = "needs Chromium; run with --run-ignored all"]
+async fn a_button_in_a_line_of_text_is_a_row_in_that_line() -> Result<()> {
+    on(page_with("", ""), async |page: &Page| {
+        expect(page.locator(INLINE_BUTTON))
+            .to_have_css("display", "inline-flex")
+            .await
+            .context("the button is a row inside the line")
+    })
+    .await
+}
+
+#[tokio::test]
+#[ignore = "needs Chromium; run with --run-ignored all"]
+async fn a_button_s_icon_is_centered_on_its_words() -> Result<()> {
+    on(page_with("", ""), async |page: &Page| {
+        expect(page.locator(OUTLINED_BUTTON))
+            .to_have_css("align-items", "center")
+            .await
+            .context("the icon is centered on its words")
+    })
+    .await
+}
+
+#[tokio::test]
+#[ignore = "needs Chromium; run with --run-ignored all"]
+async fn a_button_sets_a_gap_of_0_5rem_between_its_icon_and_its_words() -> Result<()> {
+    on(page_with("", ""), async |page: &Page| {
+        expect(page.locator(OUTLINED_BUTTON))
+            .to_have_css("column-gap", "8px")
+            .await
+            .context("the gap is 0.5rem")
+    })
+    .await
+}
+
+#[tokio::test]
+#[ignore = "needs Chromium; run with --run-ignored all"]
+async fn a_button_s_words_are_semibold() -> Result<()> {
+    on(page_with("", ""), async |page: &Page| {
+        expect(page.locator(OUTLINED_BUTTON))
+            .to_have_css("font-weight", "600")
+            .await
+            .context("the words are semibold")
+    })
+    .await
+}
+
+// Tailwind's reset zeroes every element's border.
+#[tokio::test]
+#[ignore = "needs Chromium; run with --run-ignored all"]
+async fn tailwind_s_reset_leaves_a_button_its_border() -> Result<()> {
+    let html = page_with(&tailwind("tailwind-ordered")?, "");
+    on(html, async |page: &Page| {
+        expect(page.locator(OUTLINED_BUTTON))
+            .to_have_css("border-top-width", "1px")
+            .await
+            .context("the button keeps pyle's border over the reset's zero")
+    })
+    .await
+}
+
+// Tailwind's reset zeroes every element's padding.
+#[tokio::test]
+#[ignore = "needs Chromium; run with --run-ignored all"]
+async fn tailwind_s_reset_leaves_a_button_its_padding() -> Result<()> {
+    let html = page_with(&tailwind("tailwind-ordered")?, "");
+    on(html, async |page: &Page| {
+        expect(page.locator(OUTLINED_BUTTON))
+            .to_have_css("padding", "10px 20px")
+            .await
+            .context("the button keeps pyle's padding over the reset's zero")
     })
     .await
 }

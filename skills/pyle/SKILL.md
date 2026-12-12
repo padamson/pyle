@@ -3,7 +3,7 @@ name: pyle
 description: Use when a Leptos landing-page site depends on the pyle crate (a `pyle` git dependency in its `Cargo.toml`), when adding or changing a landing-page component such as the version switcher, a hero, code tabs, or the roadmap, when a site needs a section pyle does not have yet, or when deploying such a site's versions or writing its Pages workflow.
 license: MIT OR Apache-2.0
 metadata:
-  version: "0.8.1"
+  version: "0.9.0"
   internal: true
 ---
 
@@ -31,8 +31,9 @@ and composes them. A section a site needs and pyle lacks is built in pyle
 first, even for one site; the site does not write its own markup or CSS
 for it. The page frame (`LandingPage`), the version switcher, the hero, `Icon` (a
 glyph for the sections and the site to draw), `Section` (a titled part of
-the page), `Prose` (its paragraphs), `CodeBlock` (code in a box), and
-`CodeTabs` (several blocks behind a row of tabs) are in pyle so far; the
+the page), `Prose` (its paragraphs), `CodeBlock` (code in a box),
+`CodeTabs` (several blocks behind a row of tabs), and `ButtonLink` (a link
+drawn as a button) are in pyle so far; the
 rest arrive one at a time. The design terms are defined in the Terms section of
 `references/usage.md`.
 

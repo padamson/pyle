@@ -11,8 +11,8 @@ of intent, and the mistake a first use makes.
   also takes a `Signal<Theme>`, for a page that changes its look while
   open: a change writes the stylesheet again and redraws nothing else.
 - `Theme { palette, dark, radius, font }` and `Palette { page, surface,
-  surface_strong, border, text, text_muted, accent, accent_hover, link,
-  code }`:
+  surface_strong, border, text, text_muted, accent, accent_hover,
+  on_accent, link, code }`:
   each field is a `&'static str` of CSS, written to `:root` as `--pyle-*`.
   `radius` rounds a control's corners; a box, such as a code block's, has
   corners twice as round.
@@ -44,7 +44,19 @@ of intent, and the mistake a first use makes.
   it sets `color-scheme: light dark` on the root.
 - `<Hero title tagline>{links}</Hero>`: the opening section. `tagline` and
   the children (links or buttons, in a row under the tagline) are
-  optional. Also takes `class`.
+  optional. Also takes `class`. A plain link in the row is underlined in
+  the `accent`; a `ButtonLink` keeps its own look.
+- `<ButtonLink href>{icon and words}</ButtonLink>`: a link drawn as a
+  button, outlined (words in `text`, a border of the `accent` faded to
+  half, the full `accent` under the pointer). `filled=true` is the call to
+  action: words in `on_accent` on the `accent`, which turns `accent_hover`
+  under the pointer. An `Icon` before the words sits 0.5rem from them.
+  Optional: `class`. Anything else on the `<a>` (an `id` for a site's
+  tests, `aria-label`, `title`) is spread with `attr:`, as in
+  `attr:id="cta-docs"`.
+- First-use mistake: more than one filled button in a row. The call to
+  action is the one link a visitor should follow first; the rest are
+  outlined.
 - `<Section id title>{children}</Section>`: a titled part of the page
   below the hero, such as Install. `id` is what a link to it and a site's
   tests find it by; the heading's id is `<id>-title`, which names the
@@ -114,15 +126,17 @@ of intent, and the mistake a first use makes.
   it; `surface` behind a bar, `surface_strong` behind a control on it,
   `border` around both, `text` and `text_muted` (labels) on `surface`,
   `text_muted` for prose and (at 80%) for a note,
-  `accent` for a notice and its link, a section's heading, and code in
-  prose, `accent_hover` for a notice's or the hero's link under the
-  pointer, `link`
+  `accent` for a notice and its link, a section's heading, code in
+  prose, and a filled button (faded, an outlined one's border),
+  `accent_hover` for a notice's or the hero's link and a filled button
+  under the pointer, `on_accent` for a filled button's words, `link`
   for a link in prose, which turns `text` under the pointer, and `code`
   behind a code block, whose plain text is in `text`, with its border
   (faded), its caption, and the tab shown in `accent`, and the other tabs
   and the box's scroll bar in `text_muted`. Check the contrast of `text`, `text_muted`, `accent`, and `link`
-  against both `page` and `surface`, and of `text` against
-  `surface_strong` and `code`.
+  against both `page` and `surface`, of `text` against
+  `surface_strong` and `code`, and of `on_accent` against `accent` and
+  `accent_hover`.
   Nothing in pyle checks it.
 - `StorySite { prefix, theme, ..StorySite::default() }` and
   `pyle::stories_for(site) -> theoria::Stories` (the
@@ -184,6 +198,10 @@ README's Terms list. A component that brings in a new one adds it to both
 and here.
 
 - **accent**: the one color used for emphasis (`Palette::accent`).
+- **button link**: a link drawn as a button, outlined, or filled for the
+  call to action (`ButtonLink`).
+- **call to action**: the one link on a page a visitor should follow
+  first, drawn as a filled button (`ButtonLink`, with `filled`).
 - **caption**: a short label above a block of code that says what the
   code is (`CodeBlock`, with `caption`).
 - **chevron**: a V-shaped arrow (`icons::CHEVRON_DOWN`).

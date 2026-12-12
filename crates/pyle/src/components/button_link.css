@@ -1,0 +1,28 @@
+.pyle-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.625rem 1.25rem;
+  border: 1px solid color-mix(in srgb, var(--pyle-accent) 50%, transparent);
+  border-radius: calc(var(--pyle-radius) * 2);
+  color: var(--pyle-text);
+  font-weight: 600;
+  line-height: 1.5;
+  text-decoration: none;
+  transition: background-color 150ms, border-color 150ms;
+}
+
+.pyle-button:hover {
+  border-color: var(--pyle-accent);
+}
+
+.pyle-button-filled {
+  border-color: transparent;
+  background: var(--pyle-accent);
+  color: var(--pyle-on-accent);
+}
+
+.pyle-button-filled:hover {
+  border-color: transparent;
+  background: var(--pyle-accent-hover);
+}

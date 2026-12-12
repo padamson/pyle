@@ -57,7 +57,10 @@ the site's sections in the order it wants them:
 
 ```rust
 use leptos::prelude::*;
-use pyle::{Hero, LandingPage, Prefix, Prose, PyleStyles, Section, Snapshot, Theme, VersionSwitcher};
+use pyle::{
+    ButtonLink, Hero, LandingPage, Prefix, Prose, PyleStyles, Section, Snapshot, Theme,
+    VersionSwitcher,
+};
 
 #[component]
 fn App() -> impl IntoView {
@@ -67,7 +70,9 @@ fn App() -> impl IntoView {
         <LandingPage>
             <VersionSwitcher current prefix=Prefix::new("/cqa-grader") />
             <Hero title="cqa-grader" tagline="What it does, in a line.">
-                <a href="https://github.com/padamson/cqa-grader">"Source"</a>
+                <ButtonLink href="https://github.com/padamson/cqa-grader" filled=true>
+                    "Source"
+                </ButtonLink>
             </Hero>
             <Section id="install" title="Install" narrow=true>
                 <Prose>"Add " <code>"cqa-grader"</code> " to your dependencies."</Prose>
@@ -82,6 +87,13 @@ sections; each section sets its own width. It also takes over the
 `<body>` that holds it: no margin, and the page's color behind the page.
 pyle's own landing page (`crates/site`) is built this way and nothing
 else.
+
+A hero's row holds links, or a `ButtonLink`, a link drawn as a button.
+A button is outlined, its words in `text` inside a faded `accent` border.
+`filled=true` makes it the call to action, the one link a visitor should
+follow first: its words in the palette's `on_accent` on the `accent`. An
+attribute the button does not take, such as `aria-label`, goes on its
+link with `attr:`.
 
 A `Section` is a heading and whatever the site puts under it, in a
 column 64rem wide (48rem with `narrow`). The section spaces its parts: it
@@ -215,7 +227,9 @@ The design terms pyle's docs use, each linked to the type that draws it.
 
 | Term | Meaning |
 |---|---|
-| accent | The one color used for emphasis: a notice, the hero's links, a section's heading, code in prose ([`Palette::accent`](crates/pyle/src/theme.rs)) |
+| accent | The one color used for emphasis: a notice, the hero's links, a section's heading, code in prose, a filled button ([`Palette::accent`](crates/pyle/src/theme.rs)) |
+| button link | A link drawn as a button, outlined, or filled for the call to action ([`ButtonLink`](crates/pyle/src/components/button_link.rs)) |
+| call to action | The one link on a page a visitor should follow first, drawn as a filled button ([`ButtonLink`](crates/pyle/src/components/button_link.rs), with `filled`) |
 | caption | A short label above a block of code that says what the code is, such as the file it goes in ([`CodeBlock`](crates/pyle/src/components/code_block.rs)) |
 | chevron | A V-shaped arrow; pyle's points down, for a menu that opens ([`icons::CHEVRON_DOWN`](crates/pyle/src/components/icon.rs)) |
 | code block | Lines of code set apart from the words around them, in a box and a monospace font ([`CodeBlock`](crates/pyle/src/components/code_block.rs)) |

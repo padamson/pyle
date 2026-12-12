@@ -8,8 +8,8 @@
 //! ```
 //! use leptos::prelude::*;
 //! use pyle::{
-//!     CodeBlock, Hero, LandingPage, Prefix, Prose, PyleStyles, Section, Snapshot, Theme,
-//!     VersionSwitcher,
+//!     ButtonLink, CodeBlock, Hero, LandingPage, Prefix, Prose, PyleStyles, Section, Snapshot,
+//!     Theme, VersionSwitcher,
 //! };
 //!
 //! #[component]
@@ -20,7 +20,9 @@
 //!         <LandingPage>
 //!             <VersionSwitcher current prefix=Prefix::new("/cqa-grader") />
 //!             <Hero title="cqa-grader" tagline="What it does, in a line.">
-//!                 <a href="https://github.com/padamson/cqa-grader">"Source"</a>
+//!                 <ButtonLink href="https://github.com/padamson/cqa-grader" filled=true>
+//!                     "Source"
+//!                 </ButtonLink>
 //!             </Hero>
 //!             <Section id="install" title="Install" narrow=true>
 //!                 <Prose>"Add " <code>"cqa-grader"</code> " to your dependencies."</Prose>
@@ -44,8 +46,8 @@ mod theme;
 mod versions;
 
 pub use components::{
-    Code, CodeBlock, CodeTabs, DEFAULT_DEV_NOTICE, Hero, Icon, LandingPage, Prose, Section,
-    VersionBar, VersionSwitcher, icons,
+    ButtonLink, Code, CodeBlock, CodeTabs, DEFAULT_DEV_NOTICE, Hero, Icon, LandingPage, Prose,
+    Section, VersionBar, VersionSwitcher, icons,
 };
 pub use pyle_core::{Manifest, Prefix, Snapshot, Version};
 pub use theme::{Palette, PyleStyles, Theme, stylesheet};

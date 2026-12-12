@@ -27,8 +27,9 @@ pub struct Palette {
     pub surface_strong: &'static str,
     /// Lines around and between things.
     pub border: &'static str,
-    /// Text: the hero's title, the bar's words, plain code in a block,
-    /// and a link in prose or a tab under the pointer.
+    /// Text: the hero's title, the bar's words, plain code in a block, an
+    /// outlined [`crate::ButtonLink`]'s words, and a link in prose or a tab
+    /// under the pointer.
     pub text: &'static str,
     /// Text set back from a heading: a label, a tagline, a paragraph of
     /// [`crate::Prose`], a tab that is not the one shown, the scroll bar
@@ -36,11 +37,18 @@ pub struct Palette {
     pub text_muted: &'static str,
     /// The accent: the one color used for emphasis, such as a notice and
     /// its link, the hero's links, a section's heading, code in prose, a
-    /// code block's caption, or the tab shown. Faded, it is the border of
-    /// a code block.
+    /// code block's caption, the tab shown, or a filled
+    /// [`crate::ButtonLink`]. Faded, it is the border of a code block and
+    /// of an outlined button, which turns the full accent under the
+    /// pointer.
     pub accent: &'static str,
-    /// The accent under the pointer, on the hero's links and the notice's.
+    /// The accent under the pointer, on the hero's links, the notice's,
+    /// and a filled button.
     pub accent_hover: &'static str,
+    /// Text on the accent: the words of a filled [`crate::ButtonLink`].
+    /// They sit on `accent_hover` under the pointer, so it is a color that
+    /// reads on both.
+    pub on_accent: &'static str,
     /// A link in [`crate::Prose`]. Under the pointer it turns `text`.
     pub link: &'static str,
     /// Behind a block of code: a [`crate::CodeBlock`]'s box and the panel
@@ -97,6 +105,7 @@ const DARK: Palette = Palette {
     text_muted: "#9198a1",
     accent: "#d29922",
     accent_hover: "#e6edf3",
+    on_accent: "#0d1117",
     link: "#4493f8",
     code: "#151b23",
 };
@@ -112,6 +121,7 @@ pub(crate) const DEFAULT: Theme = Theme {
         text_muted: "#59636e",
         accent: "#9a6700",
         accent_hover: "#1f2328",
+        on_accent: "#ffffff",
         link: "#0969da",
         code: "#f6f8fa",
     },
@@ -130,6 +140,7 @@ fn colors(palette: &Palette) -> String {
         ("text-muted", palette.text_muted),
         ("accent", palette.accent),
         ("accent-hover", palette.accent_hover),
+        ("on-accent", palette.on_accent),
         ("link", palette.link),
         ("code", palette.code),
     ]
@@ -298,7 +309,8 @@ mod tests {
             "  --pyle-page: p;\n  --pyle-surface: s;\n  --pyle-surface-strong: ss;\n  \
              --pyle-border: b;\n  \
              --pyle-text: t;\n  --pyle-text-muted: tm;\n  --pyle-accent: a;\n  \
-             --pyle-accent-hover: ah;\n  --pyle-link: l;\n  --pyle-code: c;\n"
+             --pyle-accent-hover: ah;\n  --pyle-on-accent: oa;\n  --pyle-link: l;\n  \
+             --pyle-code: c;\n"
         );
     }
 

@@ -319,6 +319,12 @@ async fn edited_words_are_drawn(story: &str, selector: &str, words: &str) -> Res
 
 #[tokio::test]
 #[ignore = "needs the built gallery and Chromium; run with --run-ignored all after cargo theoria build"]
+async fn words_edited_in_the_button_link_playground_are_the_button_s() -> Result<()> {
+    edited_words_are_drawn("Button link/Playground", ".pyle-button", "Read the docs").await
+}
+
+#[tokio::test]
+#[ignore = "needs the built gallery and Chromium; run with --run-ignored all after cargo theoria build"]
 async fn words_edited_in_the_prose_playground_are_the_paragraph_s() -> Result<()> {
     edited_words_are_drawn("Prose/Playground", ".pyle-prose", "Add it to your site.").await
 }

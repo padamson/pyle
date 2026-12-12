@@ -4,8 +4,8 @@
 
 use leptos::prelude::*;
 use pyle::{
-    Code, CodeBlock, CodeTabs, Hero, Icon, LandingPage, Prefix, Prose, PyleStyles, Section,
-    Snapshot, VersionSwitcher, icons,
+    ButtonLink, Code, CodeBlock, CodeTabs, Hero, Icon, LandingPage, Prefix, Prose, PyleStyles,
+    Section, Snapshot, VersionSwitcher, icons,
 };
 
 /// The snapshot this build is, from `SITE_VERSION` at build time.
@@ -48,10 +48,10 @@ fn App() -> impl IntoView {
                 title="pyle"
                 tagline="The Leptos components my project landing pages are built from, so a fix lands once for every site."
             >
-                <a href="https://github.com/padamson/pyle">
+                <ButtonLink href="https://github.com/padamson/pyle" filled=true>
                     <Icon path=icons::GITHUB />
                     "Source"
-                </a>
+                </ButtonLink>
             </Hero>
             <Section id="install" title="Install" narrow=true>
                 <Prose>"pyle is not on crates.io. A site takes it from git, pinned to a commit."</Prose>
