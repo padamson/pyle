@@ -60,7 +60,7 @@ fn playground(title: Signal<String>, narrow: Signal<bool>, words: Signal<String>
     framed(StorySite::default().theme, move || {
         view! {
             <Section id="playground" title=title.get() narrow=narrow.get()>
-                <Prose>{words.get()}</Prose>
+                <Prose>{move || words.get()}</Prose>
             </Section>
         }
     })

@@ -55,7 +55,7 @@ pub fn for_site(site: StorySite) -> Vec<Story> {
 )]
 fn playground(words: Signal<String>, note: Signal<bool>) -> impl IntoView {
     framed(StorySite::default().theme, move || {
-        view! { <Prose note=note.get()>{words.get()}</Prose> }
+        view! { <Prose note=note.get()>{move || words.get()}</Prose> }
     })
 }
 

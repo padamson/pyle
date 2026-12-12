@@ -298,3 +298,33 @@ async fn an_edit_to_the_icon_s_path_changes_its_path_data_and_redraws_nothing() 
     })
     .await
 }
+
+/// Opens the playground `story`, types `words` into its `words` box, and
+/// waits for `selector` on the stage to say them: words a site passes as a
+/// component's children, which an edit has to redraw.
+async fn edited_words_are_drawn(story: &str, selector: &str, words: &str) -> Result<()> {
+    with_gallery(async |page: &Page, origin: &str| {
+        show(page, origin, story).await?;
+        control(page, &["words"])
+            .fill(words, None)
+            .await
+            .context("type new words")?;
+        expect(page.locator(format!(".theoria-stage {selector}")))
+            .to_have_text(words)
+            .await
+            .context("the stage says the new words")
+    })
+    .await
+}
+
+#[tokio::test]
+#[ignore = "needs the built gallery and Chromium; run with --run-ignored all after cargo theoria build"]
+async fn words_edited_in_the_prose_playground_are_the_paragraph_s() -> Result<()> {
+    edited_words_are_drawn("Prose/Playground", ".pyle-prose", "Add it to your site.").await
+}
+
+#[tokio::test]
+#[ignore = "needs the built gallery and Chromium; run with --run-ignored all after cargo theoria build"]
+async fn words_edited_in_the_section_playground_are_its_paragraph_s() -> Result<()> {
+    edited_words_are_drawn("Section/Playground", ".pyle-prose", "Add it to your site.").await
+}
