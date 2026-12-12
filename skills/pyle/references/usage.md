@@ -17,8 +17,8 @@ of intent, and the mistake a first use makes.
   `radius` rounds a control's corners; a box, such as a code block's, has
   corners twice as round.
   `Palette` grows a field when a component needs a new color (the
-  CHANGELOG names each), so a site that writes its palette out in full
-  adds the field when it moves its pin.
+  message of the commit that adds one says so), so a site that writes its
+  palette out in full adds the field when it moves its pin.
   `dark: None` is a site that looks the same either way. To set one
   variable from CSS instead, write it outside any layer (or in a layer
   ranked above `pyle`); in `@layer base` or Tailwind's `@theme` it loses

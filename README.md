@@ -41,7 +41,7 @@ pyle = { version = "0.1", git = "https://github.com/padamson/pyle", rev = "<sha>
 `version` keeps cargo deny from reading the git dependency as a wildcard.
 `Palette` grows a field when a component needs a new color, so a site
 that writes its palette out in full adds the field when it moves the pin;
-the CHANGELOG names each one.
+the message of the commit that adds one says so.
 
 pyle's `stories` feature takes theoria from its `main` branch, and a
 site's `Cargo.lock` keeps the theoria commit it already has when the pin
