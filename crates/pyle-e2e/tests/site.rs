@@ -229,10 +229,7 @@ async fn a_page_the_browser_brings_back_shows_its_own_build_again() -> Result<()
         // Setting the value from a script fires no `change`, so nothing
         // navigates.
         let left_on: String = menu
-            .evaluate(
-                "(menu) => { menu.value = '0.1.0'; return menu.value; }",
-                None::<()>,
-            )
+            .evaluate("(menu) => { menu.value = '0.1.0'; return menu.value; }", ())
             .await
             .context("leave the menu on 0.1.0")?;
         ensure!(left_on == "0.1.0", "the menu was left on {left_on:?}");
@@ -289,7 +286,7 @@ const DEPLOY_PANEL: &str = "#deploy [role=tabpanel]";
 /// How far the Deploy section's panel is scrolled sideways, in CSS pixels.
 async fn panel_scrolled(page: &Page) -> Result<f64> {
     page.locator(DEPLOY_PANEL)
-        .evaluate("(panel) => panel.scrollLeft", None::<()>)
+        .evaluate("(panel) => panel.scrollLeft", ())
         .await
         .context("read how far the panel is scrolled")
 }
@@ -476,7 +473,7 @@ async fn a_tab_picked_after_another_was_scrolled_opens_at_the_start_of_its_lines
             .await
             .context("the panel holds the workflow step")?;
         page.locator(DEPLOY_PANEL)
-            .evaluate::<(), ()>("(panel) => { panel.scrollLeft = 100; }", None)
+            .evaluate::<()>("(panel) => { panel.scrollLeft = 100; }", ())
             .await
             .context("scroll the workflow step")?;
         ensure!(
@@ -572,7 +569,7 @@ async fn the_bar_is_never_in_the_page_without_its_styles() -> Result<()> {
         async |page: &Page, _| {
             manifest_read(page).await?;
             let unstyled: bool = page
-                .evaluate("window.__pyleBarUnstyled", None::<&()>)
+                .evaluate("window.__pyleBarUnstyled", ())
                 .await
                 .context("read what the observer saw")?;
             ensure!(!unstyled, "the bar was in the page before pyle's styles");

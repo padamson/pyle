@@ -81,9 +81,9 @@ fn control(page: &Page, path: &[&str]) -> Locator {
 /// Waits for the next frame and the task after it, so that a change the
 /// last edit set off for later has been made.
 async fn after_the_next_frame(page: &Page) -> Result<()> {
-    page.evaluate::<(), ()>(
+    page.evaluate::<()>(
         "new Promise((done) => requestAnimationFrame(() => setTimeout(done)))",
-        None,
+        (),
     )
     .await
     .context("wait for the next frame")
@@ -250,7 +250,7 @@ const WATCH_FOR_A_REDRAW: &str = r"
 async fn nothing_was_redrawn(page: &Page) -> Result<()> {
     after_the_next_frame(page).await?;
     let redrawn: Vec<String> = page
-        .evaluate("window.__redrawn", None::<&()>)
+        .evaluate("window.__redrawn", ())
         .await
         .context("read what the observer saw")?;
     ensure!(redrawn.is_empty(), "the edit redrew {redrawn:#?}");

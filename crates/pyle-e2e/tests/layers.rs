@@ -176,7 +176,7 @@ fn page_with(site_css: &str, class: &'static str) -> String {
 /// included, in CSS pixels.
 async fn drawn_width(page: &Page, selector: &str) -> Result<f64> {
     page.locator(selector)
-        .evaluate("(el) => el.getBoundingClientRect().width", None::<()>)
+        .evaluate("(el) => el.getBoundingClientRect().width", ())
         .await
         .with_context(|| format!("measure {selector}"))
 }
@@ -241,7 +241,7 @@ async fn a_click_on_the_menu_s_arrow_lands_on_the_menu() -> Result<()> {
             .evaluate(
                 "(arrow) => { const r = arrow.getBoundingClientRect(); \
                  return document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2).id; }",
-                None::<()>,
+                (),
             )
             .await
             .context("find what is under the arrow's middle")?;
@@ -263,7 +263,7 @@ async fn menu_and_arrow(page: &Page) -> Result<[f64; 4]> {
              const a = menu.nextElementSibling.getBoundingClientRect(); \
              const border = m.right - parseFloat(s.borderRightWidth); \
              return [border - parseFloat(s.paddingRight), a.left, a.right, border]; }",
-            None::<()>,
+            (),
         )
         .await
         .context("measure the menu and its arrow")
@@ -346,7 +346,7 @@ async fn the_menu_s_arrow_is_centered_on_the_menu_s_height() -> Result<()> {
             .evaluate(
                 "(menu) => [menu, menu.nextElementSibling].map((el) => { \
                  const r = el.getBoundingClientRect(); return r.y + r.height / 2; })",
-                None::<()>,
+                (),
             )
             .await
             .context("measure the menu and its arrow")?;
@@ -372,7 +372,7 @@ async fn a_site_s_fixed_header_covers_the_menu_as_it_does_the_rest_of_the_bar() 
                  header.style.cssText = 'position: fixed; inset: 0 0 auto 0; height: 200px; background: white'; \
                  document.body.prepend(header); const m = menu.getBoundingClientRect(); \
                  return document.elementFromPoint(m.x + m.width / 2, m.y + m.height / 2).id; }",
-                None::<()>,
+                (),
             )
             .await
             .context("find what is drawn at the menu's middle")?;
@@ -549,7 +549,7 @@ async fn a_narrow_section_s_title_starts_1_5rem_inside_its_column() -> Result<()
             .evaluate(
                 "(column) => column.firstElementChild.getBoundingClientRect().left \
                  - column.getBoundingClientRect().left",
-                None::<()>,
+                (),
             )
             .await
             .context("measure how far inside the column its title starts")?;
@@ -587,7 +587,7 @@ async fn a_section_s_title_sits_3rem_below_the_section_s_top() -> Result<()> {
             .evaluate(
                 "(title) => title.getBoundingClientRect().top \
                  - title.closest('section').getBoundingClientRect().top",
-                None::<()>,
+                (),
             )
             .await
             .context("measure the space above the title")?;
@@ -608,7 +608,7 @@ async fn gaps_under_the_section_s_parts(page: &Page) -> Result<[f64; 2]> {
             "(column) => { const [title, first, second] = [...column.children] \
              .map((part) => part.getBoundingClientRect()); \
              return [first.top - title.bottom, second.top - first.bottom]; }",
-            None::<()>,
+            (),
         )
         .await
         .context("measure the gaps between the section's parts")
@@ -863,12 +863,12 @@ async fn tailwind_s_reset_leaves_a_link_in_prose_underlined() -> Result<()> {
 async fn gap_between(page: &Page, upper: &str, lower: &str) -> Result<f64> {
     let bottom: f64 = page
         .locator(upper)
-        .evaluate("(el) => el.getBoundingClientRect().bottom", None::<()>)
+        .evaluate("(el) => el.getBoundingClientRect().bottom", ())
         .await
         .with_context(|| format!("measure {upper}"))?;
     let top: f64 = page
         .locator(lower)
-        .evaluate("(el) => el.getBoundingClientRect().top", None::<()>)
+        .evaluate("(el) => el.getBoundingClientRect().top", ())
         .await
         .with_context(|| format!("measure {lower}"))?;
     Ok(top - bottom)
@@ -900,7 +900,7 @@ async fn a_line_of_code_longer_than_its_box_does_not_widen_the_page() -> Result<
             .evaluate(
                 "(box) => [box.getBoundingClientRect().left + box.scrollWidth, \
                  document.documentElement.scrollWidth, document.documentElement.clientWidth]",
-                None::<()>,
+                (),
             )
             .await
             .context("measure the line and the page")?;
@@ -1275,7 +1275,7 @@ async fn a_tab_starts_0_25rem_after_the_one_before_it() -> Result<()> {
                 "(row) => { const [first, second] = [...row.children] \
                  .map((tab) => tab.getBoundingClientRect()); \
                  return second.left - first.right; }",
-                None::<()>,
+                (),
             )
             .await
             .context("measure the tabs")?;
@@ -1299,7 +1299,7 @@ async fn tabs_too_many_for_one_row_go_on_to_the_next() -> Result<()> {
                 "(row) => Math.max(...[...row.children] \
                  .map((tab) => tab.getBoundingClientRect().right)) \
                  - row.getBoundingClientRect().right",
-                None::<()>,
+                (),
             )
             .await
             .context("measure the tabs against their row")?;
@@ -1325,7 +1325,7 @@ async fn a_second_row_of_tabs_starts_3_pixels_under_the_first_row_s_lines() -> R
                  .map((tab) => tab.getBoundingClientRect()); \
                  const second = tabs.find((tab) => tab.top > tabs[0].top); \
                  return second.top - tabs[0].bottom; }",
-                None::<()>,
+                (),
             )
             .await
             .context("measure the rows of tabs")?;
@@ -1384,7 +1384,7 @@ async fn the_line_under_the_tab_shown_covers_the_row_s_line() -> Result<()> {
             .evaluate(
                 "(tab) => tab.parentElement.getBoundingClientRect().bottom \
                  - tab.getBoundingClientRect().bottom",
-                None::<()>,
+                (),
             )
             .await
             .context("measure the tab against its row")?;
@@ -1449,7 +1449,7 @@ async fn the_tab_shown_stays_in_the_accent_under_the_pointer() -> Result<()> {
             .context("point at the tab")?;
         let pointed_at: bool = page
             .locator(TAB_SHOWN)
-            .evaluate("(tab) => tab.matches(':hover')", None::<()>)
+            .evaluate("(tab) => tab.matches(':hover')", ())
             .await
             .context("ask whether the pointer is on the tab")?;
         ensure!(pointed_at, "the pointer is not on the tab shown");
@@ -1506,7 +1506,7 @@ async fn a_tab_is_set_in_the_font_of_the_page_around_it() -> Result<()> {
             .evaluate(
                 "(tab) => [getComputedStyle(tab).fontFamily, \
                  getComputedStyle(tab.parentElement).fontFamily]",
-                None::<()>,
+                (),
             )
             .await
             .context("read the tab's font and its row's")?;
