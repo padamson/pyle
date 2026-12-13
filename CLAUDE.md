@@ -50,17 +50,14 @@ the edit redraws. Every other playground draws its component again on
 each edit and needs no browser test. Its leptotes tests hold which
 control feeds which input, and theoria's control sweep
 (`every_control_redraws_its_story`, in `gallery.stories.rs`) checks that
-an edit to each top-level control reaches the stage, which a leptotes
+an edit to each control, a group's fields and a list's items with
+them, reaches the stage, which a leptotes
 test, rendering once, cannot see. The sweep catches words passed as
 children with no closure around them: Leptos calls a component's
 children, and a slot's (the card's foot), in its untracked body, so a
 playground passes them as `{move || words.get()}`. It checks that the stage was drawn again, not
 what it drew, so a signal read once tracked and once untracked passes
-it. Until theoria's next slice the sweep does not edit a group, a
-switch, or a list, so the theme playground's controls and the code
-tabs' `tabs` are outside it. The code tabs pass `tabs` as a prop, read
-in the closure the playground draws in, so an edit to it draws the tabs
-again.
+it.
 
 ## Development
 
