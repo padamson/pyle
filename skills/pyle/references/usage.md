@@ -95,6 +95,33 @@ of intent, and the mistake a first use makes.
 - First-use mistake: leaving `code` at the default under a syntect theme.
   The tokens carry the highlight theme's colors, so set `Palette.code` to
   that theme's background.
+- `<CardGrid columns>{cards}</CardGrid>`: `Card`s in rows, 1.25rem
+  apart, each row as tall as its tallest card. `columns` is
+  `Columns::Two` (the default: two to a row from 48rem wide, for cards
+  that hold code), `Columns::Three` (three from 48rem), or `Columns::Four`
+  (two from 40rem, four from 64rem); a narrower window has one to a row.
+  The widths are the window's, not the grid's: four columns in a narrow
+  section are four narrow cards. A
+  card is no wider than its column: a long line of code scrolls inside
+  it. In a `Section` the grid sits 1.5rem under the part above it.
+  Optional: `class`, and anything else (`attr:id="rules"`) spread with
+  `attr:`.
+- `<Card title>{parts}</Card>`: one item of a grid, a box on the
+  `surface` with corners three times the theme's radius and a border of
+  the `accent` at 30%. `title` is an `<h3>` in the `accent`, 1rem and
+  semibold; the parts follow it 1rem apart (0.25rem under the title), in
+  0.875rem text, their own margins zeroed. `<CardFoot slot>{..}</CardFoot>`
+  among the parts is drawn last, at the card's bottom, so the feet of a
+  row end on one line (a foot of more lines starts higher). Optional: `class`, and `attr:id` for a site's tests.
+- First-use mistake: passing a signal to a foot without a closure.
+  Leptos calls a slot's children in the card's untracked body, as it does
+  a component's children, so the foot reads `{move || ..}` to follow it.
+- `<Pill>{words}</Pill>`: a word or two in a `<span>` with round ends, in
+  capitals in the `accent` on the accent at 10%, inside a border of it at
+  50%, sitting in the line of text around it. Its ends follow the theme's
+  radius: round for any radius above zero, square for zero. Optional:
+  `class`, and a data attribute for a site's tests
+  (`attr:data-unreleased-badge=""`).
 - `<Icon path />`: one glyph from SVG path data on a 24-unit square,
   filled in the color of the text around it. `pyle::icons` holds the ones
   pyle's sections use (`GITHUB`, `DOCS_RS`, `TICK`, `BOX`, `CLOSE`, `CHEVRON_DOWN`); a
@@ -204,15 +231,21 @@ and here.
   first, drawn as a filled button (`ButtonLink`, with `filled`).
 - **caption**: a short label above a block of code that says what the
   code is (`CodeBlock`, with `caption`).
+- **card**: one item of a grid, in a box set off from the page (`Card`).
+- **card grid**: cards in rows, a set number to a row once the window is
+  wide enough (`CardGrid`).
 - **chevron**: a V-shaped arrow (`icons::CHEVRON_DOWN`).
 - **code block**: lines of code set apart from the words around them, in
   a box and a monospace font (`CodeBlock`).
+- **foot**: what a card holds at its bottom, ending on one line with the
+  feet of the cards beside it (`CardFoot`).
 - **glyph**: a small drawn symbol, such as an arrow or a project's logo.
 - **hero**: the opening section of a landing page (`Hero`).
 - **icon**: a glyph drawn in the color of the text around it (`Icon`).
 - **note**: a paragraph of prose that adds a detail to the part above it
   (`Prose`, with `note`).
 - **palette**: the named colors a theme gives a site (`Palette`).
+- **pill**: a word or two in a small label with round ends (`Pill`).
 - **prose**: running text, as opposed to a heading, a list, or a block of
   code (`Prose`).
 - **section**: one titled part of a landing page (`Section`).

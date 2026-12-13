@@ -127,6 +127,30 @@ the background of the theme it highlights with. A line too long for the box
 scrolls inside it. Each tab carries its label as `data-lang`, for a
 site's tests to find it by.
 
+A row of features, rules, or files to download goes in a `CardGrid` of
+`Card`s: two cards to a row on a wide window unless `columns` says three
+or four, and one to a row on a narrow one (the window's width, not the
+section's). A card is a box on the
+`surface` with a heading and the parts under it in smaller text. A
+`<CardFoot slot>` among them is drawn at the card's bottom, so the feet
+of a row end on one line however long the words above them are:
+
+```rust
+view! {
+    <CardGrid>
+        <Card title="Re-exports resolved" attr:id="feature-reexports">
+            <Prose>"A pub use chain lands on the module that defines the item."</Prose>
+            <CardFoot slot>
+                <CodeBlock code=Code::html(snippets::REEXPORT_RS) />
+            </CardFoot>
+        </Card>
+    </CardGrid>
+}
+```
+
+A `Pill` is a word or two in a small rounded label in the `accent`, such
+as "Unreleased" beside a heading.
+
 ## Using the version switcher
 
 The switcher takes the snapshot this build is and the path the site is
@@ -231,13 +255,17 @@ The design terms pyle's docs use, each linked to the type that draws it.
 | button link | A link drawn as a button, outlined, or filled for the call to action ([`ButtonLink`](crates/pyle/src/components/button_link.rs)) |
 | call to action | The one link on a page a visitor should follow first, drawn as a filled button ([`ButtonLink`](crates/pyle/src/components/button_link.rs), with `filled`) |
 | caption | A short label above a block of code that says what the code is, such as the file it goes in ([`CodeBlock`](crates/pyle/src/components/code_block.rs)) |
+| card | One item of a grid, such as a feature or a rule, in a box set off from the page ([`Card`](crates/pyle/src/components/card.rs)) |
+| card grid | Cards in rows, a set number to a row once the window is wide enough ([`CardGrid`](crates/pyle/src/components/card_grid.rs)) |
 | chevron | A V-shaped arrow; pyle's points down, for a menu that opens ([`icons::CHEVRON_DOWN`](crates/pyle/src/components/icon.rs)) |
 | code block | Lines of code set apart from the words around them, in a box and a monospace font ([`CodeBlock`](crates/pyle/src/components/code_block.rs)) |
+| foot | What a card holds at its bottom, ending on one line with the feet of the cards beside it ([`CardFoot`](crates/pyle/src/components/card.rs)) |
 | glyph | A small drawn symbol, such as an arrow or a project's logo |
 | hero | The opening section of a landing page: the name, what it does in a line, and the main links ([`Hero`](crates/pyle/src/components/hero.rs)) |
 | icon | A glyph drawn in the color of the text around it ([`Icon`](crates/pyle/src/components/icon.rs)) |
 | note | A paragraph of prose that adds a detail to the part above it, set smaller and fainter ([`Prose`](crates/pyle/src/components/prose.rs)) |
 | palette | The named colors a theme gives a site: `page`, `surface`, `accent`, and the rest ([`Palette`](crates/pyle/src/theme.rs)) |
+| pill | A word or two in a small label with round ends, such as Unreleased ([`Pill`](crates/pyle/src/components/pill.rs)) |
 | prose | Running text, as opposed to a heading, a list, or a block of code ([`Prose`](crates/pyle/src/components/prose.rs)) |
 | section | One titled part of a landing page, such as Install ([`Section`](crates/pyle/src/components/section.rs)) |
 | surface | A background a bar or a panel sits on, set off from the page's ([`Palette::surface`](crates/pyle/src/theme.rs)) |

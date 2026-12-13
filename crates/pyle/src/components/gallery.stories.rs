@@ -8,8 +8,9 @@ use theoria::Stories;
 
 use super::{
     CodeBlock, DEFAULT_DEV_NOTICE, Hero, LandingPage, Prose, Section, button_link_stories,
-    code_block_stories, code_tabs_stories, hero_stories, icon_stories, landing_page_stories,
-    prose_stories, section_stories, version_bar_stories,
+    card_grid_stories, card_stories, code_block_stories, code_tabs_stories, hero_stories,
+    icon_stories, landing_page_stories, pill_stories, prose_stories, section_stories,
+    version_bar_stories,
 };
 use crate::{PyleStyles, Theme};
 
@@ -97,6 +98,9 @@ pub(crate) fn sample_sections(prefix: &'static str, dev_notice: &'static str) ->
                 </Prose>
                 <CodeBlock code=code_block_stories::SAMPLE_TEXT caption="Cargo.toml" />
             </Section>
+            <Section id="features" title="What you get">
+                {card_grid_stories::features()}
+            </Section>
         </LandingPage>
     }
     // Erased, as the bar's own stories are, for rustc's query depth limit.
@@ -114,6 +118,9 @@ pub fn stories() -> Stories {
         .chain(code_block_stories::stories())
         .chain(code_tabs_stories::stories())
         .chain(button_link_stories::stories())
+        .chain(card_stories::stories())
+        .chain(card_grid_stories::stories())
+        .chain(pill_stories::stories())
         .chain(icon_stories::stories())
         .chain(crate::theme::stories::stories())
         .collect()
@@ -134,21 +141,24 @@ pub fn stories() -> Stories {
 ///     })
 /// }
 /// # let names: Vec<&str> = all_stories().into_iter().map(|story| story.name()).collect();
-/// # let under = |group: &str| names.iter().filter(|name| name.starts_with(group)).count();
+/// # let groups = [
+/// #     "Landing page/",
+/// #     "Version bar/",
+/// #     "Hero/",
+/// #     "Section/",
+/// #     "Prose/",
+/// #     "Code block/",
+/// #     "Code tabs/",
+/// #     "Button link/",
+/// #     "Card/",
+/// #     "Card grid/",
+/// #     "Pill/",
+/// #     "Icon/",
+/// # ];
+/// # let under = groups.map(|group| names.iter().filter(|name| name.starts_with(group)).count());
 /// # assert_eq!(
-/// #     (
-/// #         under("Landing page/"),
-/// #         under("Version bar/"),
-/// #         under("Hero/"),
-/// #         under("Section/"),
-/// #         under("Prose/"),
-/// #         under("Code block/"),
-/// #         under("Code tabs/"),
-/// #         under("Button link/"),
-/// #         under("Icon/"),
-/// #         names.len()
-/// #     ),
-/// #     (1, 5, 2, 2, 2, 2, 2, 1, 1, 18),
+/// #     (under, names.len()),
+/// #     ([1, 5, 2, 2, 2, 2, 2, 1, 2, 3, 1, 1], 24),
 /// #     "{names:?}"
 /// # );
 /// ```
@@ -165,6 +175,9 @@ pub fn stories_for(site: StorySite) -> Stories {
         .chain(code_block_stories::for_site(site))
         .chain(code_tabs_stories::for_site(site))
         .chain(button_link_stories::for_site(site))
+        .chain(card_stories::for_site(site))
+        .chain(card_grid_stories::for_site(site))
+        .chain(pill_stories::for_site(site))
         .chain(icon_stories::for_site(site))
         .collect()
 }

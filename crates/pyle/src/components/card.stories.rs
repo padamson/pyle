@@ -1,0 +1,130 @@
+//! theoria stories for the card. Compiled only under the `stories`
+//! feature.
+
+use leptos::prelude::*;
+use theoria::{Story, story};
+
+use super::gallery_stories::{StorySite, framed, in_a_column};
+use super::{Card, CardFoot, CodeBlock, Prose};
+
+/// `children` as wide as one card of a two-column grid in a wide section:
+/// the room a story gives a card on its own.
+fn as_wide_as_a_card(children: impl IntoView) -> impl IntoView {
+    in_a_column(view! { <div style="max-width: 32rem">{children}</div> })
+}
+
+/// A card as a feature is shown: a line about it, then its code in the
+/// foot.
+pub(crate) fn feature_card(
+    title: &'static str,
+    words: &'static str,
+    code: &'static str,
+) -> impl IntoView {
+    view! {
+        <Card title>
+            <Prose>{words}</Prose>
+            <CardFoot slot>
+                <CodeBlock code />
+            </CardFoot>
+        </Card>
+    }
+}
+
+/// The card as `site` shows it: a feature, with its code in the foot, and a
+/// rule, a title and a paragraph.
+pub fn for_site(site: StorySite) -> Vec<Story> {
+    vec![
+        Story::new("Card/With a foot", move || {
+            framed(
+                site.theme,
+                as_wide_as_a_card(feature_card(
+                    "Re-exports resolved",
+                    "A pub use chain lands on the module that defines the item, so the edge \
+                     points where the code lives.",
+                    "pub use crate::model::Model;",
+                )),
+            )
+        }),
+        Story::new("Card/Title and words", move || {
+            framed(
+                site.theme,
+                as_wide_as_a_card(view! {
+                    <Card title="Never edit the model">
+                        <Prose>
+                            "It is generated. Run the survey and commit the result; that is the "
+                            "whole fix for a red check."
+                        </Prose>
+                    </Card>
+                }),
+            )
+        }),
+    ]
+}
+
+/// One card, to try its heading, its words, and the code in its foot.
+///
+/// - `title`: the card's heading.
+/// - `words`: the paragraph under the heading.
+/// - `foot`: the code in the card's foot, in a code block.
+///
+/// An edit draws the card again.
+#[story(
+    name = "Card/Playground",
+    title = "Externals from config",
+    words = "Processes, browsers, and services the code talks to are declared once.",
+    foot = "[externals]\nchromium = \"playwright-rs\""
+)]
+fn playground(title: Signal<String>, words: Signal<String>, foot: Signal<String>) -> impl IntoView {
+    framed(StorySite::default().theme, move || {
+        as_wide_as_a_card(view! {
+            <Card title=title.get()>
+                <Prose>{move || words.get()}</Prose>
+                <CardFoot slot>
+                    {move || view! { <CodeBlock code=foot.get() /> }}
+                </CardFoot>
+            </Card>
+        })
+    })
+}
+
+/// pyle's own gallery: the cards under the default theme, and the
+/// playground.
+pub fn stories() -> Vec<Story> {
+    let mut stories = for_site(StorySite::default());
+    stories.push(playground());
+    stories
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::components::test_support::{drawn_after_edits, write};
+
+    #[test]
+    fn a_title_edited_in_the_playground_is_the_heading_drawn() {
+        let dom = drawn_after_edits(playground, |story| write(story, "title", "Trace"));
+        assert_eq!(dom.texts(".pyle-card-title"), ["Trace"], "{dom}");
+    }
+
+    #[test]
+    fn words_edited_in_the_playground_are_the_paragraph_drawn() {
+        let dom = drawn_after_edits(playground, |story| {
+            write(story, "words", "Every request the run made.");
+        });
+        assert_eq!(
+            dom.texts(".pyle-card > .pyle-prose"),
+            ["Every request the run made."],
+            "{dom}"
+        );
+    }
+
+    #[test]
+    fn code_edited_in_the_playground_is_the_code_in_the_foot() {
+        let dom = drawn_after_edits(playground, |story| write(story, "foot", "cargo add pyle"));
+        assert_eq!(
+            dom.texts(".pyle-card-foot pre.pyle-code"),
+            ["cargo add pyle"],
+            "{dom}"
+        );
+    }
+}

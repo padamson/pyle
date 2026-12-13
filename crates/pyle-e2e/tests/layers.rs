@@ -4,8 +4,8 @@
 //! class from the site on it, a hero with two links (one holding an icon)
 //! and two button links, a wide section of two paragraphs of prose, a
 //! narrow section, a section of code (a block and tabs, then a block and
-//! tabs in a grid narrower than their longest line), and an icon and a
-//! button link in lines of text.
+//! tabs in a grid narrower than their longest line), a section of card
+//! grids, and an icon, a button link, and a pill in lines of text.
 //!
 //! The Tailwind cases read stylesheets built by Tailwind 4.3.5, the release
 //! the sites use, and committed beside this file
@@ -22,10 +22,10 @@ use std::fs;
 use anyhow::{Context, Result, ensure};
 use leptos::prelude::*;
 use playwright_rs::expect;
-use playwright_rs::protocol::Page;
+use playwright_rs::protocol::{Page, Viewport};
 use pyle::{
-    ButtonLink, CodeBlock, CodeTabs, Hero, Icon, Prefix, Prose, Section, Snapshot, Theme, Version,
-    VersionBar, icons,
+    ButtonLink, Card, CardFoot, CardGrid, CodeBlock, CodeTabs, Columns, Hero, Icon, Pill, Prefix,
+    Prose, Section, Snapshot, Theme, Version, VersionBar, icons,
 };
 
 /// The site's utility on the bar, in Tailwind's arbitrary-value form so
@@ -109,6 +109,33 @@ const ONE_TRACK: &str = "display: grid; grid-template-columns: 1fr; width: 20rem
 /// The font stack pyle sets code in, as a computed style.
 const PYLE_MONOSPACE: &str = "ui-monospace, SFMono-Regular, Menlo, Consolas, monospace";
 
+/// The cards section's paragraph, its grid of two, that grid's card of a
+/// short paragraph over [`LONG_LINE`] and that card's foot, its card of a
+/// long paragraph over two short lines, and that card's title, paragraph,
+/// and foot; then its grids of three and of four. Each grid holds one card
+/// more than its columns, so a grid with too many columns shows it. Last,
+/// the grid first in the features section, straight under its title.
+const CARDS_PROSE: &str = "#cards .pyle-section-inner > .pyle-prose";
+const TWO_GRID: &str = "#cards #two";
+const SHORT_CARD: &str = "#cards #short-card";
+const SHORT_CARD_FOOT: &str = "#cards #short-card .pyle-card-foot";
+const LONG_CARD: &str = "#cards #long-card";
+const LONG_CARD_TITLE: &str = "#cards #long-card .pyle-card-title";
+const LONG_CARD_WORDS: &str = "#cards #long-card .pyle-prose";
+const LONG_CARD_FOOT: &str = "#cards #long-card .pyle-card-foot";
+const THREE_GRID: &str = "#cards #three";
+const FOUR_GRID: &str = "#cards #four";
+const FEATURES_TITLE: &str = "#features .pyle-section-title";
+const FIRST_GRID: &str = "#features .pyle-card-grid";
+
+/// The pill in a line of text.
+const PILL: &str = "#pill-line .pyle-pill";
+
+/// A paragraph long enough to run to several lines in a card.
+const LONG_WORDS: &str = "Processes, browsers, and services the code talks to are declared \
+     once, and a name that matches no module fails the survey, so a card holding these words \
+     is taller than one holding a line.";
+
 /// The bar's menu, and the arrow drawn over its right end.
 const MENU: &str = "#version-select";
 const MENU_ARROW: &str = ".pyle-version-menu > .pyle-icon";
@@ -122,8 +149,10 @@ const MENU_ARROW: &str = ".pyle-version-menu > .pyle-icon";
 /// (a captioned block of [`LONG_LINE`], tabs `first` and `second`, then two
 /// grids of one column 20rem wide, `#block-grid` holding another block of
 /// [`LONG_LINE`] and `#tabs-grid` holding six tabs, the first of
-/// [`LONG_LINE`]), a paragraph holding [`INLINE_ICON`], and one holding
-/// [`INLINE_BUTTON`].
+/// [`LONG_LINE`]), the wide section `#cards` (a paragraph, then the grids
+/// [`TWO_GRID`], [`THREE_GRID`], and [`FOUR_GRID`]), the wide section
+/// `#features` (only [`FIRST_GRID`]), a paragraph holding
+/// [`INLINE_ICON`], one holding [`INLINE_BUTTON`], and one holding [`PILL`].
 fn page_with(site_css: &str, class: &'static str) -> String {
     let sections = leptotes::render(move || {
         view! {
@@ -176,14 +205,45 @@ fn page_with(site_css: &str, class: &'static str) -> String {
                     ] />
                 </div>
             </Section>
+            <Section id="cards" title="Cards">
+                <Prose>"Cards in rows."</Prose>
+                <CardGrid attr:id="two">
+                    <Card title="Short" attr:id="short-card">
+                        <Prose>"One line."</Prose>
+                        <CardFoot slot>
+                            <CodeBlock code=LONG_LINE />
+                        </CardFoot>
+                    </Card>
+                    <Card title="Long" attr:id="long-card">
+                        <Prose>{LONG_WORDS}</Prose>
+                        <CardFoot slot>
+                            <CodeBlock code="cargo add pyle\ncargo build" />
+                        </CardFoot>
+                    </Card>
+                    {cards(1)}
+                </CardGrid>
+                <CardGrid columns=Columns::Three attr:id="three">{cards(4)}</CardGrid>
+                <CardGrid columns=Columns::Four attr:id="four">{cards(5)}</CardGrid>
+            </Section>
+            <Section id="features" title="Features">
+                <CardGrid>{cards(2)}</CardGrid>
+            </Section>
             <p id="line">"Done " <Icon path=icons::TICK /></p>
             <p id="button-line">"Or " <ButtonLink href="#go">"go"</ButtonLink></p>
+            <p id="pill-line">"Diagrams " <Pill>"Unreleased"</Pill></p>
         }
     });
     format!(
         "<!doctype html><style>{site_css}</style><style id=\"pyle-styles\">{}</style>{sections}",
         pyle::stylesheet(&Theme::default())
     )
+}
+
+/// `count` cards of a title and a line each, for a grid.
+fn cards(count: usize) -> impl IntoView {
+    (1..=count)
+        .map(|n| view! { <Card title=format!("Card {n}")><Prose>"A line."</Prose></Card> })
+        .collect_view()
 }
 
 /// How wide the element `selector` finds is drawn, padding and border
@@ -875,17 +935,16 @@ async fn tailwind_s_reset_leaves_a_link_in_prose_underlined() -> Result<()> {
 /// How far the top of the element `lower` finds is below the bottom of the
 /// one `upper` finds, in CSS pixels.
 async fn gap_between(page: &Page, upper: &str, lower: &str) -> Result<f64> {
-    let bottom: f64 = page
-        .locator(upper)
-        .evaluate("(el) => el.getBoundingClientRect().bottom", ())
+    Ok(drawn_edge(page, lower, "top").await? - drawn_edge(page, upper, "bottom").await?)
+}
+
+/// Where the `edge` (`top` or `bottom`) of the element `selector` finds is
+/// drawn, in CSS pixels from the top of the page.
+async fn drawn_edge(page: &Page, selector: &str, edge: &str) -> Result<f64> {
+    page.locator(selector)
+        .evaluate(&format!("(el) => el.getBoundingClientRect().{edge}"), ())
         .await
-        .with_context(|| format!("measure {upper}"))?;
-    let top: f64 = page
-        .locator(lower)
-        .evaluate("(el) => el.getBoundingClientRect().top", ())
-        .await
-        .with_context(|| format!("measure {lower}"))?;
-    Ok(top - bottom)
+        .with_context(|| format!("measure {selector}"))
 }
 
 /// A browser gives a `<figure>` 40 pixels of margin on each side, and
@@ -1097,6 +1156,7 @@ async fn a_code_block_s_box_is_on_the_theme_s_code_color() -> Result<()> {
 const PYLE_ACCENT_AT_50: &str = "color(srgb 0.603922 0.403922 0 / 0.5)";
 const PYLE_ACCENT_AT_40: &str = "color(srgb 0.603922 0.403922 0 / 0.4)";
 const PYLE_ACCENT_AT_30: &str = "color(srgb 0.603922 0.403922 0 / 0.3)";
+const PYLE_ACCENT_AT_10: &str = "color(srgb 0.603922 0.403922 0 / 0.1)";
 
 #[tokio::test]
 #[ignore = "needs Chromium; run with --run-ignored all"]
@@ -1906,6 +1966,448 @@ async fn tailwind_s_reset_leaves_a_button_its_padding() -> Result<()> {
             .to_have_css("padding", "10px 20px")
             .await
             .context("the button keeps pyle's padding over the reset's zero")
+    })
+    .await
+}
+
+/// How many of the cards in the grid the selector `grid` finds are in its
+/// first row, on the page in a window `width` pixels wide.
+async fn first_row_on_a_window(width: u32, grid: &str) -> Result<usize> {
+    let mut row = 0;
+    on(page_with("", ""), async |page: &Page| {
+        page.set_viewport_size(Viewport { width, height: 800 })
+            .await
+            .context("size the window")?;
+        row = page
+            .locator(grid)
+            .evaluate(
+                "(grid) => { const tops = [...grid.children].map((card) => card.getBoundingClientRect().top); \
+                 return tops.filter((top) => top === tops[0]).length; }",
+                (),
+            )
+            .await
+            .with_context(|| format!("count the first row of {grid}"))?;
+        Ok(())
+    })
+    .await?;
+    Ok(row)
+}
+
+// The two feet differ in height, one line against two, so feet that
+// started on one line would end on two.
+#[tokio::test]
+#[ignore = "needs Chromium; run with --run-ignored all"]
+async fn the_feet_of_a_row_of_cards_end_on_one_line() -> Result<()> {
+    on(page_with("", ""), async |page: &Page| {
+        let short = drawn_edge(page, SHORT_CARD_FOOT, "bottom").await?;
+        let long = drawn_edge(page, LONG_CARD_FOOT, "bottom").await?;
+        ensure!(
+            (short - long).abs() < 0.5,
+            "the short card's foot ends at {short} and the long card's at {long}"
+        );
+        Ok(())
+    })
+    .await
+}
+
+/// A grid item is as wide as its widest line unless its track lets it
+/// shrink.
+#[tokio::test]
+#[ignore = "needs Chromium; run with --run-ignored all"]
+async fn a_long_line_of_code_leaves_its_card_as_wide_as_the_next() -> Result<()> {
+    on(page_with("", ""), async |page: &Page| {
+        let short = drawn_width(page, SHORT_CARD).await?;
+        let long = drawn_width(page, LONG_CARD).await?;
+        ensure!(
+            (short - long).abs() < 0.5,
+            "the card holding the long line is {short} wide and the other {long}"
+        );
+        Ok(())
+    })
+    .await
+}
+
+#[tokio::test]
+#[ignore = "needs Chromium; run with --run-ignored all"]
+async fn the_cards_in_a_row_are_1_25rem_apart() -> Result<()> {
+    on(page_with("", ""), async |page: &Page| {
+        let [first_right, second_left]: [f64; 2] = page
+            .locator(TWO_GRID)
+            .evaluate(
+                "(grid) => [grid.children[0].getBoundingClientRect().right, \
+                 grid.children[1].getBoundingClientRect().left]",
+                (),
+            )
+            .await
+            .context("measure the row")?;
+        ensure!(
+            (second_left - first_right - 20.0).abs() < 0.5,
+            "the cards are {} apart",
+            second_left - first_right
+        );
+        Ok(())
+    })
+    .await
+}
+
+// The foot's margin above it takes up what room the card has to spare, so
+// in the tallest card of a row its padding is all that is between it and
+// the words above.
+#[tokio::test]
+#[ignore = "needs Chromium; run with --run-ignored all"]
+async fn a_card_s_foot_has_1rem_above_what_it_holds() -> Result<()> {
+    on(page_with("", ""), async |page: &Page| {
+        expect(page.locator(LONG_CARD_FOOT))
+            .to_have_css("padding-top", "16px")
+            .await
+            .context("the foot's padding is 1rem (16px)")
+    })
+    .await
+}
+
+// A card's parts are in a column, where margins do not collapse, so the
+// gap is the title's margin under it and the words' above them together.
+#[tokio::test]
+#[ignore = "needs Chromium; run with --run-ignored all"]
+async fn a_card_s_words_sit_0_25rem_under_its_title() -> Result<()> {
+    on(page_with("", ""), async |page: &Page| {
+        let gap = gap_between(page, LONG_CARD_TITLE, LONG_CARD_WORDS).await?;
+        ensure!(
+            (gap - 4.0).abs() < 0.5,
+            "the words are {gap} under the title"
+        );
+        Ok(())
+    })
+    .await
+}
+
+/// The browser gives an `<h3>` 1em above it.
+#[tokio::test]
+#[ignore = "needs Chromium; run with --run-ignored all"]
+async fn a_card_s_title_has_no_margin_above_it_on_a_site_with_no_reset() -> Result<()> {
+    on(page_with("", ""), async |page: &Page| {
+        expect(page.locator(LONG_CARD_TITLE))
+            .to_have_css("margin-top", "0px")
+            .await
+            .context("the title has pyle's margin and not the browser's 1em")
+    })
+    .await
+}
+
+#[tokio::test]
+#[ignore = "needs Chromium; run with --run-ignored all"]
+async fn a_card_s_title_is_in_the_accent() -> Result<()> {
+    on(page_with("", ""), async |page: &Page| {
+        expect(page.locator(LONG_CARD_TITLE))
+            .to_have_css("color", PYLE_ACCENT)
+            .await
+            .context("the title is the theme's accent")
+    })
+    .await
+}
+
+#[tokio::test]
+#[ignore = "needs Chromium; run with --run-ignored all"]
+async fn a_card_s_title_is_1rem() -> Result<()> {
+    on(page_with("", ""), async |page: &Page| {
+        expect(page.locator(LONG_CARD_TITLE))
+            .to_have_css("font-size", "16px")
+            .await
+            .context("the title is 1rem (16px), not an h3's 1.17em")
+    })
+    .await
+}
+
+#[tokio::test]
+#[ignore = "needs Chromium; run with --run-ignored all"]
+async fn a_card_s_title_is_semibold() -> Result<()> {
+    on(page_with("", ""), async |page: &Page| {
+        expect(page.locator(LONG_CARD_TITLE))
+            .to_have_css("font-weight", "600")
+            .await
+            .context("the title is semibold")
+    })
+    .await
+}
+
+#[tokio::test]
+#[ignore = "needs Chromium; run with --run-ignored all"]
+async fn a_card_s_words_are_0_875rem() -> Result<()> {
+    on(page_with("", ""), async |page: &Page| {
+        expect(page.locator(LONG_CARD_WORDS))
+            .to_have_css("font-size", "14px")
+            .await
+            .context("the words are 0.875rem (14px)")
+    })
+    .await
+}
+
+#[tokio::test]
+#[ignore = "needs Chromium; run with --run-ignored all"]
+async fn a_card_is_on_the_theme_s_surface() -> Result<()> {
+    on(page_with("", ""), async |page: &Page| {
+        expect(page.locator(SHORT_CARD))
+            .to_have_css("background-color", PYLE_SURFACE)
+            .await
+            .context("the card is on the theme's surface")
+    })
+    .await
+}
+
+#[tokio::test]
+#[ignore = "needs Chromium; run with --run-ignored all"]
+async fn a_card_s_border_is_a_line_in_the_accent_faded_to_30_percent() -> Result<()> {
+    on(page_with("", ""), async |page: &Page| {
+        expect(page.locator(SHORT_CARD))
+            .to_have_css("border-top", &format!("1px solid {PYLE_ACCENT_AT_30}"))
+            .await
+            .context("the border is a solid line in the accent at 30%")
+    })
+    .await
+}
+
+#[tokio::test]
+#[ignore = "needs Chromium; run with --run-ignored all"]
+async fn a_card_s_corners_are_three_times_the_theme_s_radius() -> Result<()> {
+    on(page_with(OWN_RADIUS, ""), async |page: &Page| {
+        expect(page.locator(SHORT_CARD))
+            .to_have_css("border-top-left-radius", "9px")
+            .await
+            .context("the corners are 9px under a radius of 3px")
+    })
+    .await
+}
+
+// Tailwind's reset zeroes every element's border.
+#[tokio::test]
+#[ignore = "needs Chromium; run with --run-ignored all"]
+async fn tailwind_s_reset_leaves_a_card_its_border() -> Result<()> {
+    let html = page_with(&tailwind("tailwind-ordered")?, "");
+    on(html, async |page: &Page| {
+        expect(page.locator(SHORT_CARD))
+            .to_have_css("border-top-width", "1px")
+            .await
+            .context("the card keeps pyle's border over the reset's zero")
+    })
+    .await
+}
+
+// Tailwind's reset zeroes every element's padding.
+#[tokio::test]
+#[ignore = "needs Chromium; run with --run-ignored all"]
+async fn tailwind_s_reset_leaves_a_card_its_padding() -> Result<()> {
+    let html = page_with(&tailwind("tailwind-ordered")?, "");
+    on(html, async |page: &Page| {
+        expect(page.locator(SHORT_CARD))
+            .to_have_css("padding", "20px")
+            .await
+            .context("the card keeps pyle's 1.25rem padding over the reset's zero")
+    })
+    .await
+}
+
+// The ruling from the sites: their features grid sits 1.5rem under its
+// heading, where a section's first part sits 0.5rem under it.
+#[tokio::test]
+#[ignore = "needs Chromium; run with --run-ignored all"]
+async fn a_card_grid_first_in_a_section_sits_1_5rem_under_its_title() -> Result<()> {
+    on(page_with("", ""), async |page: &Page| {
+        let gap = gap_between(page, FEATURES_TITLE, FIRST_GRID).await?;
+        ensure!(
+            (gap - 24.0).abs() < 0.5,
+            "the grid is {gap} under the title"
+        );
+        Ok(())
+    })
+    .await
+}
+
+// A section's other parts are 1rem apart.
+#[tokio::test]
+#[ignore = "needs Chromium; run with --run-ignored all"]
+async fn a_card_grid_in_a_section_sits_1_5rem_under_what_is_above_it() -> Result<()> {
+    on(page_with("", ""), async |page: &Page| {
+        let gap = gap_between(page, CARDS_PROSE, TWO_GRID).await?;
+        ensure!(
+            (gap - 24.0).abs() < 0.5,
+            "the grid is {gap} under the paragraph"
+        );
+        Ok(())
+    })
+    .await
+}
+
+#[tokio::test]
+#[ignore = "needs Chromium; run with --run-ignored all"]
+async fn a_grid_of_two_puts_two_cards_in_a_row_from_48rem() -> Result<()> {
+    let row = first_row_on_a_window(800, TWO_GRID).await?;
+    ensure!(row == 2, "{row} cards in the first row");
+    Ok(())
+}
+
+#[tokio::test]
+#[ignore = "needs Chromium; run with --run-ignored all"]
+async fn a_grid_of_two_puts_one_card_in_a_row_under_48rem() -> Result<()> {
+    let row = first_row_on_a_window(700, TWO_GRID).await?;
+    ensure!(row == 1, "{row} cards in the first row");
+    Ok(())
+}
+
+#[tokio::test]
+#[ignore = "needs Chromium; run with --run-ignored all"]
+async fn a_grid_of_three_puts_three_cards_in_a_row_from_48rem() -> Result<()> {
+    let row = first_row_on_a_window(800, THREE_GRID).await?;
+    ensure!(row == 3, "{row} cards in the first row");
+    Ok(())
+}
+
+#[tokio::test]
+#[ignore = "needs Chromium; run with --run-ignored all"]
+async fn a_grid_of_three_puts_one_card_in_a_row_under_48rem() -> Result<()> {
+    let row = first_row_on_a_window(700, THREE_GRID).await?;
+    ensure!(row == 1, "{row} cards in the first row");
+    Ok(())
+}
+
+#[tokio::test]
+#[ignore = "needs Chromium; run with --run-ignored all"]
+async fn a_grid_of_four_puts_two_cards_in_a_row_under_64rem() -> Result<()> {
+    let row = first_row_on_a_window(800, FOUR_GRID).await?;
+    ensure!(row == 2, "{row} cards in the first row");
+    Ok(())
+}
+
+#[tokio::test]
+#[ignore = "needs Chromium; run with --run-ignored all"]
+async fn a_grid_of_four_puts_four_cards_in_a_row_from_64rem() -> Result<()> {
+    let row = first_row_on_a_window(1100, FOUR_GRID).await?;
+    ensure!(row == 4, "{row} cards in the first row");
+    Ok(())
+}
+
+#[tokio::test]
+#[ignore = "needs Chromium; run with --run-ignored all"]
+async fn a_grid_of_four_puts_two_cards_in_a_row_from_40rem() -> Result<()> {
+    let row = first_row_on_a_window(700, FOUR_GRID).await?;
+    ensure!(row == 2, "{row} cards in the first row");
+    Ok(())
+}
+
+#[tokio::test]
+#[ignore = "needs Chromium; run with --run-ignored all"]
+async fn a_grid_of_four_puts_one_card_in_a_row_under_40rem() -> Result<()> {
+    let row = first_row_on_a_window(600, FOUR_GRID).await?;
+    ensure!(row == 1, "{row} cards in the first row");
+    Ok(())
+}
+
+#[tokio::test]
+#[ignore = "needs Chromium; run with --run-ignored all"]
+async fn a_pill_is_in_the_accent() -> Result<()> {
+    on(page_with("", ""), async |page: &Page| {
+        expect(page.locator(PILL))
+            .to_have_css("color", PYLE_ACCENT)
+            .await
+            .context("the pill's words are the theme's accent")
+    })
+    .await
+}
+
+#[tokio::test]
+#[ignore = "needs Chromium; run with --run-ignored all"]
+async fn a_pill_is_on_the_accent_faded_to_10_percent() -> Result<()> {
+    on(page_with("", ""), async |page: &Page| {
+        expect(page.locator(PILL))
+            .to_have_css("background-color", PYLE_ACCENT_AT_10)
+            .await
+            .context("the pill is on the accent at 10%")
+    })
+    .await
+}
+
+#[tokio::test]
+#[ignore = "needs Chromium; run with --run-ignored all"]
+async fn a_pill_s_border_is_a_line_in_the_accent_faded_to_50_percent() -> Result<()> {
+    on(page_with("", ""), async |page: &Page| {
+        expect(page.locator(PILL))
+            .to_have_css("border-top", &format!("1px solid {PYLE_ACCENT_AT_50}"))
+            .await
+            .context("the border is a solid line in the accent at 50%")
+    })
+    .await
+}
+
+#[tokio::test]
+#[ignore = "needs Chromium; run with --run-ignored all"]
+async fn a_pill_sits_in_its_line_of_text() -> Result<()> {
+    on(page_with("", ""), async |page: &Page| {
+        expect(page.locator(PILL))
+            .to_have_css("display", "inline-block")
+            .await
+            .context("the pill is a box inside the line")
+    })
+    .await
+}
+
+#[tokio::test]
+#[ignore = "needs Chromium; run with --run-ignored all"]
+async fn a_pill_is_set_in_capitals() -> Result<()> {
+    on(page_with("", ""), async |page: &Page| {
+        expect(page.locator(PILL))
+            .to_have_css("text-transform", "uppercase")
+            .await
+            .context("the pill's words are in capitals")
+    })
+    .await
+}
+
+#[tokio::test]
+#[ignore = "needs Chromium; run with --run-ignored all"]
+async fn a_pill_s_ends_are_round() -> Result<()> {
+    on(page_with("", ""), async |page: &Page| {
+        let [radius, height]: [f64; 2] = page
+            .locator(PILL)
+            .evaluate(
+                "(pill) => [parseFloat(getComputedStyle(pill).borderTopLeftRadius), \
+                 pill.getBoundingClientRect().height]",
+                (),
+            )
+            .await
+            .context("measure the pill")?;
+        ensure!(
+            radius >= height / 2.0,
+            "the corners are {radius} on a pill {height} high"
+        );
+        Ok(())
+    })
+    .await
+}
+
+/// A site that sets its corners square.
+const OWN_SQUARE_CORNERS: &str = ":root { --pyle-radius: 0px; }";
+
+#[tokio::test]
+#[ignore = "needs Chromium; run with --run-ignored all"]
+async fn a_pill_is_square_under_a_theme_with_no_radius() -> Result<()> {
+    on(page_with(OWN_SQUARE_CORNERS, ""), async |page: &Page| {
+        expect(page.locator(PILL))
+            .to_have_css("border-top-left-radius", "0px")
+            .await
+            .context("the pill's corners are square")
+    })
+    .await
+}
+
+// Tailwind's reset zeroes every element's border.
+#[tokio::test]
+#[ignore = "needs Chromium; run with --run-ignored all"]
+async fn tailwind_s_reset_leaves_a_pill_its_border() -> Result<()> {
+    let html = page_with(&tailwind("tailwind-ordered")?, "");
+    on(html, async |page: &Page| {
+        expect(page.locator(PILL))
+            .to_have_css("border-top-width", "1px")
+            .await
+            .context("the pill keeps pyle's border over the reset's zero")
     })
     .await
 }

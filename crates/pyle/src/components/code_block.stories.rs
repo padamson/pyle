@@ -101,15 +101,7 @@ mod tests {
     use theoria::{ArgControl, Story};
 
     use super::*;
-    use crate::components::test_support::{control_of, drawn_after_edits};
-
-    /// Sets the text box of `story`'s arg `arg` to `value`.
-    fn write(story: &Story, arg: &str, value: &str) {
-        let ArgControl::Text(text) = control_of(story, arg) else {
-            panic!("`{arg}` did not get a text box");
-        };
-        text.set(value.to_string());
-    }
+    use crate::components::test_support::{control_of, drawn_after_edits, write};
 
     /// Picks the option at `index` in the menu of `story`'s arg `passed_as`.
     fn pass_as(story: &Story, index: usize) {

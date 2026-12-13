@@ -5,21 +5,27 @@
 //! what the stories share and gathers them.
 
 mod button_link;
+mod card;
+mod card_grid;
 mod code_block;
 mod code_tabs;
 mod hero;
 mod icon;
 mod landing_page;
+mod pill;
 mod prose;
 mod section;
 mod version_bar;
 
 pub use button_link::ButtonLink;
+pub use card::{Card, CardFoot};
+pub use card_grid::{CardGrid, Columns};
 pub use code_block::{Code, CodeBlock};
 pub use code_tabs::CodeTabs;
 pub use hero::Hero;
 pub use icon::{Icon, icons};
 pub use landing_page::LandingPage;
+pub use pill::Pill;
 pub use prose::Prose;
 pub use section::Section;
 pub use version_bar::{DEFAULT_DEV_NOTICE, VersionBar, VersionSwitcher};
@@ -35,6 +41,9 @@ pub(crate) const CSS: &[&str] = &[
     code_tabs::CSS,
     icon::CSS,
     button_link::CSS,
+    card::CSS,
+    card_grid::CSS,
+    pill::CSS,
 ];
 
 /// A component's own class, then the site's `extra` classes after it.
@@ -46,6 +55,7 @@ fn classes(own: &str, extra: &str) -> String {
 pub(crate) mod test_support {
     use std::collections::BTreeSet;
 
+    use leptos::prelude::Set;
     use leptotes::Dom;
 
     use crate::{Palette, Theme};
@@ -124,6 +134,14 @@ pub(crate) mod test_support {
         })
     }
 
+    /// Sets the text box of `story`'s arg `arg` to `value`.
+    pub(crate) fn write(story: &theoria::Story, arg: &str, value: &str) {
+        let theoria::ArgControl::Text(text) = control_of(story, arg) else {
+            panic!("`{arg}` did not get a text box");
+        };
+        text.set(value.to_string());
+    }
+
     /// The control of `story`'s arg `arg`.
     pub(crate) fn control_of(story: &theoria::Story, arg: &str) -> theoria::ArgControl {
         story
@@ -193,6 +211,18 @@ mod section_stories;
 #[cfg(any(test, feature = "stories"))]
 #[path = "button_link.stories.rs"]
 mod button_link_stories;
+
+#[cfg(any(test, feature = "stories"))]
+#[path = "card.stories.rs"]
+mod card_stories;
+
+#[cfg(any(test, feature = "stories"))]
+#[path = "card_grid.stories.rs"]
+mod card_grid_stories;
+
+#[cfg(any(test, feature = "stories"))]
+#[path = "pill.stories.rs"]
+mod pill_stories;
 
 #[cfg(any(test, feature = "stories"))]
 #[path = "code_block.stories.rs"]

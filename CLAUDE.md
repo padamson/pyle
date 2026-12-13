@@ -53,8 +53,8 @@ control feeds which input, and theoria's control sweep
 an edit to each top-level control reaches the stage, which a leptotes
 test, rendering once, cannot see. The sweep catches words passed as
 children with no closure around them: Leptos calls a component's
-children in its untracked body, so a playground passes them as
-`{move || words.get()}`. It checks that the stage was drawn again, not
+children, and a slot's (the card's foot), in its untracked body, so a
+playground passes them as `{move || words.get()}`. It checks that the stage was drawn again, not
 what it drew, so a signal read once tracked and once untracked passes
 it. Until theoria's next slice the sweep does not edit a group, a
 switch, or a list, so the theme playground's controls and the code
