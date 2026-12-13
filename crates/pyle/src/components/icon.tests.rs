@@ -4,18 +4,7 @@ use leptos::prelude::*;
 use leptotes::Dom;
 
 use super::{Icon, icons};
-use crate::components::test_support::{declarations, unruled_classes};
-
-/// How assistive technology sees the icon in `dom`: its `aria-hidden`, its
-/// `role`, and its `aria-label`.
-fn accessibility(dom: &Dom) -> (Option<&str>, Option<&str>, Option<&str>) {
-    let svg = dom.find("svg");
-    (
-        svg.attr("aria-hidden"),
-        svg.attr("role"),
-        svg.attr("aria-label"),
-    )
-}
+use crate::components::test_support::{accessibility, declarations, unruled_classes};
 
 #[test]
 fn the_path_is_drawn_on_a_24_unit_square_in_the_text_s_color() {
@@ -35,15 +24,19 @@ fn the_path_is_drawn_on_a_24_unit_square_in_the_text_s_color() {
 #[test]
 fn an_icon_without_a_label_is_hidden_from_assistive_technology() {
     let dom = leptotes::dom(|| view! { <Icon path=icons::TICK /> });
-    assert_eq!(accessibility(&dom), (Some("true"), None, None), "{dom}");
+    assert_eq!(
+        accessibility(&dom, "svg"),
+        (None, None, Some("true")),
+        "{dom}"
+    );
 }
 
 #[test]
 fn an_icon_with_a_label_is_an_image_named_by_it() {
     let dom = leptotes::dom(|| view! { <Icon path=icons::GITHUB label="GitHub" /> });
     assert_eq!(
-        accessibility(&dom),
-        (None, Some("img"), Some("GitHub")),
+        accessibility(&dom, "svg"),
+        (Some("img"), Some("GitHub"), None),
         "{dom}"
     );
 }
@@ -80,7 +73,11 @@ fn an_icon_s_own_width_and_height_are_24_pixels() {
 #[test]
 fn a_blank_label_leaves_the_icon_decoration() {
     let dom = leptotes::dom(|| view! { <Icon path=icons::TICK label=" " /> });
-    assert_eq!(accessibility(&dom), (Some("true"), None, None), "{dom}");
+    assert_eq!(
+        accessibility(&dom, "svg"),
+        (None, None, Some("true")),
+        "{dom}"
+    );
 }
 
 #[test]

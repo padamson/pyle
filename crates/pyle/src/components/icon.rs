@@ -3,7 +3,7 @@
 
 use leptos::prelude::*;
 
-use super::classes;
+use super::{classes, given};
 
 /// The icon's rules, which [`crate::stylesheet`] puts in `@layer pyle`.
 pub(crate) const CSS: &str = include_str!("icon.css");
@@ -57,9 +57,7 @@ pub fn Icon(
             class=classes("pyle-icon", &class)
             style=move || {
                 size.with(|size| {
-                    size.as_deref()
-                        .filter(|size| !size.trim().is_empty())
-                        .map(|size| format!("width: {size}; height: {size}"))
+                    given(size.as_deref()).map(|size| format!("width: {size}; height: {size}"))
                 })
             }
             viewBox="0 0 24 24"

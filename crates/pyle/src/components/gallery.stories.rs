@@ -7,12 +7,12 @@ use pyle_core::{Manifest, Prefix, Snapshot, Version};
 use theoria::Stories;
 
 use super::{
-    Code, CodeBlock, DEFAULT_DEV_NOTICE, Hero, LandingPage, Prose, Section, button_link_stories,
-    card_grid_stories, card_stories, code_block_stories, code_tabs_stories, hero_stories,
-    icon_stories, landing_page_stories, pill_stories, prose_stories, section_stories,
+    Brand, Code, CodeBlock, DEFAULT_DEV_NOTICE, Hero, LandingPage, Prose, Section, brand_stories,
+    button_link_stories, card_grid_stories, card_stories, code_block_stories, code_tabs_stories,
+    hero_stories, icon_stories, landing_page_stories, pill_stories, prose_stories, section_stories,
     version_bar_stories,
 };
-use crate::{PyleStyles, Theme};
+use crate::{Palette, PyleStyles, Theme};
 
 /// A site that mounts pyle's components, for stories that show them as the
 /// site's visitors see them. A site's own gallery passes one to
@@ -30,6 +30,8 @@ pub struct StorySite {
     pub dev_notice: &'static str,
     /// The site's look.
     pub theme: Theme,
+    /// The site's brand, which the brand's stories draw.
+    pub brand: Brand,
 }
 
 impl Default for StorySite {
@@ -38,6 +40,7 @@ impl Default for StorySite {
             prefix: "/my-site",
             dev_notice: DEFAULT_DEV_NOTICE,
             theme: Theme::default(),
+            brand: brand_stories::SAMPLE,
         }
     }
 }
@@ -58,6 +61,46 @@ pub(crate) fn framed(theme: Theme, children: impl IntoView) -> impl IntoView {
 /// room a story gives a part of a section that has no width of its own.
 pub(crate) fn in_a_column(children: impl IntoView) -> impl IntoView {
     view! { <div style="box-sizing: border-box; max-width: 48rem; padding: 1.5rem">{children}</div> }
+}
+
+/// Each palette `theme` gives, named for the system setting that shows it:
+/// light, then dark, for a theme with a dark palette, or its one palette
+/// unnamed.
+pub(crate) fn palettes(theme: Theme) -> Vec<(Option<&'static str>, Palette)> {
+    match theme.dark {
+        Some(dark) => vec![(Some("Light"), theme.palette), (Some("Dark"), dark)],
+        None => vec![(None, theme.palette)],
+    }
+}
+
+/// pyle's styles under `theme`, then what `draw` draws once in each of the
+/// theme's palettes, side by side, each on its own page color and under
+/// its name: the frame for a story that compares light with dark.
+pub(crate) fn in_each_palette<V: IntoView>(theme: Theme, draw: impl Fn() -> V) -> impl IntoView {
+    let boxes = palettes(theme)
+        .into_iter()
+        .map(|(name, palette)| {
+            let style = format!(
+                "{}box-sizing: border-box; flex: 1 1 20rem; padding: 1.5rem; \
+                 background: var(--pyle-page); color: var(--pyle-text)",
+                crate::theme::colors(&palette)
+            );
+            view! {
+                <div style=style>
+                    {name.map(|name| view! {
+                        <p style="margin: 0 0 1rem; color: var(--pyle-text-muted); font-size: 0.875rem">
+                            {name}
+                        </p>
+                    })}
+                    {draw()}
+                </div>
+            }
+        })
+        .collect_view();
+    framed(
+        theme,
+        view! { <div style="display: flex; flex-wrap: wrap">{boxes}</div> },
+    )
 }
 
 /// A whole page as `site` shows it, under the site's theme: the page story.
@@ -126,6 +169,7 @@ pub fn stories() -> Stories {
         .chain(card_grid_stories::stories())
         .chain(pill_stories::stories())
         .chain(icon_stories::stories())
+        .chain(brand_stories::stories())
         .chain(crate::theme::stories::stories())
         .collect()
 }
@@ -158,11 +202,12 @@ pub fn stories() -> Stories {
 /// #     "Card grid/",
 /// #     "Pill/",
 /// #     "Icon/",
+/// #     "Brand/",
 /// # ];
 /// # let under = groups.map(|group| names.iter().filter(|name| name.starts_with(group)).count());
 /// # assert_eq!(
 /// #     (under, names.len()),
-/// #     ([1, 5, 2, 2, 2, 2, 2, 1, 2, 3, 1, 1], 24),
+/// #     ([1, 5, 2, 2, 2, 2, 2, 1, 2, 3, 1, 1, 4], 28),
 /// #     "{names:?}"
 /// # );
 /// ```
@@ -183,13 +228,17 @@ pub fn stories_for(site: StorySite) -> Stories {
         .chain(card_grid_stories::for_site(site))
         .chain(pill_stories::for_site(site))
         .chain(icon_stories::for_site(site))
+        .chain(brand_stories::for_site(site))
         .collect()
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::components::test_support::{ONE_LOOK, styles_of, stylesheets};
+    use leptotes::Dom;
+
+    use crate::components::test_support::{ONE_LOOK, PLAIN, declarations, styles_of, stylesheets};
+    use crate::theme::colors;
 
     #[test]
     fn the_page_story_is_styled_by_the_site_s_theme_alone() {
@@ -200,6 +249,75 @@ mod tests {
             })
         });
         assert_eq!(stylesheets(&dom), [styles_of(&ONE_LOOK)], "{dom}");
+    }
+
+    #[test]
+    fn a_theme_with_a_dark_palette_is_drawn_light_then_dark() {
+        let theme = Theme {
+            dark: Some(DARK),
+            ..ONE_LOOK
+        };
+        assert_eq!(
+            palettes(theme),
+            [(Some("Light"), PLAIN), (Some("Dark"), DARK)]
+        );
+    }
+
+    #[test]
+    fn a_theme_with_one_look_is_drawn_once_unnamed() {
+        assert_eq!(palettes(ONE_LOOK), [(None, PLAIN)]);
+    }
+
+    /// A palette unlike [`PLAIN`] in its page color.
+    const DARK: Palette = Palette {
+        page: "dark-p",
+        ..PLAIN
+    };
+
+    /// A box per palette of a theme with a dark one, each holding what is
+    /// drawn in it.
+    fn boxes() -> Dom {
+        leptotes::dom(|| {
+            let theme = Theme {
+                dark: Some(DARK),
+                ..ONE_LOOK
+            };
+            in_each_palette(theme, || view! { <i>"drawn"</i> })
+        })
+    }
+
+    /// The boxes in `dom`: whatever holds what is drawn.
+    fn each_box(dom: &Dom) -> Vec<leptotes::Element<'_>> {
+        dom.find_all("div:has(> i)")
+    }
+
+    #[test]
+    fn each_palette_s_box_is_named_for_it() {
+        let dom = boxes();
+        let names: Vec<String> = each_box(&dom)
+            .into_iter()
+            .map(|drawn| drawn.find("p").text())
+            .collect();
+        assert_eq!(names, ["Light", "Dark"], "{dom}");
+    }
+
+    #[test]
+    fn each_palette_s_box_sets_the_palette_s_colors() {
+        let dom = boxes();
+        let unset: Vec<Vec<String>> = each_box(&dom)
+            .into_iter()
+            .zip([PLAIN, DARK])
+            .map(|(drawn, palette)| {
+                let set = declarations(drawn.attr("style"));
+                let colors = colors(&palette);
+                declarations(Some(&colors))
+                    .into_iter()
+                    .filter(|declaration| !set.contains(declaration))
+                    .map(str::to_string)
+                    .collect()
+            })
+            .collect();
+        assert_eq!(unset, [Vec::<String>::new(), Vec::new()], "{dom}");
     }
 
     #[test]

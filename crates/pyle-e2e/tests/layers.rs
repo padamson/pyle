@@ -5,7 +5,8 @@
 //! and two button links, a wide section of two paragraphs of prose, a
 //! narrow section, a section of code (a block and tabs, then a block and
 //! tabs in a grid narrower than their longest line), a section of card
-//! grids, and an icon, a button link, and a pill in lines of text.
+//! grids, an icon, a button link, and a pill in lines of text, and a
+//! lockup in a line of another color.
 //!
 //! The Tailwind cases read stylesheets built by Tailwind 4.3.5, the release
 //! the sites use, and committed beside this file
@@ -24,8 +25,8 @@ use leptos::prelude::*;
 use playwright_rs::expect;
 use playwright_rs::protocol::{Page, Viewport};
 use pyle::{
-    ButtonLink, Card, CardFoot, CardGrid, CodeBlock, CodeTabs, Columns, Hero, Icon, Pill, Prefix,
-    Prose, Section, Snapshot, Theme, Version, VersionBar, icons,
+    Brand, ButtonLink, Card, CardFoot, CardGrid, CodeBlock, CodeTabs, Columns, Hero, Icon, Lockup,
+    Pill, Prefix, Prose, Section, Snapshot, Theme, Version, VersionBar, WordmarkPart, icons,
 };
 
 /// The site's utility on the bar, in Tailwind's arbitrary-value form so
@@ -140,6 +141,27 @@ const LONG_WORDS: &str = "Processes, browsers, and services the code talks to ar
 const MENU: &str = "#version-select";
 const MENU_ARROW: &str = ".pyle-version-menu > .pyle-icon";
 
+/// A brand of two parts, the first in the accent.
+const BRAND: Brand = Brand {
+    name: "Project name",
+    mark: icons::BOX,
+    mark_size: "1.25em",
+    class: "",
+    wordmark: &[
+        WordmarkPart {
+            text: "Project",
+            class: "",
+            accent: true,
+        },
+        WordmarkPart {
+            text: "name",
+            class: "",
+            accent: false,
+        },
+    ],
+    gap: "0.3em",
+};
+
 /// A page holding `site_css`, then pyle's stylesheet, then the bar with
 /// `class` on it, a hero with two links ([`ICON_LINK`], then
 /// [`PLAIN_LINK`], whose words are in two elements) and two buttons
@@ -152,7 +174,8 @@ const MENU_ARROW: &str = ".pyle-version-menu > .pyle-icon";
 /// [`LONG_LINE`]), the wide section `#cards` (a paragraph, then the grids
 /// [`TWO_GRID`], [`THREE_GRID`], and [`FOUR_GRID`]), the wide section
 /// `#features` (only [`FIRST_GRID`]), a paragraph holding
-/// [`INLINE_ICON`], one holding [`INLINE_BUTTON`], and one holding [`PILL`].
+/// [`INLINE_ICON`], one holding [`INLINE_BUTTON`], one holding [`PILL`],
+/// and one in the site's [`UTILITY`] color holding a lockup of [`BRAND`].
 fn page_with(site_css: &str, class: &'static str) -> String {
     let sections = leptotes::render(move || {
         view! {
@@ -231,6 +254,7 @@ fn page_with(site_css: &str, class: &'static str) -> String {
             <p id="line">"Done " <Icon path=icons::TICK /></p>
             <p id="button-line">"Or " <ButtonLink href="#go">"go"</ButtonLink></p>
             <p id="pill-line">"Diagrams " <Pill>"Unreleased"</Pill></p>
+            <p id="brand-line" style=format!("color: {UTILITY}")><Lockup brand=BRAND /></p>
         }
     });
     format!(
@@ -2408,6 +2432,46 @@ async fn tailwind_s_reset_leaves_a_pill_its_border() -> Result<()> {
             .to_have_css("border-top-width", "1px")
             .await
             .context("the pill keeps pyle's border over the reset's zero")
+    })
+    .await
+}
+
+const LOCKUP_MARK: &str = "#brand-line .pyle-lockup > .pyle-icon";
+const ACCENT_PART: &str = "#brand-line .pyle-wordmark > span >> nth=0";
+const PLAIN_PART: &str = "#brand-line .pyle-wordmark > span >> nth=1";
+
+#[tokio::test]
+#[ignore = "needs Chromium; run with --run-ignored all"]
+async fn a_lockup_s_mark_is_in_the_accent() -> Result<()> {
+    on(page_with("", ""), async |page: &Page| {
+        expect(page.locator(LOCKUP_MARK))
+            .to_have_css("color", PYLE_ACCENT)
+            .await
+            .context("the mark is in the accent, not the line's color")
+    })
+    .await
+}
+
+#[tokio::test]
+#[ignore = "needs Chromium; run with --run-ignored all"]
+async fn an_accent_part_of_a_wordmark_is_in_the_accent() -> Result<()> {
+    on(page_with("", ""), async |page: &Page| {
+        expect(page.locator(ACCENT_PART))
+            .to_have_css("color", PYLE_ACCENT)
+            .await
+            .context("the accent part is in the accent")
+    })
+    .await
+}
+
+#[tokio::test]
+#[ignore = "needs Chromium; run with --run-ignored all"]
+async fn a_plain_part_of_a_wordmark_is_in_the_text_color() -> Result<()> {
+    on(page_with("", ""), async |page: &Page| {
+        expect(page.locator(PLAIN_PART))
+            .to_have_css("color", PYLE_TEXT)
+            .await
+            .context("the plain part is in the theme's text, not the line's color")
     })
     .await
 }

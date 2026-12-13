@@ -203,7 +203,8 @@ pub(crate) const DEFAULT: Theme = Theme {
     font: "ui-sans-serif, system-ui, sans-serif",
 };
 
-fn colors(palette: &Palette) -> String {
+/// The palette's colors as `--pyle-*` declarations, one to a line.
+pub(crate) fn colors(palette: &Palette) -> String {
     [
         ("page", palette.page),
         ("surface", palette.surface),

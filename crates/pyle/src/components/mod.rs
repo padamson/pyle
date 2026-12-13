@@ -4,6 +4,7 @@
 //! names, so each is declared with `#[path]`. `gallery.stories.rs` holds
 //! what the stories share and gathers them.
 
+mod brand;
 mod button_link;
 mod card;
 mod card_grid;
@@ -17,6 +18,7 @@ mod prose;
 mod section;
 mod version_bar;
 
+pub use brand::{Brand, Lockup, Mark, Wordmark, WordmarkPart};
 pub use button_link::ButtonLink;
 pub use card::{Card, CardFoot};
 pub use card_grid::{CardGrid, Columns};
@@ -44,11 +46,22 @@ pub(crate) const CSS: &[&str] = &[
     card::CSS,
     card_grid::CSS,
     pill::CSS,
+    brand::CSS,
 ];
 
-/// A component's own class, then the site's `extra` classes after it.
+/// A component's own class, then the site's `extra` classes after it, with
+/// either left out when blank.
 fn classes(own: &str, extra: &str) -> String {
-    format!("{own} {extra}").trim_end().to_string()
+    [own.trim(), extra.trim()]
+        .into_iter()
+        .filter(|class| !class.is_empty())
+        .collect::<Vec<_>>()
+        .join(" ")
+}
+
+/// A length a site gave, or `None` when it gave none or a blank one.
+fn given(length: Option<&str>) -> Option<&str> {
+    length.map(str::trim).filter(|length| !length.is_empty())
 }
 
 #[cfg(test)]
@@ -103,6 +116,20 @@ pub(crate) mod test_support {
             .into_iter()
             .zip(dom.text_contents("style"))
             .collect()
+    }
+
+    /// How assistive technology sees the element `selector` finds in
+    /// `dom`: its `role`, its `aria-label`, and its `aria-hidden`.
+    pub(crate) fn accessibility<'a>(
+        dom: &'a Dom,
+        selector: &str,
+    ) -> (Option<&'a str>, Option<&'a str>, Option<&'a str>) {
+        let element = dom.find(selector);
+        (
+            element.attr("role"),
+            element.attr("aria-label"),
+            element.attr("aria-hidden"),
+        )
     }
 
     /// The declarations in a `style` attribute, however Leptos punctuates
@@ -179,7 +206,7 @@ pub(crate) mod test_support {
 
 #[cfg(test)]
 mod tests {
-    use super::classes;
+    use super::{classes, given};
 
     #[test]
     fn a_component_with_no_classes_from_the_site_has_only_its_own() {
@@ -189,6 +216,21 @@ mod tests {
     #[test]
     fn the_site_s_classes_follow_the_component_s_own() {
         assert_eq!(classes("pyle-hero", "mt-8 wide"), "pyle-hero mt-8 wide");
+    }
+
+    #[test]
+    fn a_part_with_no_class_of_its_own_has_only_the_site_s() {
+        assert_eq!(classes("", "wordmark-as"), "wordmark-as");
+    }
+
+    #[test]
+    fn a_length_given_is_kept() {
+        assert_eq!(given(Some("3rem")), Some("3rem"));
+    }
+
+    #[test]
+    fn a_blank_length_is_none_given() {
+        assert_eq!(given(Some(" ")), None);
     }
 }
 
@@ -239,6 +281,10 @@ mod code_block_stories;
 #[cfg(any(test, feature = "stories"))]
 #[path = "code_tabs.stories.rs"]
 mod code_tabs_stories;
+
+#[cfg(any(test, feature = "stories"))]
+#[path = "brand.stories.rs"]
+mod brand_stories;
 
 #[cfg(any(test, feature = "stories"))]
 #[path = "landing_page.stories.rs"]

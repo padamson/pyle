@@ -137,6 +137,29 @@ of intent, and the mistake a first use makes.
   radius: round for any radius above zero, square for zero. Optional:
   `class`, and a data attribute for a site's tests
   (`attr:data-unreleased-badge=""`).
+- `Brand { name, mark, mark_size, class, wordmark, gap }`: a site's
+  brand, as a `const`. `mark` is SVG path data on a 24-unit square;
+  `wordmark` is `&[WordmarkPart { text, class, accent }]`, each part's
+  letters with the class the brand's stylesheet sets its face on, in the
+  `accent` or in `text`; `class` goes on the wordmark's outer element;
+  `mark_size` (the mark's height beside the letters) and `gap` (between
+  the two) are `em` lengths. The faces are the brand's: the site loads
+  its `brand/wordmark.css` and fonts in `index.html` and in
+  `theoria.toml`, and outside pyle's layer they outrank pyle's colors.
+- `<Mark brand />`: the mark alone, in the color of the text around it,
+  an image named by `brand.name`. Optional: `size` (1.25em when unset)
+  and `class`.
+- `<Wordmark brand />`: the wordmark's parts in a `<span>` with
+  `pyle-wordmark`, the brand's `class`, then the site's `class`; an
+  accent part carries `pyle-wordmark-accent` before its own class. One
+  image named by `brand.name`.
+- `<Lockup brand />`: the mark, in the `accent` and `mark_size` tall,
+  then the wordmark, `gap` apart, as one image named by `brand.name`
+  (both parts hidden from assistive technology). Optional: `size` (the
+  letters' size; unset, the text around it) and `class`.
+  "Brand/Playground" in pyle's gallery designs a brand by hand, with a
+  Copy button for the result as Rust (a list where the site writes
+  `&[..]`).
 - `<Icon path />`: one glyph from SVG path data on a 24-unit square,
   filled in the color of the text around it. `pyle::icons` holds the ones
   pyle's sections use (`GITHUB`, `DOCS_RS`, `TICK`, `BOX`, `CLOSE`, `CHEVRON_DOWN`); a
@@ -183,11 +206,13 @@ of intent, and the mistake a first use makes.
   color against `code`, of `text` against `surface_strong`, and of
   `on_accent` against `accent` and `accent_hover`.
   Nothing in pyle checks it.
-- `StorySite { prefix, theme, ..StorySite::default() }` and
+- `StorySite { prefix, theme, brand, ..StorySite::default() }` and
   `pyle::stories_for(site) -> theoria::Stories` (the
   `stories` feature): every component in each state, under the site's
   theme, for the site's own gallery. Pass the same `Theme` the site hands
-  to `PyleStyles`, so the gallery cannot drift from the site.
+  to `PyleStyles`, and the same `Brand` the site draws, so the gallery
+  cannot drift from the site. The brand's stories draw it in each of the
+  theme's palettes side by side.
 - First-use mistake: copying the site's palette into a second `Theme` for
   the gallery. Make it one `const` and use it in both.
 
@@ -243,6 +268,8 @@ README's Terms list. A component that brings in a new one adds it to both
 and here.
 
 - **accent**: the one color used for emphasis (`Palette::accent`).
+- **brand**: how a project is drawn where it is named: its mark, its
+  wordmark, and the lockup of the two (`Brand`).
 - **button link**: a link drawn as a button, outlined, or filled for the
   call to action (`ButtonLink`).
 - **call to action**: the one link on a page a visitor should follow
@@ -262,6 +289,9 @@ and here.
 - **highlighted code**: code drawn with each token in its own color, set
   by the site's build before the page loads (`Syntax`).
 - **icon**: a glyph drawn in the color of the text around it (`Icon`).
+- **lockup**: a brand's mark and wordmark side by side, as one image
+  (`Lockup`).
+- **mark**: a brand's glyph, drawn alone or beside its wordmark (`Mark`).
 - **note**: a paragraph of prose that adds a detail to the part above it
   (`Prose`, with `note`).
 - **palette**: the named colors a theme gives a site (`Palette`).
@@ -276,3 +306,5 @@ and here.
 - **token**: one piece of highlighted code that takes a color of its own:
   a keyword, a string, a comment, a constant, or a function's or a type's
   name (`Syntax`).
+- **wordmark**: a project's name set in its brand's faces, in parts, each
+  in the `accent` or in `text` (`Wordmark`).

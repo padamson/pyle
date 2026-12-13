@@ -46,8 +46,9 @@ mod theme;
 mod versions;
 
 pub use components::{
-    ButtonLink, Card, CardFoot, CardGrid, Code, CodeBlock, CodeTabs, Columns, DEFAULT_DEV_NOTICE,
-    Hero, Icon, LandingPage, Pill, Prose, Section, VersionBar, VersionSwitcher, icons,
+    Brand, ButtonLink, Card, CardFoot, CardGrid, Code, CodeBlock, CodeTabs, Columns,
+    DEFAULT_DEV_NOTICE, Hero, Icon, LandingPage, Lockup, Mark, Pill, Prose, Section, VersionBar,
+    VersionSwitcher, Wordmark, WordmarkPart, icons,
 };
 pub use pyle_core::{Manifest, Prefix, Snapshot, Version};
 pub use theme::{Palette, PyleStyles, Syntax, Theme, stylesheet};

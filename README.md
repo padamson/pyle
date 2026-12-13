@@ -180,6 +180,37 @@ view! {
 A `Pill` is a word or two in a small rounded label in the `accent`, such
 as "Unreleased" beside a heading.
 
+A site's brand is a `Brand` `const`: its mark (SVG path data on a
+24-unit square), its wordmark as parts (each a run of letters with the
+class the brand's stylesheet sets its face on, in the `accent` or in
+`text`), and how the two sit together in a lockup. `Mark` draws the mark
+alone, `Wordmark` the wordmark, and `Lockup` the two side by side, the
+mark in the `accent`. Each is one image named by the brand's `name`. The
+faces stay the brand's: the site loads its `brand/wordmark.css` and fonts
+in `index.html` (and in `theoria.toml` for its gallery), and pyle sets
+only the colors.
+
+```rust
+const BRAND: Brand = Brand {
+    name: "asbuilt",
+    mark: include_str!("../../../brand/mark.path"),
+    mark_size: "1.25em", // the mark's height beside the letters
+    class: "wordmark",
+    wordmark: &[
+        WordmarkPart { text: "AS", class: "wordmark-as", accent: true },
+        WordmarkPart { text: "BUILT", class: "wordmark-built", accent: false },
+    ],
+    gap: "0.33em",
+};
+
+view! { <Lockup brand=BRAND size="3rem" /> }
+```
+
+To work on a brand, open "Brand/Playground" in pyle's gallery: it draws
+the lockup and the mark at a favicon's 16 pixels in light and dark side
+by side, and the panel gives the brand as Rust, with a Copy button (its
+parts come out as a list, which the `const` writes as `&[..]`).
+
 ## Using the version switcher
 
 The switcher takes the snapshot this build is and the path the site is
@@ -239,13 +270,16 @@ pub fn all_stories() -> theoria::Stories {
     pyle::stories_for(StorySite {
         prefix: "/cqa-grader",
         theme: Theme::default(), // the `Theme` the site hands to `PyleStyles`
+        brand: BRAND,            // the site's `Brand`
         ..StorySite::default()
     })
 }
 ```
 
-pyle's own gallery holds no site's theme, so a site that changes its look
-changes one place.
+pyle's own gallery holds no site's theme or brand, so a site that changes
+its look changes one place. The brand's stories draw the site's mark at
+the sizes a page and a browser draw it, its wordmark, and its lockup, in
+each of its palettes side by side.
 
 ## Deploying a versioned site
 
@@ -281,6 +315,7 @@ The design terms pyle's docs use, each linked to the type that draws it.
 | Term | Meaning |
 |---|---|
 | accent | The one color used for emphasis: a notice, the hero's links, a section's heading, code in prose, a filled button ([`Palette::accent`](crates/pyle/src/theme.rs)) |
+| brand | How a project is drawn where it is named: its mark, its wordmark, and the lockup of the two ([`Brand`](crates/pyle/src/components/brand.rs)) |
 | button link | A link drawn as a button, outlined, or filled for the call to action ([`ButtonLink`](crates/pyle/src/components/button_link.rs)) |
 | call to action | The one link on a page a visitor should follow first, drawn as a filled button ([`ButtonLink`](crates/pyle/src/components/button_link.rs), with `filled`) |
 | caption | A short label above a block of code that says what the code is, such as the file it goes in ([`CodeBlock`](crates/pyle/src/components/code_block.rs)) |
@@ -293,6 +328,8 @@ The design terms pyle's docs use, each linked to the type that draws it.
 | highlighted code | Code drawn with each token in its own color, set by the site's build before the page loads ([`Syntax`](crates/pyle/src/theme.rs)) |
 | hero | The opening section of a landing page: the name, what it does in a line, and the main links ([`Hero`](crates/pyle/src/components/hero.rs)) |
 | icon | A glyph drawn in the color of the text around it ([`Icon`](crates/pyle/src/components/icon.rs)) |
+| lockup | A brand's mark and wordmark side by side, as one image ([`Lockup`](crates/pyle/src/components/brand.rs)) |
+| mark | A brand's glyph, drawn alone or beside its wordmark ([`Mark`](crates/pyle/src/components/brand.rs)) |
 | note | A paragraph of prose that adds a detail to the part above it, set smaller and fainter ([`Prose`](crates/pyle/src/components/prose.rs)) |
 | palette | The named colors a theme gives a site: `page`, `surface`, `accent`, and the rest ([`Palette`](crates/pyle/src/theme.rs)) |
 | pill | A word or two in a small label with round ends, such as Unreleased ([`Pill`](crates/pyle/src/components/pill.rs)) |
@@ -302,6 +339,7 @@ The design terms pyle's docs use, each linked to the type that draws it.
 | tab | One of a row of labels above a box; picking it shows its content there ([`CodeTabs`](crates/pyle/src/components/code_tabs.rs)) |
 | theme | A site's whole look: its palettes, corner radius, and font ([`Theme`](crates/pyle/src/theme.rs)) |
 | token | One piece of highlighted code that takes a color of its own: a keyword, a string, a comment, a constant, or a function's or a type's name ([`Syntax`](crates/pyle/src/theme.rs)) |
+| wordmark | A project's name set in its brand's faces, in parts, each in the `accent` or in `text` ([`Wordmark`](crates/pyle/src/components/brand.rs)) |
 
 A component that brings in a new term defines it in its rustdoc and adds
 it here.

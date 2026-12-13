@@ -1,0 +1,17 @@
+.pyle-wordmark {
+  color: var(--pyle-text);
+  white-space: nowrap;
+}
+
+.pyle-wordmark-accent {
+  color: var(--pyle-accent);
+}
+
+.pyle-lockup {
+  display: inline-flex;
+  align-items: center;
+}
+
+.pyle-lockup > .pyle-icon {
+  color: var(--pyle-accent);
+}
