@@ -184,4 +184,11 @@ mod tests {
         });
         assert_eq!(stylesheets(&dom), [styles_of(&ONE_LOOK)], "{dom}");
     }
+
+    // theoria does not edit a group, a switch, or a list yet, so the
+    // theme playground's controls and the code tabs' `tabs` are not swept.
+    #[test]
+    fn every_control_redraws_its_story() {
+        assert_eq!(stories().sweep_controls(), []);
+    }
 }

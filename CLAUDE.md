@@ -46,14 +46,21 @@ tests the cascade between a site's stylesheet and pyle's on static pages
 the version bar's stories stub its navigation (they say where a visitor
 would land and stay in the gallery), and, for each playground whose edit
 must leave the rest of its story as it was (the theme, the icon), what
-the edit redraws. A playground that draws its component again on every
-edit (the section, prose, the code block, the code tabs, the button
-link, the version bar) needs no browser test for an input it passes as a
-prop: its leptotes tests hold which control feeds which input. Words it
-passes as children are the exception. Leptos calls a component's
-children in its untracked body, so the playground passes them as a
-closure (`{move || words.get()}`), and `gallery.rs` checks that an edit
-to them is drawn, which a leptotes test, rendering once, cannot see.
+the edit redraws. Every other playground draws its component again on
+each edit and needs no browser test. Its leptotes tests hold which
+control feeds which input, and theoria's control sweep
+(`every_control_redraws_its_story`, in `gallery.stories.rs`) checks that
+an edit to each top-level control reaches the stage, which a leptotes
+test, rendering once, cannot see. The sweep catches words passed as
+children with no closure around them: Leptos calls a component's
+children in its untracked body, so a playground passes them as
+`{move || words.get()}`. It checks that the stage was drawn again, not
+what it drew, so a signal read once tracked and once untracked passes
+it. Until theoria's next slice the sweep does not edit a group, a
+switch, or a list, so the theme playground's controls and the code
+tabs' `tabs` are outside it. The code tabs pass `tabs` as a prop, read
+in the closure the playground draws in, so an edit to it draws the tabs
+again.
 
 ## Development
 
@@ -236,9 +243,16 @@ the component decides is a plain function with unit tests
 (`versions.rs`). What its first render holds is a leptotes test
 (`<name>.tests.rs`), and what a story helper or a playground draws first
 is one in a `tests` module of its `.stories.rs` (the stories compile in
-every test build, with theoria as a dev-dependency). What the browser
-decides (the cascade, a fetch, a navigation, anything after the first
-render) is a test in `crates/pyle-e2e`: against pyle's own site when a
+every test build, with theoria as a dev-dependency). Whether an edit to
+a playground's control reaches its stage is theoria's control sweep, one
+native test over every story (`every_control_redraws_its_story`), with
+two limits. A control read in a keyed `<For>`'s children counts as
+reached although the browser keeps the rows, so it needs a
+`crates/pyle-e2e` test. A control that feeds only a `prop:` or `bind:`
+attribute or an `Effect` never reaches the HTML, so it goes in the
+test's expected list with a comment saying why. What
+the browser decides (the cascade, a fetch, a navigation, anything else
+after the first render) is a test in `crates/pyle-e2e`: against pyle's own site when a
 real deploy shows it, against a static page for the cascade, and against
 a story only for what the gallery itself does. Every design decision about the components gets
 its test here, not in a site. A site's theme is the
