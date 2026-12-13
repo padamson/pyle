@@ -24,12 +24,19 @@ The workspace has one crate per job:
   for pyle's gallery and for a site's. `versions.rs` decides what the
   version bar shows, without Leptos, and `theme.rs` holds `Theme` and the
   one stylesheet, all of it in `@layer pyle`.
+- `crates/pyle-highlight`: highlights a site's code snippets at build
+  time, a site's build-dependency, so syntect never reaches the browser.
+  It wraps each token in a `pyle-token-*` class that pyle's stylesheet
+  colors from the theme's `Syntax`. pyle takes it as a dev-dependency, to
+  test that every class it gives has a rule and that the stories hold its
+  output as it is now.
 - `crates/pyle-cli`: the `pyle` binary, which copies a build into a
   static site one folder per version and writes `versions.json` and the
   root redirect. Checking out and pushing the site stay in each site's
   workflow.
 - `crates/site`: pyle's own landing page, built with Trunk from pyle's
-  components and nothing else. `SITE_VERSION` at build time names the
+  components and nothing else, its highlighted code from `snippets/`
+  through `pyle-highlight` in its `build.rs`. `SITE_VERSION` at build time names the
   snapshot it is (`dev` when unset), checked when it builds. Its `csr`
   feature is on in Trunk's build and off in a plain workspace build, so
   `cargo nextest run` tests pyle with no Leptos runtime turned on.

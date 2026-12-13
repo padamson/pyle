@@ -52,11 +52,67 @@ pub struct Palette {
     /// A link in [`crate::Prose`]. Under the pointer it turns `text`.
     pub link: &'static str,
     /// Behind a block of code: a [`crate::CodeBlock`]'s box and the panel
-    /// of [`crate::CodeTabs`]. A site that highlights its snippets sets it
-    /// to the background of the theme it highlights them with. Plain code
-    /// is drawn on it in `text`, so it is a color `text` reads on.
+    /// of [`crate::CodeTabs`]. Plain code is drawn on it in `text`, and
+    /// highlighted code in `syntax` as well, so it is a color both read on.
     pub code: &'static str,
+    /// The colors of highlighted code's tokens.
+    pub syntax: Syntax,
 }
+
+/// The colors of highlighted code's tokens. Highlighted code is code a
+/// site's build highlights with `pyle-highlight`, and a token is one piece
+/// of it that takes a color of its own: a keyword, a string, a comment, a
+/// constant, or a function's or a type's name, each wrapped in a class of
+/// its kind. The rest (a variable, a sign, a bracket) is drawn in the
+/// palette's `text`. Each is any CSS color, written into the stylesheet as
+/// given.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[cfg_attr(
+    any(test, feature = "stories"),
+    derive(theoria::StoryArg),
+    story_arg(color)
+)]
+pub struct Syntax {
+    /// A keyword: `pyle-highlight`'s `Token::Keyword` says what counts as
+    /// one, and so on for each field.
+    pub keyword: &'static str,
+    /// A string.
+    pub string: &'static str,
+    /// A comment.
+    pub comment: &'static str,
+    /// A constant.
+    pub constant: &'static str,
+    /// A function's name.
+    pub function: &'static str,
+    /// A type's name.
+    pub type_name: &'static str,
+}
+
+impl Syntax {
+    /// Each kind of token's color, in the order of [`TOKENS`].
+    fn colors(&self) -> [&'static str; 6] {
+        [
+            self.keyword,
+            self.string,
+            self.comment,
+            self.constant,
+            self.function,
+            self.type_name,
+        ]
+    }
+}
+
+/// The kinds of token, as `pyle-highlight` names them: a token of a kind
+/// carries the class `pyle-token-<kind>` and is drawn in the color
+/// `--pyle-syntax-<kind>`.
+const TOKENS: [&str; 6] = [
+    "keyword",
+    "string",
+    "comment",
+    "constant",
+    "function",
+    "type-name",
+];
 
 /// A theme: a site's whole look, as its palettes, corner radius, and font.
 /// `<PyleStyles theme=.../>` writes it to `:root` as
@@ -95,7 +151,8 @@ impl Default for Theme {
     }
 }
 
-/// The default theme's dark palette, GitHub's dark colors.
+/// The default theme's dark palette, GitHub's dark colors, its code's
+/// among them.
 const DARK: Palette = Palette {
     page: "#0d1117",
     surface: "#161b22",
@@ -108,6 +165,14 @@ const DARK: Palette = Palette {
     on_accent: "#0d1117",
     link: "#4493f8",
     code: "#151b23",
+    syntax: Syntax {
+        keyword: "#ff7b72",
+        string: "#a5d6ff",
+        comment: "#9198a1",
+        constant: "#79c0ff",
+        function: "#d2a8ff",
+        type_name: "#ffa657",
+    },
 };
 
 /// [`Theme::default`] as a constant, for the theme playground's start.
@@ -124,6 +189,14 @@ pub(crate) const DEFAULT: Theme = Theme {
         on_accent: "#ffffff",
         link: "#0969da",
         code: "#f6f8fa",
+        syntax: Syntax {
+            keyword: "#cf222e",
+            string: "#0a3069",
+            comment: "#59636e",
+            constant: "#0550ae",
+            function: "#6639ba",
+            type_name: "#953800",
+        },
     },
     dark: Some(DARK),
     radius: "0.25rem",
@@ -146,6 +219,18 @@ fn colors(palette: &Palette) -> String {
     ]
     .map(|(name, value)| format!("  --pyle-{name}: {value};\n"))
     .concat()
+        + &TOKENS
+            .iter()
+            .zip(palette.syntax.colors())
+            .map(|(kind, value)| format!("  --pyle-syntax-{kind}: {value};\n"))
+            .collect::<String>()
+}
+
+/// The rule that colors each kind of token.
+fn token_rules() -> String {
+    TOKENS
+        .map(|kind| format!(".pyle-token-{kind} {{\n  color: var(--pyle-syntax-{kind});\n}}\n"))
+        .concat()
 }
 
 /// pyle's whole stylesheet for `theme`: the theme's variables on `:root`,
@@ -169,7 +254,7 @@ pub fn stylesheet(theme: &Theme) -> String {
     for rules in components::CSS {
         css += rules;
     }
-    css + "}\n"
+    css + &token_rules() + "}\n"
 }
 
 /// Puts pyle's stylesheet in the page. Mount it once, above the first pyle
@@ -192,6 +277,8 @@ pub fn PyleStyles(
 
 #[cfg(test)]
 mod tests {
+    use pyle_highlight::Token;
+
     use super::*;
     use crate::components::test_support::{ONE_LOOK, PLAIN, styles_of, stylesheets};
 
@@ -310,8 +397,27 @@ mod tests {
              --pyle-border: b;\n  \
              --pyle-text: t;\n  --pyle-text-muted: tm;\n  --pyle-accent: a;\n  \
              --pyle-accent-hover: ah;\n  --pyle-on-accent: oa;\n  --pyle-link: l;\n  \
-             --pyle-code: c;\n"
+             --pyle-code: c;\n  --pyle-syntax-keyword: sk;\n  --pyle-syntax-string: ss;\n  \
+             --pyle-syntax-comment: sc;\n  --pyle-syntax-constant: sn;\n  \
+             --pyle-syntax-function: sf;\n  --pyle-syntax-type-name: st;\n"
         );
+    }
+
+    #[test]
+    fn each_kind_of_token_is_drawn_in_its_syntax_color() {
+        let css = stylesheet(&Theme::default());
+        let unpainted: Vec<Token> = Token::ALL
+            .into_iter()
+            .filter(|token| {
+                let rule = format!(
+                    ".{} {{\n  color: var(--pyle-syntax-{});\n}}",
+                    token.class(),
+                    token.name()
+                );
+                !css.contains(&rule)
+            })
+            .collect();
+        assert_eq!(unpainted, [], "{css}");
     }
 
     #[test]

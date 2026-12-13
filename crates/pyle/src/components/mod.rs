@@ -58,7 +58,7 @@ pub(crate) mod test_support {
     use leptos::prelude::Set;
     use leptotes::Dom;
 
-    use crate::{Palette, Theme};
+    use crate::{Palette, Syntax, Theme};
 
     /// A palette unlike the default's in every color.
     pub(crate) const PLAIN: Palette = Palette {
@@ -73,6 +73,14 @@ pub(crate) mod test_support {
         on_accent: "oa",
         link: "l",
         code: "c",
+        syntax: Syntax {
+            keyword: "sk",
+            string: "ss",
+            comment: "sc",
+            constant: "sn",
+            function: "sf",
+            type_name: "st",
+        },
     };
 
     /// A theme unlike the default in every field, with no dark palette.

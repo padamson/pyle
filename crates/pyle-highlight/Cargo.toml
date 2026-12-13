@@ -1,0 +1,29 @@
+[package]
+name = "pyle-highlight"
+description = "Highlights a site's code snippets at build time into tokens pyle's theme colors"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+publish.workspace = true
+categories = ["development-tools::build-utils", "text-processing"]
+keywords = ["syntax-highlighting", "build", "snippets"]
+
+[lints]
+workspace = true
+
+# A site's build-dependency, so syntect runs in its build script and never
+# reaches the browser. The pure-Rust regex engine keeps a C compiler out of
+# the build; the syntaxes are syntect's own, with none of its themes, since
+# the colors come from the site's `Theme`.
+[dependencies]
+syntect = { version = "5.3", default-features = false, features = [
+    "default-syntaxes",
+    "regex-fancy",
+] }
+html-escape = "0.2"
+
+[dev-dependencies]
+tempfile = { workspace = true }

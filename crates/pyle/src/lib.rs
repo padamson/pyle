@@ -50,7 +50,7 @@ pub use components::{
     Hero, Icon, LandingPage, Pill, Prose, Section, VersionBar, VersionSwitcher, icons,
 };
 pub use pyle_core::{Manifest, Prefix, Snapshot, Version};
-pub use theme::{Palette, PyleStyles, Theme, stylesheet};
+pub use theme::{Palette, PyleStyles, Syntax, Theme, stylesheet};
 pub use versions::{Notice, VersionOption, notice, version_options};
 
 /// Every component's stories, for pyle's own theoria gallery

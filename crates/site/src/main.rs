@@ -22,20 +22,12 @@ pyle = { version = "0.1", git = "https://github.com/padamson/pyle", rev = "<sha>
 const DEPLOY_SH: &str = "cargo install --git https://github.com/padamson/pyle --rev <sha> --locked pyle-cli\n\
      pyle add dist --as 0.15.0 --site gh --prefix /my-site --title my-site";
 
-/// The same deploy as a step of a GitHub workflow, as highlighted HTML.
-/// pyle's site has no highlighter in its build, so the tokens are marked by
-/// hand, in the theme's accent.
-const DEPLOY_YML: &str = r#"- <span style="color: var(--pyle-accent)">uses</span>: padamson/pyle/deploy@&lt;sha&gt;
-  <span style="color: var(--pyle-accent)">with</span>:
-    <span style="color: var(--pyle-accent)">build</span>: crates/site/dist
-    <span style="color: var(--pyle-accent)">snapshot</span>: 0.15.0"#;
-
-/// The `versions.json` that deploy writes, as highlighted HTML marked by
-/// hand: its keys in the accent and its strings in the link color.
-const VERSIONS_JSON: &str = r#"{
-  <span style="color: var(--pyle-accent)">"latest"</span>: <span style="color: var(--pyle-link)">"0.15.0"</span>,
-  <span style="color: var(--pyle-accent)">"versions"</span>: [<span style="color: var(--pyle-link)">"0.15.0"</span>, <span style="color: var(--pyle-link)">"0.14.0"</span>]
-}"#;
+/// The code in `snippets/`, highlighted by `build.rs`: `DEPLOY_YML`, the
+/// same deploy as a step of a GitHub workflow, and `VERSIONS_JSON`, the
+/// `versions.json` that deploy writes.
+mod snippets {
+    include!(concat!(env!("OUT_DIR"), "/snippets.rs"));
+}
 
 #[component]
 fn App() -> impl IntoView {
@@ -74,8 +66,8 @@ fn App() -> impl IntoView {
                 </Prose>
                 <CodeTabs tabs=vec![
                     ("Shell", DEPLOY_SH.into()),
-                    ("GitHub Actions", Code::html(DEPLOY_YML)),
-                    ("versions.json", Code::html(VERSIONS_JSON)),
+                    ("GitHub Actions", Code::html(snippets::DEPLOY_YML)),
+                    ("versions.json", Code::html(snippets::VERSIONS_JSON)),
                 ] />
             </Section>
         </LandingPage>

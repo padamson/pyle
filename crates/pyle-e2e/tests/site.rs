@@ -36,6 +36,7 @@ const PAGE: &str = "rgb(255, 255, 255)";
 const SURFACE: &str = "rgb(246, 247, 248)";
 const DARK_PAGE: &str = "rgb(13, 17, 23)";
 const DARK_SURFACE: &str = "rgb(22, 27, 34)";
+const KEYWORD: &str = "rgb(207, 34, 46)";
 
 /// The site, deployed into a fresh folder with pyle-cli, which writes
 /// `versions.json` and the root redirect.
@@ -283,6 +284,9 @@ const SECOND_TAB: &str = "#deploy [role=tab][data-lang='GitHub Actions']";
 const THIRD_TAB: &str = "#deploy [role=tab][data-lang='versions.json']";
 const DEPLOY_PANEL: &str = "#deploy [role=tabpanel]";
 
+/// The keywords in the Deploy section's highlighted step: the YAML's keys.
+const DEPLOY_KEYS: &str = "#deploy [role=tabpanel] > .pyle-token-keyword";
+
 /// How far the Deploy section's panel is scrolled sideways, in CSS pixels.
 async fn panel_scrolled(page: &Page) -> Result<f64> {
     page.locator(DEPLOY_PANEL)
@@ -356,21 +360,36 @@ async fn picking_a_tab_takes_the_first_tab_s_code_away() -> Result<()> {
 async fn picking_a_highlighted_tab_after_a_plain_one_builds_its_tokens() -> Result<()> {
     with_site("/pyle/dev/", "", async |page: &Page, _| {
         pick_the_second_tab(page).await?;
-        let tokens = page.locator(format!("{DEPLOY_PANEL} > span"));
+        let keys = page.locator(DEPLOY_KEYS);
         // Reading the tokens does not wait for them, and this does.
-        expect(tokens.clone())
+        expect(keys.clone())
             .to_have_count(4)
             .await
-            .context("the panel holds four tokens")?;
-        let tokens = tokens
+            .context("the panel holds the step's four keys as tokens")?;
+        let keys = keys
             .all_text_contents()
             .await
-            .context("read the panel's tokens")?;
+            .context("read the panel's keys")?;
         ensure!(
-            tokens == ["uses", "with", "build", "snapshot"],
-            "the panel's tokens are {tokens:?}"
+            keys == ["uses", "with", "build", "snapshot"],
+            "the panel's keys are {keys:?}"
         );
         Ok(())
+    })
+    .await
+}
+
+/// The site's build highlights the workflow step with `pyle-highlight`,
+/// and the token rules reach the code inside a tab's panel.
+#[tokio::test]
+#[ignore = "needs the built site and Chromium; run with --run-ignored all after ./scripts/site.sh"]
+async fn a_highlighted_token_is_drawn_in_the_theme_s_syntax_color() -> Result<()> {
+    with_site("/pyle/dev/", "", async |page: &Page, _| {
+        pick_the_second_tab(page).await?;
+        expect(page.locator(DEPLOY_KEYS).first())
+            .to_have_css("color", KEYWORD)
+            .await
+            .context("the step's first key is in the default theme's keyword color")
     })
     .await
 }

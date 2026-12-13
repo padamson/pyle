@@ -32,6 +32,9 @@ leptotes = { workspace = true }
 # The stories compile in every test build too, so the leptotes tests in
 # the `*.stories.rs` files run under a plain `cargo nextest run`.
 theoria = { workspace = true }
+# The tokens the highlighter gives, which the stylesheet colors, and the
+# check that the stories show its output as it is now.
+pyle-highlight = { workspace = true }
 
 [features]
 csr = ["leptos/csr", "theoria?/csr"]

@@ -19,6 +19,8 @@ pyle = { path = "../pyle" }
 [build-dependencies]
 # Checks SITE_VERSION when the site builds.
 pyle-core = { workspace = true }
+# Highlights the code in `snippets/`.
+pyle-highlight = { workspace = true }
 
 [features]
 # Trunk builds the site with this on (`data-cargo-features` in index.html).

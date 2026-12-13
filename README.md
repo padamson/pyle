@@ -120,12 +120,41 @@ view! {
 ```
 
 A string, or `Code::text`, is plain text, drawn as written. `Code::html`
-takes the highlighted HTML a site's `build.rs` makes (token spans that
-carry their own colors, with no `<pre>` around them) and puts it in the
-page as written, so a site that highlights its snippets sets `code` to
-the background of the theme it highlights with. A line too long for the box
-scrolls inside it. Each tab carries its label as `data-lang`, for a
-site's tests to find it by.
+takes highlighted HTML (token spans, with no `<pre>` around them) and puts
+it in the page as written. A line too long for the box scrolls inside it.
+Each tab carries its label as `data-lang`, for a site's tests to find it
+by.
+
+The highlighted HTML comes from `pyle-highlight`, at build time, so the
+browser gets none of the highlighter. It wraps each token in a class of
+its kind (`pyle-token-keyword`), which pyle's stylesheet colors from the
+theme's `syntax` palette. A site keeps its snippets as files in
+`snippets/` and takes the crate as a build-dependency, at the same commit
+as `pyle`:
+
+```toml
+[build-dependencies]
+pyle-highlight = { version = "0.1", git = "https://github.com/padamson/pyle", rev = "<sha>" }
+```
+
+and turns the folder into a module of constants in its `build.rs`:
+
+```rust
+use std::{env, fs, path::Path};
+
+fn main() {
+    println!("cargo:rerun-if-changed=snippets");
+    let module = pyle_highlight::snippets("snippets").expect("the snippets folder");
+    let out = Path::new(&env::var("OUT_DIR").expect("OUT_DIR")).join("snippets.rs");
+    fs::write(out, module).expect("write snippets.rs");
+}
+```
+
+Each constant is named for its file (`install-dev.sh` is
+`INSTALL_DEV_SH`), and the site includes them with
+`include!(concat!(env!("OUT_DIR"), "/snippets.rs"))`. The language comes
+from the file's extension, from syntect's own syntaxes; a file in one it
+has no syntax for (TOML, Turtle) comes out as plain text, escaped.
 
 A row of features, rules, or files to download goes in a `CardGrid` of
 `Card`s: two cards to a row on a wide window unless `columns` says three
@@ -185,9 +214,9 @@ its arrow, and the version would run under it.
 
 ## Choosing a theme
 
-A site's look is a `Theme`: a palette (the page's color among them), an
-optional second palette for visitors whose system asks for dark, a corner
-radius, and a font stack.
+A site's look is a `Theme`: a palette (the page's color among them, and
+the `syntax` colors of highlighted code), an optional second palette for
+visitors whose system asks for dark, a corner radius, and a font stack.
 Each field is CSS, so `"#f2d16b"` and `"rgb(36 56 50 / 0.8)"` both work.
 
 To design one, run pyle's gallery (`cargo theoria serve` in a clone, under
@@ -261,6 +290,7 @@ The design terms pyle's docs use, each linked to the type that draws it.
 | code block | Lines of code set apart from the words around them, in a box and a monospace font ([`CodeBlock`](crates/pyle/src/components/code_block.rs)) |
 | foot | What a card holds at its bottom, ending on one line with the feet of the cards beside it ([`CardFoot`](crates/pyle/src/components/card.rs)) |
 | glyph | A small drawn symbol, such as an arrow or a project's logo |
+| highlighted code | Code drawn with each token in its own color, set by the site's build before the page loads ([`Syntax`](crates/pyle/src/theme.rs)) |
 | hero | The opening section of a landing page: the name, what it does in a line, and the main links ([`Hero`](crates/pyle/src/components/hero.rs)) |
 | icon | A glyph drawn in the color of the text around it ([`Icon`](crates/pyle/src/components/icon.rs)) |
 | note | A paragraph of prose that adds a detail to the part above it, set smaller and fainter ([`Prose`](crates/pyle/src/components/prose.rs)) |
@@ -271,6 +301,7 @@ The design terms pyle's docs use, each linked to the type that draws it.
 | surface | A background a bar or a panel sits on, set off from the page's ([`Palette::surface`](crates/pyle/src/theme.rs)) |
 | tab | One of a row of labels above a box; picking it shows its content there ([`CodeTabs`](crates/pyle/src/components/code_tabs.rs)) |
 | theme | A site's whole look: its palettes, corner radius, and font ([`Theme`](crates/pyle/src/theme.rs)) |
+| token | One piece of highlighted code that takes a color of its own: a keyword, a string, a comment, a constant, or a function's or a type's name ([`Syntax`](crates/pyle/src/theme.rs)) |
 
 A component that brings in a new term defines it in its rustdoc and adds
 it here.

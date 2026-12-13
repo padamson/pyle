@@ -29,8 +29,9 @@ const START: Theme = Theme {
 /// under the pointer), and two outlined ones, in `text` inside a faded
 /// `accent` border at twice the `radius`. The section's heading is in
 /// `accent`, its words in `text_muted`, its code in `accent`, and its link
-/// in `link`. Its code block is on `code`, with a border and a caption in
-/// `accent`, at twice the `radius`.
+/// in `link`. Its two code blocks are on `code`, each with a border and a
+/// caption in `accent`, at twice the `radius`: the first plain text in
+/// `text`, and the second Rust, highlighted, its tokens in `syntax`.
 ///
 /// `dark` starts off, so the system's setting changes nothing here. A site
 /// that follows the system designs its light palette first, then turns
@@ -57,8 +58,8 @@ mod tests {
     use theoria::{ArgControl, Bounded, Color, GroupControl};
 
     use super::*;
-    use crate::Palette;
     use crate::components::test_support::{self, styles_of, stylesheets};
+    use crate::{Palette, Syntax};
 
     /// The control of the field `name` in `fields`.
     fn field(fields: GroupControl, name: &str) -> ArgControl {
@@ -104,6 +105,28 @@ mod tests {
         let edited = Theme {
             palette: Palette {
                 accent: "rebeccapurple",
+                ..START.palette
+            },
+            ..START
+        };
+        assert_eq!(stylesheets(&dom), [styles_of(&edited)], "{dom}");
+    }
+
+    #[test]
+    fn a_syntax_color_edited_in_the_palette_is_the_one_the_page_is_styled_with() {
+        let dom = drawn_after(|theme| {
+            let syntax = group(field(group(field(theme, "palette")), "syntax"));
+            let ArgControl::Color(keyword) = field(syntax, "keyword") else {
+                panic!("`keyword` did not get the color control");
+            };
+            keyword.set(Color::from("rebeccapurple"));
+        });
+        let edited = Theme {
+            palette: Palette {
+                syntax: Syntax {
+                    keyword: "rebeccapurple",
+                    ..START.palette.syntax
+                },
                 ..START.palette
             },
             ..START

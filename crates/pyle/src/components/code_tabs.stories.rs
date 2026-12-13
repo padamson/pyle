@@ -4,7 +4,9 @@
 use leptos::prelude::*;
 use theoria::{Choice, Story, StoryArg, story};
 
-use super::code_block_stories::{HIGHLIGHTED_BY_HAND, PassedAs, SAMPLE_HTML, ways_to_pass};
+use super::code_block_stories::{
+    HIGHLIGHTED, LINE_HTML, PassedAs, SAMPLE_HTML, SAMPLE_TEXT, ways_to_pass,
+};
 use super::gallery_stories::{StorySite, framed, in_a_column};
 use super::{Code, CodeTabs};
 
@@ -17,25 +19,22 @@ pub fn for_site(site: StorySite) -> Vec<Story> {
         Story::new("Code tabs/Three tabs", move || {
             framed(site.theme, in_a_column(three_tabs()))
         })
-        .with_description(HIGHLIGHTED_BY_HAND),
+        .with_description(HIGHLIGHTED),
         Story::new("Code tabs/In a column too narrow for the row", move || {
             framed(
                 site.theme,
                 in_a_column(view! { <div style="max-width: 11rem">{three_tabs()}</div> }),
             )
         })
-        .with_description(HIGHLIGHTED_BY_HAND),
+        .with_description(HIGHLIGHTED),
     ]
 }
 
 fn three_tabs() -> impl IntoView {
     view! {
         <CodeTabs tabs=vec![
-            ("Cargo.toml", Code::html(SAMPLE_HTML)),
-            (
-                "main.rs",
-                "fn main() {\n    println!(\"{}\", project_name::greeting());\n}".into(),
-            ),
+            ("main.rs", Code::html(SAMPLE_HTML)),
+            ("Cargo.toml", SAMPLE_TEXT.into()),
             ("Shell", "cargo run".into()),
         ] />
     }
@@ -44,7 +43,7 @@ fn three_tabs() -> impl IntoView {
 /// One tab, as a site writes it in `tabs`. A tab added in the playground
 /// starts as a line of plain text.
 #[derive(Clone, Debug, StoryArg)]
-#[story_arg(seed = plain("main.rs", "fn main() {}"))]
+#[story_arg(seed = plain("build.rs", "fn main() {}"))]
 struct Tab {
     /// The tab's label, in its button and its `data-lang`.
     label: &'static str,
@@ -67,18 +66,18 @@ fn plain(label: &'static str, code: &str) -> Tab {
 
 /// The tabs a site gives, to try their labels and code before they go
 /// into a site. They start as two: the first, shown when the page opens,
-/// holds highlighted HTML, marked by hand (its string is in the theme's
-/// link color), and the second plain text, passed through `Code::text`. Add and
-/// Remove change how many there are.
+/// holds a line of Rust as `pyle-highlight` gives it (its keyword and its
+/// string in the theme's syntax colors), and the second plain text,
+/// passed through `Code::text`. Add and Remove change how many there are.
 ///
-/// pyle highlights nothing: a site's build does, and hands the tab the
-/// result. An edit draws the tabs again.
+/// A site's build highlights its code, and hands the tab the result. An
+/// edit draws the tabs again.
 #[story(
     name = "Code tabs/Playground",
     tabs = vec![
         Tab {
-            label: "Cargo.toml",
-            code: r#"project-name = <span style="color: var(--pyle-link)">"0.1"</span>"#.into(),
+            label: "main.rs",
+            code: LINE_HTML.into(),
             passed_as: ways_to_pass(),
         },
         plain("Shell", "cargo add project-name"),
@@ -153,7 +152,7 @@ mod tests {
         let dom = drawn_after_edits(playground, |story| tabs(story).add());
         assert_eq!(
             dom.texts("[role=tab]"),
-            ["Cargo.toml", "Shell", "main.rs"],
+            ["main.rs", "Shell", "build.rs"],
             "{dom}"
         );
     }
@@ -171,7 +170,11 @@ mod tests {
     #[test]
     fn the_playground_s_first_tab_passes_its_code_through_code_html_to_start() {
         let dom = drawn_after_edits(playground, |_| {});
-        assert_eq!(dom.texts("[role=tabpanel] > span"), ["\"0.1\""], "{dom}");
+        assert_eq!(
+            dom.texts("[role=tabpanel] > span"),
+            ["let", "\"pyle\""],
+            "{dom}"
+        );
     }
 
     // The tab is handed the code as typed: the story adds no markup and
@@ -194,7 +197,7 @@ mod tests {
         });
         assert_eq!(
             dom.find("[role=tabpanel]").text_content(),
-            r#"project-name = <span style="color: var(--pyle-link)">"0.1"</span>"#,
+            LINE_HTML,
             "{dom}"
         );
     }

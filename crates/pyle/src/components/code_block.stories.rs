@@ -9,19 +9,28 @@ use super::{Code, CodeBlock};
 
 /// Where a story's highlighted code comes from, for the description of
 /// each story that shows some.
-pub(crate) const HIGHLIGHTED_BY_HAND: &str = "pyle highlights nothing. A site's build \
-     highlights its code and hands the HTML over through `Code::html`, and pyle draws \
-     it as given. The highlighted code here was marked by hand, in the theme's colors; \
-     a highlighter's tokens carry the colors of its own theme.";
+pub(crate) const HIGHLIGHTED: &str = "pyle draws no highlighter in the browser. A site's \
+     build highlights its code with `pyle-highlight` and hands the HTML over through \
+     `Code::html`, and each token takes its color from the theme's `syntax`. The \
+     highlighted code here is that crate's output.";
 
 /// A dependency line as plain text.
 pub(crate) const SAMPLE_TEXT: &str = "[dependencies]\nproject-name = \"0.1\"";
 
-/// The same lines as highlighted HTML, marked by hand in the theme's colors
-/// so that they read on whichever `code` color the story has.
-pub(crate) const SAMPLE_HTML: &str = "[<span style=\"color: var(--pyle-accent)\">dependencies</span>]\n\
-     project-name = <span style=\"color: var(--pyle-link)\">\"0.1\"</span> \
-     <span style=\"color: var(--pyle-text-muted)\"># from crates.io</span>";
+/// A few lines of Rust with a token of every kind in them, as
+/// `pyle-highlight` gives them, which a test holds them to. The gallery runs
+/// in the browser, where the highlighter does not.
+pub(crate) const SAMPLE_HTML: &str = "<span class=\"pyle-token-comment\">// The page, mounted on the body.</span>\n\
+     <span class=\"pyle-token-keyword\">struct</span> <span class=\"pyle-token-type-name\">Page</span>;\n\n\
+     <span class=\"pyle-token-keyword\">fn</span> <span class=\"pyle-token-function\">main</span>() {\n    \
+     <span class=\"pyle-token-keyword\">let</span> title = <span class=\"pyle-token-string\">\"pyle\"</span>;\n    \
+     leptos::mount::mount_to_body(<span class=\"pyle-token-keyword\">move</span> || \
+     title.<span class=\"pyle-token-function\">len</span>() + <span class=\"pyle-token-constant\">1</span>);\n}";
+
+/// A line of Rust, as the playgrounds start, as `pyle-highlight` gives
+/// it, which a test holds it to.
+pub(crate) const LINE_HTML: &str = "<span class=\"pyle-token-keyword\">let</span> name = \
+     <span class=\"pyle-token-string\">\"pyle\"</span>;";
 
 /// The code block as `site` shows it: plain text, and highlighted HTML
 /// under a caption.
@@ -37,11 +46,11 @@ pub fn for_site(site: StorySite) -> Vec<Story> {
             framed(
                 site.theme,
                 in_a_column(
-                    view! { <CodeBlock code=Code::html(SAMPLE_HTML) caption="Cargo.toml" /> },
+                    view! { <CodeBlock code=Code::html(SAMPLE_HTML) caption="src/main.rs" /> },
                 ),
             )
         })
-        .with_description(HIGHLIGHTED_BY_HAND),
+        .with_description(HIGHLIGHTED),
     ]
 }
 
@@ -62,19 +71,20 @@ pub(crate) fn ways_to_pass() -> Choice<PassedAs> {
 /// site.
 ///
 /// - `caption`: the label above the box. Empty, the block has none.
-/// - `code`: the code the site hands the block. It starts as highlighted
-///   HTML, marked by hand: its string is in the theme's link color.
+/// - `code`: the code the site hands the block. It starts as a line of
+///   Rust as `pyle-highlight` gives it: its keyword and its string are in
+///   the theme's syntax colors.
 /// - `passed_as`: how the site hands it over. Through `Code::html`, the
 ///   block builds the markup, and the string takes its color. Through
 ///   `Code::text` (or as a string), the block draws plain text as written,
 ///   markup and all, which is what a site gets if it forgets `Code::html`.
 ///
-/// pyle highlights nothing: a site's build does, and hands the block the
-/// result. An edit draws the block again.
+/// A site's build highlights its code, and hands the block the result. An
+/// edit draws the block again.
 #[story(
     name = "Code block/Playground",
-    caption = "Cargo.toml",
-    code = r#"project-name = <span style="color: var(--pyle-link)">"0.1"</span>"#,
+    caption = "src/main.rs",
+    code = LINE_HTML,
     passed_as = ways_to_pass()
 )]
 fn playground(
@@ -103,6 +113,14 @@ mod tests {
     use super::*;
     use crate::components::test_support::{control_of, drawn_after_edits, write};
 
+    /// The Rust [`SAMPLE_HTML`] holds.
+    const SAMPLE_RUST: &str = "// The page, mounted on the body.\nstruct Page;\n\n\
+         fn main() {\n    let title = \"pyle\";\n    \
+         leptos::mount::mount_to_body(move || title.len() + 1);\n}";
+
+    /// The Rust [`LINE_HTML`] holds.
+    const LINE_RUST: &str = "let name = \"pyle\";";
+
     /// Picks the option at `index` in the menu of `story`'s arg `passed_as`.
     fn pass_as(story: &Story, index: usize) {
         let ArgControl::Choice(menu) = control_of(story, "passed_as") else {
@@ -126,10 +144,36 @@ mod tests {
         assert_eq!(dom.texts(".pyle-code-caption"), ["main.rs"], "{dom}");
     }
 
+    // Kept by hand, they would go on showing what the highlighter gave once
+    // after it changed.
+    #[test]
+    fn the_sample_s_html_is_what_the_highlighter_gives_for_it() {
+        assert_eq!(SAMPLE_HTML, pyle_highlight::highlight(SAMPLE_RUST, "rs"));
+    }
+
+    // The theme playground draws it, to show every one of `syntax`'s colors.
+    #[test]
+    fn the_sample_holds_a_token_of_every_kind() {
+        let missing: Vec<pyle_highlight::Token> = pyle_highlight::Token::ALL
+            .into_iter()
+            .filter(|token| !SAMPLE_HTML.contains(&format!("class=\"{}\"", token.class())))
+            .collect();
+        assert_eq!(missing, []);
+    }
+
+    #[test]
+    fn the_line_s_html_is_what_the_highlighter_gives_for_it() {
+        assert_eq!(LINE_HTML, pyle_highlight::highlight(LINE_RUST, "rs"));
+    }
+
     #[test]
     fn the_playground_passes_its_code_through_code_html_to_start() {
         let dom = drawn_after_edits(playground, |_| {});
-        assert_eq!(dom.texts("pre.pyle-code > span"), ["\"0.1\""], "{dom}");
+        assert_eq!(
+            dom.texts("pre.pyle-code > span"),
+            ["let", "\"pyle\""],
+            "{dom}"
+        );
     }
 
     // The block is handed the code as typed: the story adds no markup and
@@ -144,10 +188,6 @@ mod tests {
     #[test]
     fn code_passed_as_a_string_in_the_playground_is_drawn_markup_and_all() {
         let dom = drawn_after_edits(playground, |story| pass_as(story, 1));
-        assert_eq!(
-            dom.find("pre.pyle-code").text_content(),
-            r#"project-name = <span style="color: var(--pyle-link)">"0.1"</span>"#,
-            "{dom}"
-        );
+        assert_eq!(dom.find("pre.pyle-code").text_content(), LINE_HTML, "{dom}");
     }
 }

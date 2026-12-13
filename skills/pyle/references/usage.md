@@ -10,10 +10,13 @@ of intent, and the mistake a first use makes.
   default is a plain look that follows the system's light or dark. It
   also takes a `Signal<Theme>`, for a page that changes its look while
   open: a change writes the stylesheet again and redraws nothing else.
-- `Theme { palette, dark, radius, font }` and `Palette { page, surface,
+- `Theme { palette, dark, radius, font }`, `Palette { page, surface,
   surface_strong, border, text, text_muted, accent, accent_hover,
-  on_accent, link, code }`:
-  each field is a `&'static str` of CSS, written to `:root` as `--pyle-*`.
+  on_accent, link, code, syntax }`, and `Syntax { keyword, string,
+  comment, constant, function, type_name }`:
+  each color is a `&'static str` of CSS, written to `:root` as `--pyle-*`
+  (`syntax`'s as `--pyle-syntax-*`, `type_name`'s as
+  `--pyle-syntax-type-name`).
   `radius` rounds a control's corners; a box, such as a code block's, has
   corners twice as round.
   `Palette` grows a field when a component needs a new color (the
@@ -75,9 +78,9 @@ of intent, and the mistake a first use makes.
 - `<CodeBlock code />`: code in a box on the palette's `code` color, in a
   monospace font, with its `<pre>` inside a `<figure>` (so a site's tests
   find `#install pre`). `code` is a `Code`: a string (or `Code::text(..)`)
-  is plain text, drawn as written, and `Code::html(..)` is the highlighted
-  HTML a site's `build.rs` makes (token spans with their own colors, no
-  `<pre>` around them), put in the page as written. Optional: `caption` (a label above
+  is plain text, drawn as written, and `Code::html(..)` is highlighted
+  HTML (token spans, no `<pre>` around them), put in the page as
+  written. Optional: `caption` (a label above
   the box, in capitals and the `accent`; empty draws none) and `class`. A
   line too long for the box scrolls inside it, and the box is a stop for
   the Tab key so the line can be scrolled from the keyboard.
@@ -92,9 +95,21 @@ of intent, and the mistake a first use makes.
   draws the markup as text. Wrap it in `Code::html`. The reverse, text
   from anywhere but the site's own build in `Code::html`, puts that text
   in the page as markup.
-- First-use mistake: leaving `code` at the default under a syntect theme.
-  The tokens carry the highlight theme's colors, so set `Palette.code` to
-  that theme's background.
+- `pyle-highlight`, a site's build-dependency at the same commit as
+  `pyle`: `pyle_highlight::snippets("snippets") -> Result<String, Error>` in
+  `build.rs` turns each file in the folder into a constant of highlighted
+  HTML (`install-dev.sh` is `INSTALL_DEV_SH`; a hidden file is left out,
+  and a name that starts with a digit, or two files that make one name,
+  is a `pyle_highlight::Error` naming the files), for the site to write to
+  `OUT_DIR` and `include!`; `pyle_highlight::highlight(code, "rs")` does
+  one string. Each token is a span of its kind's class
+  (`pyle-token-keyword`, `pyle-token-type-name`), colored from
+  `Palette.syntax`; the language is the file's extension, and one syntect
+  has no syntax for (TOML, Turtle) comes out as escaped text.
+- First-use mistake: HTML from another highlighter, or from syntect's own
+  `html` module, in `Code::html`. Its spans carry that theme's colors
+  inline, which ignore the site's `Theme`. Highlight with `pyle-highlight`
+  and set `Palette.syntax` instead.
 - `<CardGrid columns>{cards}</CardGrid>`: `Card`s in rows, 1.25rem
   apart, each row as tall as its tallest card. `columns` is
   `Columns::Two` (the default: two to a row from 48rem wide, for cards
@@ -160,10 +175,13 @@ of intent, and the mistake a first use makes.
   for a link in prose, which turns `text` under the pointer, and `code`
   behind a code block, whose plain text is in `text`, with its border
   (faded), its caption, and the tab shown in `accent`, and the other tabs
-  and the box's scroll bar in `text_muted`. Check the contrast of `text`, `text_muted`, `accent`, and `link`
-  against both `page` and `surface`, of `text` against
-  `surface_strong` and `code`, and of `on_accent` against `accent` and
-  `accent_hover`.
+  and the box's scroll bar in `text_muted`. Highlighted code's tokens are
+  in `syntax`: `keyword` (also `pub`, `let`, `and`, Rust's `u32`, and a
+  YAML key), `string` (a JSON key too), `comment`, `constant` (a number,
+  `true`, an escape), `function`, and `type_name`. Check the contrast of `text`, `text_muted`, `accent`, and
+  `link` against both `page` and `surface`, of `text` and each `syntax`
+  color against `code`, of `text` against `surface_strong`, and of
+  `on_accent` against `accent` and `accent_hover`.
   Nothing in pyle checks it.
 - `StorySite { prefix, theme, ..StorySite::default() }` and
   `pyle::stories_for(site) -> theoria::Stories` (the
@@ -241,6 +259,8 @@ and here.
   feet of the cards beside it (`CardFoot`).
 - **glyph**: a small drawn symbol, such as an arrow or a project's logo.
 - **hero**: the opening section of a landing page (`Hero`).
+- **highlighted code**: code drawn with each token in its own color, set
+  by the site's build before the page loads (`Syntax`).
 - **icon**: a glyph drawn in the color of the text around it (`Icon`).
 - **note**: a paragraph of prose that adds a detail to the part above it
   (`Prose`, with `note`).
@@ -253,3 +273,6 @@ and here.
 - **tab**: one of a row of labels above a box; picking it shows its
   content there (`CodeTabs`).
 - **theme**: a site's whole look (`Theme`).
+- **token**: one piece of highlighted code that takes a color of its own:
+  a keyword, a string, a comment, a constant, or a function's or a type's
+  name (`Syntax`).

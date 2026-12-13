@@ -7,7 +7,7 @@ use pyle_core::{Manifest, Prefix, Snapshot, Version};
 use theoria::Stories;
 
 use super::{
-    CodeBlock, DEFAULT_DEV_NOTICE, Hero, LandingPage, Prose, Section, button_link_stories,
+    Code, CodeBlock, DEFAULT_DEV_NOTICE, Hero, LandingPage, Prose, Section, button_link_stories,
     card_grid_stories, card_stories, code_block_stories, code_tabs_stories, hero_stories,
     icon_stories, landing_page_stories, pill_stories, prose_stories, section_stories,
     version_bar_stories,
@@ -97,6 +97,10 @@ pub(crate) fn sample_sections(prefix: &'static str, dev_notice: &'static str) ->
                     <a href="#readme">"README"</a> " shows."
                 </Prose>
                 <CodeBlock code=code_block_stories::SAMPLE_TEXT caption="Cargo.toml" />
+                <CodeBlock
+                    code=Code::html(code_block_stories::SAMPLE_HTML)
+                    caption="src/main.rs"
+                />
             </Section>
             <Section id="features" title="What you get">
                 {card_grid_stories::features()}
