@@ -1,6 +1,7 @@
 //! Blocks of code behind a row of tabs, one shown at a time.
 
 use leptos::prelude::*;
+use leptos::wasm_bindgen::JsCast;
 
 use super::{Code, classes};
 
@@ -29,15 +30,24 @@ pub(crate) const CSS: &str = include_str!("code_tabs.css");
 pub fn CodeTabs(
     /// Each tab's label and its code, in the order the tabs are drawn. A
     /// tab carries its label as `data-lang`, which a site's tests find it
-    /// by. With no tabs, nothing is drawn.
-    tabs: Vec<(&'static str, Code)>,
+    /// by. With no tabs, nothing is drawn. When the tabs change, the tab in
+    /// the place picked stays shown, or the last tab once fewer remain.
+    #[prop(into)]
+    tabs: Signal<Vec<(&'static str, Code)>>,
     /// Classes for the tabs, after pyle's own.
     #[prop(optional, into)]
     class: String,
 ) -> impl IntoView {
-    let shown = RwSignal::new(0_usize);
+    let picked = RwSignal::new(0_usize);
+    let shown = Memo::new(move |_| tab_shown(picked.get(), tabs.with(Vec::len)));
+    // Once the tabs end before the one picked, the last is picked, so a tab
+    // added later is not shown in its place.
+    Effect::new(move || picked.set(shown.get()));
+    let labels = Memo::new(move |_| {
+        tabs.with(|tabs| tabs.iter().map(|&(label, _)| label).collect::<Vec<_>>())
+    });
     let frame = NodeRef::<leptos::html::Div>::new();
-    let buttons: Vec<NodeRef<leptos::html::Button>> = tabs.iter().map(|_| NodeRef::new()).collect();
+    let tablist = NodeRef::<leptos::html::Div>::new();
     let pick = move |index: usize| {
         // Two tabs whose code is of one kind are drawn in the same `<pre>`,
         // which would keep how far the last one was scrolled.
@@ -47,54 +57,76 @@ pub fn CodeTabs(
         {
             panel.set_scroll_left(0);
         }
-        shown.set(index);
+        picked.set(index);
     };
-    let row = tabs
-        .iter()
-        .zip(buttons.iter().copied())
-        .enumerate()
-        .map(|(index, (&(label, _), button))| {
-            view! {
-                <button
-                    type="button"
-                    role="tab"
-                    class="pyle-code-tab"
-                    node_ref=button
-                    data-lang=label
-                    aria-selected=move || (shown.get() == index).to_string()
-                    tabindex=move || if shown.get() == index { "0" } else { "-1" }
-                    on:click=move |_| pick(index)
-                >
-                    {label}
-                </button>
-            }
+    let row = move || {
+        labels.with(|labels| {
+            labels
+                .iter()
+                .copied()
+                .enumerate()
+                .map(|(index, label)| {
+                    view! {
+                        <button
+                            type="button"
+                            role="tab"
+                            class="pyle-code-tab"
+                            data-lang=label
+                            aria-selected=move || (shown.get() == index).to_string()
+                            tabindex=move || if shown.get() == index { "0" } else { "-1" }
+                            on:click=move |_| pick(index)
+                        >
+                            {label}
+                        </button>
+                    }
+                })
+                .collect_view()
         })
-        .collect_view();
-    let count = tabs.len();
+    };
     let keydown = move |ev: leptos::ev::KeyboardEvent| {
+        let count = tabs.with_untracked(Vec::len);
         let Some(next) = tab_for_key(&ev.key(), shown.get_untracked(), count) else {
             return;
         };
         ev.prevent_default();
         pick(next);
-        if let Some(button) = buttons[next].get_untracked() {
+        if let Some(button) = tablist
+            .get_untracked()
+            .and_then(|tablist| tablist.children().item(next as u32))
+            .and_then(|button| button.dyn_into::<leptos::web_sys::HtmlElement>().ok())
+        {
             let _ = button.focus();
         }
     };
-    (!tabs.is_empty()).then(|| {
-        let panel = move || {
-            let (label, code) = tabs[shown.get()].clone();
-            code.boxed(Some(label))
-        };
-        view! {
-            <div class=classes("pyle-code-tabs", &class) node_ref=frame>
-                <div role="tablist" class="pyle-code-tablist" on:keydown=keydown>
-                    {row}
+    let panel = move || {
+        tabs.with(|tabs| tabs.get(shown.get()).cloned())
+            .map(|(label, code)| code.boxed(Some(label)))
+    };
+    let class = classes("pyle-code-tabs", &class);
+    let any = Memo::new(move |_| tabs.with(|tabs| !tabs.is_empty()));
+    move || {
+        any.get().then(|| {
+            view! {
+                <div class=class.clone() node_ref=frame>
+                    <div
+                        role="tablist"
+                        class="pyle-code-tablist"
+                        node_ref=tablist
+                        on:keydown=keydown
+                    >
+                        {row}
+                    </div>
+                    {panel}
                 </div>
-                {panel}
-            </div>
-        }
-    })
+            }
+        })
+    }
+}
+
+/// The tab shown in a row of `count` tabs with the tab at `picked` picked:
+/// that one, or the last tab once the row ends before it.
+fn tab_shown(picked: usize, count: usize) -> usize {
+    picked.min(count.saturating_sub(1))
 }
 
 /// The tab a press of `key` picks in a row of `count` tabs, with the tab

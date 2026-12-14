@@ -278,6 +278,85 @@ async fn an_edit_to_the_theme_writes_the_stylesheet_again_and_redraws_nothing_el
     .await
 }
 
+/// The tab the code tabs' stage shows as picked.
+const PICKED_TAB: &str = ".theoria-stage [role=tab][aria-selected=true]";
+
+/// Opens the code tabs' playground and picks its second and last tab,
+/// Shell, in the stage.
+async fn pick_shell_in_the_code_tabs_playground(page: &Page, origin: &str) -> Result<()> {
+    show(page, origin, "Code tabs/Playground").await?;
+    page.locator(".theoria-stage [role=tab][data-lang=Shell]")
+        .click(None)
+        .await
+        .context("pick the Shell tab")
+}
+
+/// Takes the Shell tab out with its Remove button in the controls.
+async fn remove_shell(page: &Page) -> Result<()> {
+    page.locator(r#".theoria-controls [aria-label="Remove tabs[1]"]"#)
+        .click(None)
+        .await
+        .context("take the Shell tab out")
+}
+
+#[tokio::test]
+#[ignore = "needs the built gallery and Chromium; run with --run-ignored all after cargo theoria build"]
+async fn a_tab_picked_in_the_code_tabs_playground_stays_shown_while_its_label_is_edited()
+-> Result<()> {
+    with_gallery(async |page: &Page, origin: &str| {
+        pick_shell_in_the_code_tabs_playground(page, origin).await?;
+        // The tab's code is a box of several lines, a `textarea`, so the
+        // text box named `0` here is the label's alone.
+        control(page, &["tabs[1]", "0"])
+            .fill("Terminal", None)
+            .await
+            .context("rename the Shell tab")?;
+        expect(page.locator(PICKED_TAB))
+            .to_have_text("Terminal")
+            .await
+            .context("the renamed tab is still the one shown")
+    })
+    .await
+}
+
+#[tokio::test]
+#[ignore = "needs the built gallery and Chromium; run with --run-ignored all after cargo theoria build"]
+async fn the_picked_tab_taken_out_of_the_code_tabs_playground_leaves_the_last_one_shown()
+-> Result<()> {
+    with_gallery(async |page: &Page, origin: &str| {
+        pick_shell_in_the_code_tabs_playground(page, origin).await?;
+        remove_shell(page).await?;
+        expect(page.locator(PICKED_TAB))
+            .to_have_text("main.rs")
+            .await
+            .context("main.rs, the last tab left, is shown")
+    })
+    .await
+}
+
+#[tokio::test]
+#[ignore = "needs the built gallery and Chromium; run with --run-ignored all after cargo theoria build"]
+async fn a_tab_added_where_the_picked_one_was_taken_out_is_not_shown() -> Result<()> {
+    with_gallery(async |page: &Page, origin: &str| {
+        pick_shell_in_the_code_tabs_playground(page, origin).await?;
+        remove_shell(page).await?;
+        page.locator(r#".theoria-controls [aria-label="Add to tabs"]"#)
+            .click(None)
+            .await
+            .context("add a tab")?;
+        // Read once the new tab is drawn, so the pick read is the one after it.
+        expect(page.locator(".theoria-stage [role=tab]"))
+            .to_have_count(2)
+            .await
+            .context("the new tab is drawn")?;
+        expect(page.locator(PICKED_TAB))
+            .to_have_text("main.rs")
+            .await
+            .context("main.rs is still the one shown")
+    })
+    .await
+}
+
 #[tokio::test]
 #[ignore = "needs the built gallery and Chromium; run with --run-ignored all after cargo theoria build"]
 async fn an_edit_to_the_icon_s_path_changes_its_path_data_and_redraws_nothing() -> Result<()> {

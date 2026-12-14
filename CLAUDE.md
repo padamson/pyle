@@ -52,7 +52,8 @@ tests the cascade between a site's stylesheet and pyle's on static pages
 `gallery.rs` checks that every story renders with pyle's styles, that
 the version bar's stories stub its navigation (they say where a visitor
 would land and stay in the gallery), and, for each playground whose edit
-must leave the rest of its story as it was (the theme, the icon), what
+must leave the rest of its story as it was (the theme, the icon, the
+code tab picked), what
 the edit redraws. Every other playground draws its component again on
 each edit and needs no browser test. Its leptotes tests hold which
 control feeds which input, and theoria's control sweep

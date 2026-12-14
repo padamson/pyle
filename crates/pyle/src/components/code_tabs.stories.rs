@@ -48,7 +48,7 @@ fn three_tabs() -> impl IntoView {
 /// `Text`.
 ///
 /// A site's build highlights its code, and hands the tab the result. An
-/// edit draws the tabs again.
+/// edit draws the tabs again, and the tab picked stays shown.
 #[story(
     name = "Code tabs/Playground",
     tabs = vec![
@@ -57,9 +57,10 @@ fn three_tabs() -> impl IntoView {
     ]
 )]
 fn playground(tabs: Signal<Vec<(&'static str, Code)>>) -> impl IntoView {
-    framed(StorySite::default().theme, move || {
-        in_a_column(view! { <CodeTabs tabs=tabs.get() /> })
-    })
+    framed(
+        StorySite::default().theme,
+        in_a_column(view! { <CodeTabs tabs /> }),
+    )
 }
 
 /// pyle's own gallery: the code tabs under the default theme, and the

@@ -1,10 +1,12 @@
-//! leptotes tests for the code tabs: what their first render holds. What a
-//! click does is the browser's, in `crates/pyle-e2e/tests/site.rs`.
+//! leptotes tests for the code tabs: what their first render holds, and
+//! which tab the keys and a change to the tabs pick. What a click does is
+//! the browser's, in `crates/pyle-e2e/tests/site.rs`, and what a pick
+//! keeps across an edit to the tabs is in `gallery.rs` beside it.
 
 use leptos::prelude::*;
 use leptotes::Dom;
 
-use super::{Code, CodeTabs, tab_for_key};
+use super::{Code, CodeTabs, tab_for_key, tab_shown};
 use crate::components::test_support::unruled_classes;
 
 /// The first tab's code: plain text, with what HTML would read as a tag.
@@ -107,6 +109,16 @@ fn any_other_key_picks_no_tab() {
 #[test]
 fn no_key_picks_a_tab_from_a_row_of_none() {
     assert_eq!(tab_for_key("End", 0, 0), None);
+}
+
+#[test]
+fn the_tab_picked_stays_shown_while_the_tabs_reach_it() {
+    assert_eq!(tab_shown(1, 3), 1);
+}
+
+#[test]
+fn the_last_tab_is_shown_once_the_tabs_end_before_the_one_picked() {
+    assert_eq!(tab_shown(2, 2), 1);
 }
 
 #[test]
