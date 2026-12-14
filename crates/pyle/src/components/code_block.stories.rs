@@ -2,7 +2,7 @@
 //! feature.
 
 use leptos::prelude::*;
-use theoria::{Choice, Story, story};
+use theoria::{Story, story};
 
 use super::gallery_stories::{StorySite, framed, in_a_column};
 use super::{Code, CodeBlock};
@@ -54,47 +54,26 @@ pub fn for_site(site: StorySite) -> Vec<Story> {
     ]
 }
 
-/// One of the two ways a site hands over its code: through [`Code::text`]
-/// (or a string), which is plain text, or through [`Code::html`].
-pub(crate) type PassedAs = fn(String) -> Code;
-
-/// The menu of the two ways, through `Code::html` first, each labelled
-/// with the function a site calls, which a struct arg's Copy text names.
-pub(crate) fn ways_to_pass() -> Choice<PassedAs> {
-    Choice::coded([
-        ("Code::html", Code::html as PassedAs),
-        ("Code::text", Code::text as PassedAs),
-    ])
-}
-
-/// One block, to try a caption and a line of code before they go into a
-/// site.
+/// One block, to try a caption and some code before they go into a site.
 ///
 /// - `caption`: the label above the box. Empty, the block has none.
-/// - `code`: the code the site hands the block. It starts as a line of
-///   Rust as `pyle-highlight` gives it: its keyword and its string are in
-///   the theme's syntax colors.
-/// - `passed_as`: how the site hands it over. Through `Code::html`, the
-///   block builds the markup, and the string takes its color. Through
-///   `Code::text` (or as a string), the block draws plain text as written,
-///   markup and all, which is what a site gets if it forgets `Code::html`.
+/// - `code`: the code the site hands the block. It starts as `Html`, a
+///   line of Rust as `pyle-highlight` gives it: the block builds the
+///   markup, and its keyword and its string are in the theme's syntax
+///   colors. `Text` keeps code of its own, empty to start, and the block
+///   draws it as written: markup pasted into it is drawn markup and all,
+///   which is what a site gets if it forgets `Code::html`.
 ///
 /// A site's build highlights its code, and hands the block the result. An
 /// edit draws the block again.
 #[story(
     name = "Code block/Playground",
     caption = "src/main.rs",
-    code = LINE_HTML,
-    passed_as = ways_to_pass()
+    code = Code::html(LINE_HTML)
 )]
-fn playground(
-    caption: Signal<String>,
-    code: Signal<String>,
-    passed_as: Signal<Choice<PassedAs>>,
-) -> impl IntoView {
+fn playground(caption: Signal<String>, code: Signal<Code>) -> impl IntoView {
     framed(StorySite::default().theme, move || {
-        let code = (passed_as.get().value())(code.get());
-        in_a_column(view! { <CodeBlock code caption=caption.get() /> })
+        in_a_column(view! { <CodeBlock code=code.get() caption=caption.get() /> })
     })
 }
 
@@ -108,10 +87,10 @@ pub fn stories() -> Vec<Story> {
 
 #[cfg(test)]
 mod tests {
-    use theoria::{ArgControl, Story};
-
     use super::*;
-    use crate::components::test_support::{control_of, drawn_after_edits, write};
+    use crate::components::test_support::{
+        control_of, drawn_after_edits, variant_field, write, write_code,
+    };
 
     /// The Rust [`SAMPLE_HTML`] holds.
     const SAMPLE_RUST: &str = "// The page, mounted on the body.\nstruct Page;\n\n\
@@ -121,21 +100,16 @@ mod tests {
     /// The Rust [`LINE_HTML`] holds.
     const LINE_RUST: &str = "let name = \"pyle\";";
 
-    /// Picks the option at `index` in the menu of `story`'s arg `passed_as`.
-    fn pass_as(story: &Story, index: usize) {
-        let ArgControl::Choice(menu) = control_of(story, "passed_as") else {
-            panic!("`passed_as` did not get a menu");
-        };
-        menu.select(index);
-    }
-
-    // A tab's Copy text in the code tabs' playground names its `passed_as`
-    // this way, where a plain menu would print a function's address.
+    // A box of one line drops the newlines pasted into it, and code nearly
+    // always has several.
     #[test]
-    fn each_way_to_pass_prints_as_the_function_a_site_calls() {
-        let printed =
-            [ways_to_pass(), ways_to_pass().selected("Code::text")].map(|way| format!("{way:?}"));
-        assert_eq!(printed, ["Code::html", "Code::text"]);
+    fn the_playground_s_code_is_a_box_of_several_lines_in_either_variant() {
+        let story = playground();
+        let several_lines = ["Text", "Html"].map(|variant| {
+            let rows = variant_field(control_of(&story, "code"), variant, "0").rows();
+            (variant, rows.is_some())
+        });
+        assert_eq!(several_lines, [("Text", true), ("Html", true)]);
     }
 
     #[test]
@@ -180,14 +154,18 @@ mod tests {
     // takes none away.
     #[test]
     fn code_edited_in_the_playground_is_the_html_the_block_is_handed() {
-        let dom = drawn_after_edits(playground, |story| write(story, "code", "<b>cargo</b> doc"));
+        let dom = drawn_after_edits(playground, |story| {
+            write_code(control_of(story, "code"), "Html", "<b>cargo</b> doc");
+        });
         assert_eq!(dom.texts("pre.pyle-code > b"), ["cargo"], "{dom}");
     }
 
     // What a site gets when it forgets `Code::html`.
     #[test]
-    fn code_passed_as_a_string_in_the_playground_is_drawn_markup_and_all() {
-        let dom = drawn_after_edits(playground, |story| pass_as(story, 1));
+    fn html_given_as_text_in_the_playground_is_drawn_markup_and_all() {
+        let dom = drawn_after_edits(playground, |story| {
+            write_code(control_of(story, "code"), "Text", LINE_HTML)
+        });
         assert_eq!(dom.find("pre.pyle-code").text_content(), LINE_HTML, "{dom}");
     }
 }

@@ -177,6 +177,41 @@ pub(crate) mod test_support {
         text.set(value.to_string());
     }
 
+    /// Sets `control`, a text box, to `value`.
+    pub(crate) fn type_into(control: theoria::ArgControl, value: &str) {
+        let theoria::ArgControl::Text(text) = control else {
+            panic!("no text box to type {value:?} into");
+        };
+        text.set(value.to_string());
+    }
+
+    /// Selects the variant `label` in `control`, an enum's menu of
+    /// variants, and gives back its field `field`.
+    pub(crate) fn variant_field(
+        control: theoria::ArgControl,
+        label: &str,
+        field: &str,
+    ) -> theoria::Arg {
+        let theoria::ArgControl::Variant(variants) = control else {
+            panic!("no menu of variants to select `{label}` in");
+        };
+        let labels = variants.labels();
+        let index = labels
+            .iter()
+            .position(|each| *each == label)
+            .unwrap_or_else(|| panic!("no variant `{label}` in {labels:?}"));
+        variants.select(index);
+        variants
+            .arg(field)
+            .unwrap_or_else(|| panic!("no field `{field}` in the variant `{label}`"))
+    }
+
+    /// Selects the variant `label` in `control`, the menu of a value of
+    /// [`crate::Code`], and sets its code to `text`.
+    pub(crate) fn write_code(control: theoria::ArgControl, label: &str, text: &str) {
+        type_into(variant_field(control, label, "0").control(), text);
+    }
+
     /// The control of `story`'s arg `arg`.
     pub(crate) fn control_of(story: &theoria::Story, arg: &str) -> theoria::ArgControl {
         story

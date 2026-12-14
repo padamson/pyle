@@ -2,11 +2,9 @@
 //! feature.
 
 use leptos::prelude::*;
-use theoria::{Choice, Story, StoryArg, story};
+use theoria::{Story, story};
 
-use super::code_block_stories::{
-    HIGHLIGHTED, LINE_HTML, PassedAs, SAMPLE_HTML, SAMPLE_TEXT, ways_to_pass,
-};
+use super::code_block_stories::{HIGHLIGHTED, LINE_HTML, SAMPLE_HTML, SAMPLE_TEXT};
 use super::gallery_stories::{StorySite, framed, in_a_column};
 use super::{Code, CodeTabs};
 
@@ -40,57 +38,27 @@ fn three_tabs() -> impl IntoView {
     }
 }
 
-/// One tab, as a site writes it in `tabs`. A tab added in the playground
-/// starts as a line of plain text.
-#[derive(Clone, Debug, StoryArg)]
-#[story_arg(seed = plain("build.rs", "fn main() {}"))]
-struct Tab {
-    /// The tab's label, in its button and its `data-lang`.
-    label: &'static str,
-    /// The code the site hands the tab.
-    code: String,
-    /// How the site hands it over: through `Code::html`, the tab builds
-    /// the markup; through `Code::text` (or as a string), it draws plain
-    /// text as written.
-    passed_as: Choice<PassedAs>,
-}
-
-/// A tab of plain text, passed through `Code::text`.
-fn plain(label: &'static str, code: &str) -> Tab {
-    Tab {
-        label,
-        code: code.into(),
-        passed_as: ways_to_pass().selected("Code::text"),
-    }
-}
-
-/// The tabs a site gives, to try their labels and code before they go
-/// into a site. They start as two: the first, shown when the page opens,
-/// holds a line of Rust as `pyle-highlight` gives it (its keyword and its
-/// string in the theme's syntax colors), and the second plain text,
-/// passed through `Code::text`. Add and Remove change how many there are.
+/// The tabs a site gives, each a label and its code, to try them before
+/// they go into a site. They start as two: the first, shown when the page
+/// opens, is `Html`, a line of Rust as `pyle-highlight` gives it (its
+/// keyword and its string in the theme's syntax colors), and the second
+/// plain `Text`. Each of a tab's `Text` and `Html` keeps code of its own,
+/// so the one not picked to start is empty. Add and Remove change how many
+/// tabs there are, and a tab added starts with no label and a line of
+/// `Text`.
 ///
 /// A site's build highlights its code, and hands the tab the result. An
 /// edit draws the tabs again.
 #[story(
     name = "Code tabs/Playground",
     tabs = vec![
-        Tab {
-            label: "main.rs",
-            code: LINE_HTML.into(),
-            passed_as: ways_to_pass(),
-        },
-        plain("Shell", "cargo add project-name"),
+        ("main.rs", Code::html(LINE_HTML)),
+        ("Shell", Code::text("cargo add project-name")),
     ]
 )]
-fn playground(tabs: Signal<Vec<Tab>>) -> impl IntoView {
+fn playground(tabs: Signal<Vec<(&'static str, Code)>>) -> impl IntoView {
     framed(StorySite::default().theme, move || {
-        let tabs = tabs
-            .get()
-            .into_iter()
-            .map(|tab| (tab.label, (tab.passed_as.value())(tab.code)))
-            .collect::<Vec<_>>();
-        in_a_column(view! { <CodeTabs tabs /> })
+        in_a_column(view! { <CodeTabs tabs=tabs.get() /> })
     })
 }
 
@@ -107,7 +75,7 @@ mod tests {
     use theoria::{ArgControl, Story};
 
     use super::*;
-    use crate::components::test_support::{control_of, drawn_after_edits};
+    use crate::components::test_support::{control_of, drawn_after_edits, type_into, write_code};
 
     /// The playground's list of tabs.
     fn tabs(story: &Story) -> theoria::ListControl {
@@ -117,7 +85,8 @@ mod tests {
         list
     }
 
-    /// The control of the field `name` of the playground's tab at `index`.
+    /// The control of the tab at `index` in the playground: its label
+    /// (`"0"`) or its code (`"1"`).
     fn field(story: &Story, index: usize, name: &str) -> ArgControl {
         let items = tabs(story).items();
         let ArgControl::Group(fields) = items[index].control() else {
@@ -129,27 +98,21 @@ mod tests {
             .control()
     }
 
-    /// Sets the text box of the field `name` of the playground's tab at
-    /// `index`.
-    fn write(story: &Story, index: usize, name: &str, value: &str) {
-        let ArgControl::Text(text) = field(story, index, name) else {
-            panic!("`{name}` in `tabs[{index}]` did not get a text box");
-        };
-        text.set(value.to_string());
-    }
-
     #[test]
     fn labels_edited_in_the_playground_are_the_tabs_labels_in_order() {
         let dom = drawn_after_edits(playground, |story| {
-            write(story, 0, "label", "main.rs");
-            write(story, 1, "label", "build.rs");
+            type_into(field(story, 0, "0"), "lib.rs");
+            type_into(field(story, 1, "0"), "build.rs");
         });
-        assert_eq!(dom.texts("[role=tab]"), ["main.rs", "build.rs"], "{dom}");
+        assert_eq!(dom.texts("[role=tab]"), ["lib.rs", "build.rs"], "{dom}");
     }
 
     #[test]
     fn a_tab_added_in_the_playground_is_drawn_after_the_others() {
-        let dom = drawn_after_edits(playground, |story| tabs(story).add());
+        let dom = drawn_after_edits(playground, |story| {
+            tabs(story).add();
+            type_into(field(story, 2, "0"), "build.rs");
+        });
         assert_eq!(
             dom.texts("[role=tab]"),
             ["main.rs", "Shell", "build.rs"],
@@ -158,13 +121,19 @@ mod tests {
     }
 
     #[test]
-    fn a_tab_added_in_the_playground_starts_as_plain_text() {
+    fn a_tab_added_in_the_playground_starts_as_a_line_of_plain_text() {
         let story = playground();
         tabs(&story).add();
-        let ArgControl::Choice(menu) = field(&story, 2, "passed_as") else {
-            panic!("`passed_as` in `tabs[2]` did not get a menu");
+        let ArgControl::Variant(code) = field(&story, 2, "1") else {
+            panic!("the code of `tabs[2]` did not get a menu of variants");
         };
-        assert_eq!(menu.labels()[menu.selected()], "Code::text");
+        let ArgControl::Text(text) = code.arg("0").expect("a field `0`").control() else {
+            panic!("the code of `tabs[2]` did not get a text box");
+        };
+        assert_eq!(
+            (code.labels()[code.selected()], text.get_untracked()),
+            ("Text", "fn main() {}".to_string())
+        );
     }
 
     #[test]
@@ -182,18 +151,15 @@ mod tests {
     #[test]
     fn code_edited_in_the_playground_s_first_tab_is_the_html_its_panel_is_handed() {
         let dom = drawn_after_edits(playground, |story| {
-            write(story, 0, "code", "<b>cargo</b> doc");
+            write_code(field(story, 0, "1"), "Html", "<b>cargo</b> doc");
         });
         assert_eq!(dom.texts("[role=tabpanel] > b"), ["cargo"], "{dom}");
     }
 
     #[test]
-    fn code_passed_as_a_string_in_the_playground_s_first_tab_is_drawn_markup_and_all() {
+    fn html_given_as_text_in_the_playground_s_first_tab_is_drawn_markup_and_all() {
         let dom = drawn_after_edits(playground, |story| {
-            let ArgControl::Choice(menu) = field(story, 0, "passed_as") else {
-                panic!("`passed_as` in `tabs[0]` did not get a menu");
-            };
-            menu.select(1);
+            write_code(field(story, 0, "1"), "Text", LINE_HTML);
         });
         assert_eq!(
             dom.find("[role=tabpanel]").text_content(),
