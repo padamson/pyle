@@ -8,8 +8,8 @@
 //! ```
 //! use leptos::prelude::*;
 //! use pyle::{
-//!     ButtonLink, CodeBlock, Hero, LandingPage, Prefix, Prose, PyleStyles, Section, Snapshot,
-//!     Theme, VersionSwitcher,
+//!     ButtonLink, CodeBlock, Hero, HeroTagline, LandingPage, Prefix, Prose, PyleStyles, Section,
+//!     Snapshot, Theme, VersionSwitcher,
 //! };
 //!
 //! #[component]
@@ -17,9 +17,10 @@
 //!     let current: Snapshot = "0.15.0".parse().expect("the build's SITE_VERSION");
 //!     view! {
 //!         <PyleStyles theme=Theme::default() />
-//!         <LandingPage>
+//!         <LandingPage current>
 //!             <VersionSwitcher current prefix=Prefix::new("/cqa-grader") />
-//!             <Hero title="cqa-grader" tagline="What it does, in a line.">
+//!             <Hero title="cqa-grader">
+//!                 <HeroTagline slot>"What it does, in a line."</HeroTagline>
 //!                 <ButtonLink href="https://github.com/padamson/cqa-grader" filled=true>
 //!                     "Source"
 //!                 </ButtonLink>
@@ -46,9 +47,9 @@ mod theme;
 mod versions;
 
 pub use components::{
-    Brand, ButtonLink, Card, CardFoot, CardGrid, Code, CodeBlock, CodeTabs, Columns,
-    DEFAULT_DEV_NOTICE, Hero, Icon, LandingPage, Lockup, Mark, Pill, Prose, Section, VersionBar,
-    VersionSwitcher, Wordmark, WordmarkPart, icons,
+    Badge, Brand, ButtonLink, Card, CardFoot, CardGrid, Code, CodeBlock, CodeTabs, Columns,
+    DEFAULT_DEV_NOTICE, Hero, HeroNote, HeroTagline, Icon, LandingPage, Lockup, Mark, Pill, Prose,
+    Section, Shows, VersionBar, VersionSwitcher, Wordmark, WordmarkPart, icons,
 };
 pub use pyle_core::{Manifest, Prefix, Snapshot, Version};
 pub use theme::{Palette, PyleStyles, Syntax, Theme, stylesheet};

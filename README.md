@@ -58,8 +58,8 @@ the site's sections in the order it wants them:
 ```rust
 use leptos::prelude::*;
 use pyle::{
-    ButtonLink, Hero, LandingPage, Prefix, Prose, PyleStyles, Section, Snapshot, Theme,
-    VersionSwitcher,
+    ButtonLink, Hero, HeroTagline, LandingPage, Prefix, Prose, PyleStyles, Section, Snapshot,
+    Theme, VersionSwitcher,
 };
 
 #[component]
@@ -67,9 +67,10 @@ fn App() -> impl IntoView {
     let current: Snapshot = env!("SITE_VERSION").parse().expect("dev or X.Y.Z");
     view! {
         <PyleStyles theme=Theme::default() />
-        <LandingPage>
+        <LandingPage current>
             <VersionSwitcher current prefix=Prefix::new("/cqa-grader") />
-            <Hero title="cqa-grader" tagline="What it does, in a line.">
+            <Hero title="cqa-grader">
+                <HeroTagline slot>"What it does, in a line."</HeroTagline>
                 <ButtonLink href="https://github.com/padamson/cqa-grader" filled=true>
                     "Source"
                 </ButtonLink>
@@ -85,8 +86,23 @@ fn App() -> impl IntoView {
 `LandingPage` paints the page in the theme's colors and stacks the
 sections; each section sets its own width. It also takes over the
 `<body>` that holds it: no margin, and the page's color behind the page.
+`current` is the build the page is (`dev` or a release, from the site's
+`SITE_VERSION`), and the sections read it from the page: the hero draws
+the badges for that build.
 pyle's own landing page (`crates/site`) is built this way and nothing
 else.
+
+The hero is the page's `<header>`, centered: the site's `Brand` as a lockup
+(`brand`), the `title`, a tagline and a note under it (the slots
+`<HeroTagline slot>` and `<HeroNote slot>`, which hold text, `<code>`, and
+links), a row of badges, and a row of links. Each part but the title is
+optional. A brand names the project, so under one the title says what
+the project does ("Architecture models that cannot drift"); a hero with
+no brand gives the name as its title. A `Badge` says on which builds it shows (`Shows::Always`,
+`OnDev`, or `OnRelease`), so main's build can say the crate is unreleased
+where a release shows its version on crates.io. The hero and its parts
+carry the ids the sites' tests read (`hero`, `hero-brand`, `hero-title`,
+`hero-tagline`, `hero-note`, and `hero-badges`); `id` renames them all.
 
 A hero's row holds links, or a `ButtonLink`, a link drawn as a button.
 A button is outlined, its words in `text` inside a faded `accent` border.
@@ -315,6 +331,7 @@ The design terms pyle's docs use, each linked to the type that draws it.
 | Term | Meaning |
 |---|---|
 | accent | The one color used for emphasis: a notice, the hero's links, a section's heading, code in prose, a filled button ([`Palette::accent`](crates/pyle/src/theme.rs)) |
+| badge | A small image that states one fact about the project, such as its version on crates.io or whether its CI passes ([`Badge`](crates/pyle/src/components/hero.rs)) |
 | brand | How a project is drawn where it is named: its mark, its wordmark, and the lockup of the two ([`Brand`](crates/pyle/src/components/brand.rs)) |
 | button link | A link drawn as a button, outlined, or filled for the call to action ([`ButtonLink`](crates/pyle/src/components/button_link.rs)) |
 | call to action | The one link on a page a visitor should follow first, drawn as a filled button ([`ButtonLink`](crates/pyle/src/components/button_link.rs), with `filled`) |
@@ -326,7 +343,7 @@ The design terms pyle's docs use, each linked to the type that draws it.
 | foot | What a card holds at its bottom, ending on one line with the feet of the cards beside it ([`CardFoot`](crates/pyle/src/components/card.rs)) |
 | glyph | A small drawn symbol, such as an arrow or a project's logo |
 | highlighted code | Code drawn with each token in its own color, set by the site's build before the page loads ([`Syntax`](crates/pyle/src/theme.rs)) |
-| hero | The opening section of a landing page: the name, what it does in a line, and the main links ([`Hero`](crates/pyle/src/components/hero.rs)) |
+| hero | The opening section of a landing page: the brand, the name, what it does, its badges, and the main links ([`Hero`](crates/pyle/src/components/hero.rs)) |
 | icon | A glyph drawn in the color of the text around it ([`Icon`](crates/pyle/src/components/icon.rs)) |
 | lockup | A brand's mark and wordmark side by side, as one image ([`Lockup`](crates/pyle/src/components/brand.rs)) |
 | mark | A brand's glyph, drawn alone or beside its wordmark ([`Mark`](crates/pyle/src/components/brand.rs)) |
@@ -337,6 +354,7 @@ The design terms pyle's docs use, each linked to the type that draws it.
 | section | One titled part of a landing page, such as Install ([`Section`](crates/pyle/src/components/section.rs)) |
 | surface | A background a bar or a panel sits on, set off from the page's ([`Palette::surface`](crates/pyle/src/theme.rs)) |
 | tab | One of a row of labels above a box; picking it shows its content there ([`CodeTabs`](crates/pyle/src/components/code_tabs.rs)) |
+| tagline | What a project does, in a sentence or two under the hero's title ([`HeroTagline`](crates/pyle/src/components/hero.rs)) |
 | theme | A site's whole look: its palettes, corner radius, and font ([`Theme`](crates/pyle/src/theme.rs)) |
 | token | One piece of highlighted code that takes a color of its own: a keyword, a string, a comment, a constant, or a function's or a type's name ([`Syntax`](crates/pyle/src/theme.rs)) |
 | wordmark | A project's name set in its brand's faces, in parts, each in the `accent` or in `text` ([`Wordmark`](crates/pyle/src/components/brand.rs)) |

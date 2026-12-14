@@ -25,8 +25,9 @@ use leptos::prelude::*;
 use playwright_rs::expect;
 use playwright_rs::protocol::{Page, Viewport};
 use pyle::{
-    Brand, ButtonLink, Card, CardFoot, CardGrid, CodeBlock, CodeTabs, Columns, Hero, Icon, Lockup,
-    Pill, Prefix, Prose, Section, Snapshot, Theme, Version, VersionBar, WordmarkPart, icons,
+    Brand, ButtonLink, Card, CardFoot, CardGrid, CodeBlock, CodeTabs, Columns, Hero, HeroNote,
+    HeroTagline, Icon, Lockup, Pill, Prefix, Prose, Section, Snapshot, Theme, Version, VersionBar,
+    WordmarkPart, icons,
 };
 
 /// The site's utility on the bar, in Tailwind's arbitrary-value form so
@@ -162,8 +163,13 @@ const BRAND: Brand = Brand {
     gap: "0.3em",
 };
 
+/// A tagline longer than a line of the hero's column.
+const TAGLINE: &str = "What the project does, in more words than fit on one line of the \
+     hero's column, so the paragraph is as wide as its rules let it be and \
+     its width can be read.";
+
 /// A page holding `site_css`, then pyle's stylesheet, then the bar with
-/// `class` on it, a hero with two links ([`ICON_LINK`], then
+/// `class` on it, a hero with a tagline ([`TAGLINE`]), a note, two links ([`ICON_LINK`], then
 /// [`PLAIN_LINK`], whose words are in two elements) and two buttons
 /// ([`FILLED_BUTTON`], then [`OUTLINED_BUTTON`], holding an icon), the
 /// section `#wide` (a paragraph with a code span, a link, and a code span
@@ -186,6 +192,8 @@ fn page_with(site_css: &str, class: &'static str) -> String {
                 class
             />
             <Hero title="Project name">
+                <HeroTagline slot>{TAGLINE}</HeroTagline>
+                <HeroNote slot>"A note."</HeroNote>
                 <a href="#source">
                     <Icon path=icons::GITHUB />
                     "Source"
@@ -850,6 +858,39 @@ async fn a_note_is_in_the_theme_s_muted_text_faded_to_80_percent() -> Result<()>
             .to_have_css("color", PYLE_TEXT_MUTED_FADED)
             .await
             .context("the note is in text_muted at 80%")
+    })
+    .await
+}
+
+/// The hero's tagline is prose, and prose's rule would let it run 48rem.
+#[tokio::test]
+#[ignore = "needs Chromium; run with --run-ignored all"]
+async fn the_hero_s_tagline_is_42rem_wide_where_prose_s_would_be_48rem() -> Result<()> {
+    on(page_with("", ""), async |page: &Page| {
+        let width = drawn_width(page, "#hero-tagline").await?;
+        ensure!(
+            (width - 672.0).abs() < 0.5,
+            "the tagline is {width}px wide, not 42rem (672px)"
+        );
+        Ok(())
+    })
+    .await
+}
+
+/// The default theme's light `text_muted` faded to 60%, as a computed
+/// style.
+const PYLE_TEXT_MUTED_FADED_MORE: &str = "color(srgb 0.34902 0.388235 0.431373 / 0.6)";
+
+/// The hero's note is prose, and prose's rule would draw it in
+/// `text_muted`, as bright as the tagline above it.
+#[tokio::test]
+#[ignore = "needs Chromium; run with --run-ignored all"]
+async fn the_hero_s_note_is_in_the_theme_s_muted_text_faded_to_60_percent() -> Result<()> {
+    on(page_with("", ""), async |page: &Page| {
+        expect(page.locator("#hero-note"))
+            .to_have_css("color", PYLE_TEXT_MUTED_FADED_MORE)
+            .await
+            .context("the note is in text_muted at 60%")
     })
     .await
 }

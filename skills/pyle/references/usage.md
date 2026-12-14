@@ -39,16 +39,37 @@ of intent, and the mistake a first use makes.
 
 ## Page and sections
 
-- `<LandingPage>{sections}</LandingPage>`: the page, in the theme's page
-  color, text color, and font, with the sections stacked top to bottom in
-  the order given. Optional: `class`. It lays out nothing inside a
+- `<LandingPage current>{sections}</LandingPage>`: the page, in the
+  theme's page color, text color, and font, with the sections stacked top
+  to bottom in the order given. `current` is the build the page is, the
+  `Snapshot` the site parses from `SITE_VERSION`, the same one the version
+  switcher takes; the sections read it from the page. Optional: `class`. It lays out nothing inside a
   section; each section sets its own width. On the `<body>` that holds it,
   it zeroes the margin and sets the page's color, and with a `dark` palette
   it sets `color-scheme: light dark` on the root.
-- `<Hero title tagline>{links}</Hero>`: the opening section. `tagline` and
-  the children (links or buttons, in a row under the tagline) are
-  optional. Also takes `class`. A plain link in the row is underlined in
-  the `accent`; a `ButtonLink` keeps its own look.
+- `<Hero title brand badges>{slots and links}</Hero>`: the opening
+  section and the page's `<header>`, every part centered: the
+  `Brand` as its lockup, the `title` (the `<h1>`), then the slots
+  `<HeroTagline slot>` and `<HeroNote slot>` (prose: text, `<code>`, and
+  links), the badges, and the children (links or buttons) in a row. Only
+  `title` is required; a part not given is not drawn. Under a `brand`,
+  which names the project, the title says what the project does in a few
+  words; with no brand, the title is the name. Also takes `id`
+  (default `hero`; the parts are `<id>-brand`, `<id>-title`,
+  `<id>-tagline`, `<id>-note`, and `<id>-badges`) and `class`. A plain link
+  in the row is underlined in the `accent`; a `ButtonLink` keeps its own
+  look. The title is in `text`; a site that wants another color writes a
+  rule for `#hero-title` in its own stylesheet, which outranks pyle's
+  layer.
+- `Badge { src, alt, href, shows }`: one badge image, in its link when
+  `href` is `Some`. `shows` is `Shows::Always`, `Shows::OnDev`, or
+  `Shows::OnRelease`: the hero draws the badges for the page's `current`,
+  in the order given, and outside a `LandingPage` only the `Always` ones.
+  A site writes its badges as a `const &[Badge]`, with the URLs as
+  literals (`concat!` with `env!` builds one from a version the build
+  knows).
+- First-use mistake: checking `SITE_VERSION` in the site to pick a
+  badge. Give both badges, each with its `shows`, and the page picks.
 - `<ButtonLink href>{icon and words}</ButtonLink>`: a link drawn as a
   button, outlined (words in `text`, a border of the `accent` faded to
   half, the full `accent` under the pointer). `filled=true` is the call to
@@ -187,8 +208,9 @@ of intent, and the mistake a first use makes.
 - As an agent: write the `Theme` in the site, then check it where the site
   shows it, in the site's theoria gallery (below) or the built site. The
   fields and what draws with each: `page` behind the whole page, with the
-  hero's title (`text`), tagline (`text_muted`), and links (`accent`) on
-  it; `surface` behind a bar, `surface_strong` behind a control on it,
+  hero's lockup (mark and accented wordmark parts in `accent`, the rest
+  in `text`), title (`text`), tagline (`text_muted`), note (`text_muted`
+  at 60%), and links (`accent`) on it; `surface` behind a bar, `surface_strong` behind a control on it,
   `border` around both, `text` and `text_muted` (labels) on `surface`,
   `text_muted` for prose and (at 80%) for a note,
   `accent` for a notice and its link, a section's heading, code in
@@ -268,6 +290,8 @@ README's Terms list. A component that brings in a new one adds it to both
 and here.
 
 - **accent**: the one color used for emphasis (`Palette::accent`).
+- **badge**: a small image that states one fact about the project, such
+  as its version on crates.io or whether its CI passes (`Badge`).
 - **brand**: how a project is drawn where it is named: its mark, its
   wordmark, and the lockup of the two (`Brand`).
 - **button link**: a link drawn as a button, outlined, or filled for the
@@ -302,6 +326,8 @@ and here.
 - **surface**: a background a bar or a panel sits on (`Palette::surface`).
 - **tab**: one of a row of labels above a box; picking it shows its
   content there (`CodeTabs`).
+- **tagline**: what a project does, in a sentence or two under the
+  hero's title (`HeroTagline`).
 - **theme**: a site's whole look (`Theme`).
 - **token**: one piece of highlighted code that takes a color of its own:
   a keyword, a string, a comment, a constant, or a function's or a type's

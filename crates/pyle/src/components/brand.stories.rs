@@ -131,14 +131,15 @@ pub fn for_site(site: StorySite) -> Vec<Story> {
 
 /// The playground's brand: [`Brand`] as a site writes it, with a list in
 /// place of the slice, since theoria has a control for a `Vec` and none
-/// for a slice.
-mod arg {
+/// for a slice. The hero's playground takes one too.
+pub(crate) mod arg {
     use theoria::StoryArg;
 
     use crate::WordmarkPart;
 
     #[derive(Clone, Debug, StoryArg)]
-    pub(super) struct Brand {
+    #[story_arg(seed = Brand::of(super::SAMPLE))]
+    pub(crate) struct Brand {
         /// The project's name, which a screen reader reads in place of the
         /// brand.
         name: &'static str,
@@ -161,7 +162,7 @@ mod arg {
 
     impl Brand {
         /// `brand`, as the playground's controls start on it.
-        pub(super) fn of(brand: crate::Brand) -> Self {
+        pub(crate) fn of(brand: crate::Brand) -> Self {
             Self {
                 name: brand.name,
                 mark: brand.mark,
@@ -175,7 +176,7 @@ mod arg {
         /// The brand the controls hold, as the components take it. The
         /// parts are leaked, for as long as the gallery runs, as theoria
         /// leaks an edited `&'static str`.
-        pub(super) fn drawn(self) -> crate::Brand {
+        pub(crate) fn drawn(self) -> crate::Brand {
             crate::Brand {
                 name: self.name,
                 mark: self.mark,

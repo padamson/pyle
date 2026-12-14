@@ -24,7 +24,7 @@ pub use card::{Card, CardFoot};
 pub use card_grid::{CardGrid, Columns};
 pub use code_block::{Code, CodeBlock};
 pub use code_tabs::CodeTabs;
-pub use hero::Hero;
+pub use hero::{Badge, Hero, HeroNote, HeroTagline, Shows};
 pub use icon::{Icon, icons};
 pub use landing_page::LandingPage;
 pub use pill::Pill;
@@ -183,6 +183,11 @@ pub(crate) mod test_support {
             .arg(arg)
             .unwrap_or_else(|| panic!("no arg `{arg}`"))
             .control()
+    }
+
+    /// The alt text of each badge a hero in `dom` draws, in order.
+    pub(crate) fn badges_drawn(dom: &Dom) -> Vec<Option<&str>> {
+        dom.attrs(".pyle-hero-badges img", "alt")
     }
 
     /// Every class an element of `dom` carries that has no rule in pyle's stylesheet. A

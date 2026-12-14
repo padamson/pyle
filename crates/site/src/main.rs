@@ -4,8 +4,8 @@
 
 use leptos::prelude::*;
 use pyle::{
-    ButtonLink, Code, CodeBlock, CodeTabs, Hero, Icon, LandingPage, Prefix, Prose, PyleStyles,
-    Section, Snapshot, VersionSwitcher, icons,
+    ButtonLink, Code, CodeBlock, CodeTabs, Hero, HeroTagline, Icon, LandingPage, Prefix, Prose,
+    PyleStyles, Section, Snapshot, VersionSwitcher, icons,
 };
 
 /// The snapshot this build is, from `SITE_VERSION` at build time.
@@ -34,12 +34,12 @@ fn App() -> impl IntoView {
     let current: Snapshot = SITE_VERSION.parse().expect("build.rs checked SITE_VERSION");
     view! {
         <PyleStyles />
-        <LandingPage>
+        <LandingPage current>
             <VersionSwitcher current prefix=Prefix::new(PREFIX) />
-            <Hero
-                title="pyle"
-                tagline="The Leptos components my project landing pages are built from, so a fix lands once for every site."
-            >
+            <Hero title="pyle">
+                <HeroTagline slot>
+                    "The Leptos components my project landing pages are built from, so a fix lands once for every site."
+                </HeroTagline>
                 <ButtonLink href="https://github.com/padamson/pyle" filled=true>
                     <Icon path=icons::GITHUB />
                     "Source"

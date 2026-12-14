@@ -24,10 +24,11 @@ const START: Theme = Theme {
 /// that draws with every field: the bar on `surface`, the label in
 /// `text_muted`, the menu on `surface_strong` with `border` and `radius`,
 /// the notice in `accent`, and its link in `accent_hover` under the pointer.
-/// The hero's title is in `text`, its tagline in `text_muted`, and its
-/// buttons are a filled one, in `on_accent` on `accent` (`accent_hover`
-/// under the pointer), and two outlined ones, in `text` inside a faded
-/// `accent` border at twice the `radius`. The section's heading is in
+/// The hero's lockup has its mark and the wordmark's first part in
+/// `accent` and the rest in `text`, its title is in `text`, its tagline in
+/// `text_muted`, and its buttons are a filled one, in `on_accent` on
+/// `accent` (`accent_hover` under the pointer), and two outlined ones, in
+/// `text` inside a faded `accent` border at twice the `radius`. The section's heading is in
 /// `accent`, its words in `text_muted`, its code in `accent`, and its link
 /// in `link`. Its two code blocks are on `code`, each with a border and a
 /// caption in `accent`, at twice the `radius`: the first plain text in
@@ -39,12 +40,9 @@ const START: Theme = Theme {
 /// that one with the system set to dark.
 #[story(name = "Theme/Playground", theme = START)]
 fn playground(theme: Signal<Theme>) -> impl IntoView {
-    let StorySite {
-        prefix, dev_notice, ..
-    } = StorySite::default();
     view! {
         <PyleStyles theme />
-        {sample_sections(prefix, dev_notice)}
+        {sample_sections(StorySite::default())}
     }
 }
 

@@ -7,10 +7,10 @@ use pyle_core::{Manifest, Prefix, Snapshot, Version};
 use theoria::Stories;
 
 use super::{
-    Brand, Code, CodeBlock, DEFAULT_DEV_NOTICE, Hero, LandingPage, Prose, Section, brand_stories,
-    button_link_stories, card_grid_stories, card_stories, code_block_stories, code_tabs_stories,
-    hero_stories, icon_stories, landing_page_stories, pill_stories, prose_stories, section_stories,
-    version_bar_stories,
+    Brand, Code, CodeBlock, DEFAULT_DEV_NOTICE, Hero, HeroTagline, LandingPage, Prose, Section,
+    brand_stories, button_link_stories, card_grid_stories, card_stories, code_block_stories,
+    code_tabs_stories, hero_stories, icon_stories, landing_page_stories, pill_stories,
+    prose_stories, section_stories, version_bar_stories,
 };
 use crate::{Palette, PyleStyles, Theme};
 
@@ -30,7 +30,8 @@ pub struct StorySite {
     pub dev_notice: &'static str,
     /// The site's look.
     pub theme: Theme,
-    /// The site's brand, which the brand's stories draw.
+    /// The site's brand, which the brand's stories draw and the hero opens
+    /// with.
     pub brand: Brand,
 }
 
@@ -107,19 +108,24 @@ pub(crate) fn in_each_palette<V: IntoView>(theme: Theme, draw: impl Fn() -> V) -
 pub(crate) fn sample_page(site: StorySite) -> impl IntoView {
     view! {
         <PyleStyles theme=site.theme />
-        {sample_sections(site.prefix, site.dev_notice)}
+        {sample_sections(site)}
     }
 }
 
-/// pyle's sections in the order a site would give them, for a site served
-/// under `prefix` whose bar says `dev_notice` on main's build, with no
+/// pyle's sections in the order `site` would give them, with no
 /// stylesheet of their own: what [`sample_page`] and the theme playground
 /// draw. A section added to pyle joins it here.
 ///
-/// The bar starts on an older release, the state that draws with the most
-/// of the theme, with its navigation stubbed as [`version_bar_stories`] has
-/// it.
-pub(crate) fn sample_sections(prefix: &'static str, dev_notice: &'static str) -> impl IntoView {
+/// The page is an older release, the state in which the bar draws with the
+/// most of the theme, with its navigation stubbed as
+/// [`version_bar_stories`] has it. The hero opens with the site's brand.
+pub(crate) fn sample_sections(site: StorySite) -> impl IntoView {
+    let StorySite {
+        prefix,
+        dev_notice,
+        brand,
+        ..
+    } = site;
     let older = Version::new(0, 14, 0);
     let newest = Version::new(0, 15, 0);
     let bar = version_bar_stories::stubbed_bar(
@@ -129,9 +135,10 @@ pub(crate) fn sample_sections(prefix: &'static str, dev_notice: &'static str) ->
         dev_notice.to_string(),
     );
     view! {
-        <LandingPage>
+        <LandingPage current=Snapshot::Release(older)>
             {bar}
-            <Hero title="Project name" tagline="What the project does, in a line or two.">
+            <Hero title="What it does, in a few words" brand badges=hero_stories::SAMPLE_BADGES>
+                <HeroTagline slot>"How the project does it, in a line or two."</HeroTagline>
                 {button_link_stories::sample_buttons()}
             </Hero>
             <Section id="install" title="Install">
@@ -159,7 +166,7 @@ pub fn stories() -> Stories {
     landing_page_stories::for_site(StorySite::default())
         .into_iter()
         .chain(version_bar_stories::stories())
-        .chain(hero_stories::for_site(StorySite::default()))
+        .chain(hero_stories::stories())
         .chain(section_stories::stories())
         .chain(prose_stories::stories())
         .chain(code_block_stories::stories())
@@ -207,7 +214,7 @@ pub fn stories() -> Stories {
 /// # let under = groups.map(|group| names.iter().filter(|name| name.starts_with(group)).count());
 /// # assert_eq!(
 /// #     (under, names.len()),
-/// #     ([1, 5, 2, 2, 2, 2, 2, 1, 2, 3, 1, 1, 4], 28),
+/// #     ([1, 5, 3, 2, 2, 2, 2, 1, 2, 3, 1, 1, 4], 29),
 /// #     "{names:?}"
 /// # );
 /// ```
