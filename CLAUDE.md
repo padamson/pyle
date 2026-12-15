@@ -32,7 +32,7 @@ The workspace has one crate per job:
   output as it is now.
 - `crates/pyle-cli`: the `pyle` binary, which copies a build into a
   static site one folder per version and writes `versions.json` and the
-  root redirect. Checking out and pushing the site stay in each site's
+  root redirect, and draws a brand's files from its `brand.toml`. Checking out and pushing the site stay in each site's
   workflow.
 - `crates/site`: pyle's own landing page, built with Trunk from pyle's
   components and nothing else, its highlighted code from `snippets/`

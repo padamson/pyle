@@ -181,6 +181,14 @@ of intent, and the mistake a first use makes.
   "Brand/Playground" in pyle's gallery designs a brand by hand, with a
   Copy button for the result as Rust (a list where the site writes
   `&[..]`).
+- `pyle brand brand/brand.toml`: writes `mark.svg` (the mark in the light
+  accent) and `favicon.svg` (the mark in the light accent, and in the dark
+  one under `prefers-color-scheme: dark`) beside the spec. The spec holds
+  `name`, `mark` (the same path data as the `Brand` `const`), and
+  `[light]` and `[dark]` tables with a hex `accent` each. A blank name,
+  a mark that is not path data (a move first, and it may break over
+  lines), a color that is not hex, or a key it does not know is refused,
+  and nothing is written. The site's `index.html` links `favicon.svg`.
 - `<Icon path />`: one glyph from SVG path data on a 24-unit square,
   filled in the color of the text around it. `pyle::icons` holds the ones
   pyle's sections use (`GITHUB`, `DOCS_RS`, `TICK`, `BOX`, `CLOSE`, `CHEVRON_DOWN`); a
@@ -306,6 +314,8 @@ and here.
 - **chevron**: a V-shaped arrow (`icons::CHEVRON_DOWN`).
 - **code block**: lines of code set apart from the words around them, in
   a box and a monospace font (`CodeBlock`).
+- **favicon**: the small image a browser shows for a site in its tab
+  and its bookmarks: the brand's mark, drawn by `pyle brand`.
 - **foot**: what a card holds at its bottom, ending on one line with the
   feet of the cards beside it (`CardFoot`).
 - **glyph**: a small drawn symbol, such as an arrow or a project's logo.

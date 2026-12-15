@@ -227,6 +227,35 @@ the lockup and the mark at a favicon's 16 pixels in light and dark side
 by side, and the panel gives the brand as Rust, with a Copy button (its
 parts come out as a list, which the `const` writes as `&[..]`).
 
+The brand's files are drawn from a spec, `brand/brand.toml`, by the
+`pyle` binary (installed as in "Deploying a versioned site", below). It
+writes `mark.svg`, the mark in the light accent, and `favicon.svg`, the
+same mark in the dark accent when the browser prefers a dark scheme,
+into the spec's folder. The spec repeats the mark's path data, so keep it
+the same as the `Brand` `const`'s; it may break over lines, as a TOML
+`"""` string. Colors are hex, `#rgb` or `#rrggbb`. A spec with a blank
+name, a mark that is not path data, a color that is not hex, or a key
+`pyle brand` does not know is refused, and nothing is written.
+
+```toml
+name = "project-name"
+mark = "M3 3h18v18H3z"
+
+[light]
+accent = "#c0392b"
+
+[dark]
+accent = "#f2d16b"
+```
+
+```bash
+pyle brand brand/brand.toml
+```
+
+The site's `index.html` links the favicon (`<link rel="icon"
+type="image/svg+xml" href="favicon.svg">`, at the path its build copies it
+to).
+
 ## Using the version switcher
 
 The switcher takes the snapshot this build is and the path the site is
@@ -340,6 +369,7 @@ The design terms pyle's docs use, each linked to the type that draws it.
 | card grid | Cards in rows, a set number to a row once the window is wide enough ([`CardGrid`](crates/pyle/src/components/card_grid.rs)) |
 | chevron | A V-shaped arrow; pyle's points down, for a menu that opens ([`icons::CHEVRON_DOWN`](crates/pyle/src/components/icon.rs)) |
 | code block | Lines of code set apart from the words around them, in a box and a monospace font ([`CodeBlock`](crates/pyle/src/components/code_block.rs)) |
+| favicon | The small image a browser shows for a site in its tab and its bookmarks: the brand's mark, drawn by `pyle brand` ([`brand`](crates/pyle-cli/src/brand.rs)) |
 | foot | What a card holds at its bottom, ending on one line with the feet of the cards beside it ([`CardFoot`](crates/pyle/src/components/card.rs)) |
 | glyph | A small drawn symbol, such as an arrow or a project's logo |
 | highlighted code | Code drawn with each token in its own color, set by the site's build before the page loads ([`Syntax`](crates/pyle/src/theme.rs)) |

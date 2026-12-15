@@ -5,6 +5,9 @@
 //!
 //! It works on a directory. Checking out the branch that serves the site
 //! (`gh-pages`) and pushing it stay with the workflow.
+//!
+//! [`brand()`] draws a brand's `mark.svg` and `favicon.svg` from its
+//! `brand.toml`.
 
 use std::fmt;
 use std::fs;
@@ -13,11 +16,15 @@ use std::path::{Path, PathBuf};
 
 use pyle_core::{MANIFEST_FILE, Manifest, Prefix, Snapshot, Version};
 
+mod brand;
+pub use brand::{Refused, SpecError, brand};
+
 /// The file name of the root redirect, and of the page a build must have
 /// for the redirect to land on.
 pub const INDEX_FILE: &str = "index.html";
 
-/// Why a deploy step failed, naming the path or input at fault.
+/// Why a deploy step or a brand's drawing failed, naming the path or
+/// input at fault.
 #[derive(Debug)]
 pub enum Error {
     /// A file operation on `path` failed.
@@ -44,6 +51,10 @@ pub enum Error {
     /// The site has no release folder and no `dev/`, so the root has
     /// nowhere to redirect.
     NothingDeployed(PathBuf),
+    /// Something other than a file is where `pyle brand` writes a drawing.
+    NotAFile(PathBuf),
+    /// The brand's spec at `path` is not one `pyle brand` can read.
+    Spec { path: PathBuf, source: SpecError },
 }
 
 impl fmt::Display for Error {
@@ -78,6 +89,12 @@ impl fmt::Display for Error {
                 "the site {} has no v<version>/ or dev/ folder for the root to redirect to",
                 site.display()
             ),
+            Self::NotAFile(path) => write!(
+                f,
+                "{} is not a file; pyle brand writes its drawings as files",
+                path.display()
+            ),
+            Self::Spec { path, source } => write!(f, "{}: {source}", path.display()),
         }
     }
 }
@@ -880,7 +897,12 @@ mod tests {
             },
             Error::NotAFileOrFolder(path.clone()),
             Error::NoIndex(path.clone()),
-            Error::NothingDeployed(path),
+            Error::NothingDeployed(path.clone()),
+            Error::NotAFile(path.clone()),
+            Error::Spec {
+                source: SpecError::Refused(Refused::Mark("e".into())),
+                path,
+            },
         ];
         for err in errors {
             let shown = err.to_string();

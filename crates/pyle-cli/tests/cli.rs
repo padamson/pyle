@@ -199,3 +199,80 @@ fn manifest_lists_the_releases_already_in_the_site() {
         "{\n  \"latest\": \"0.10.0\",\n  \"versions\": [\n    \"0.10.0\",\n    \"0.9.0\"\n  ]\n}\n"
     );
 }
+
+const SPEC: &str = r##"name = "project-name"
+mark = "M3 3h18v18H3z"
+
+[light]
+accent = "#c0392b"
+
+[dark]
+accent = "#f2d16b"
+"##;
+
+/// A brand folder holding `brand.toml`.
+struct BrandDir(TempDir);
+
+impl BrandDir {
+    fn with_spec(spec: &str) -> Self {
+        let dir = TempDir::new().unwrap();
+        fs::write(dir.path().join("brand.toml"), spec).unwrap();
+        Self(dir)
+    }
+
+    fn brand(&self) -> Output {
+        run(pyle().arg("brand").arg(self.0.path().join("brand.toml")))
+    }
+
+    /// The files in the folder, sorted.
+    fn files(&self) -> Vec<String> {
+        let mut names: Vec<String> = fs::read_dir(self.0.path())
+            .unwrap()
+            .map(|e| e.unwrap().file_name().to_string_lossy().into_owned())
+            .collect();
+        names.sort();
+        names
+    }
+}
+
+#[test]
+fn brand_writes_the_mark_and_the_favicon_beside_the_spec() {
+    let brand = BrandDir::with_spec(SPEC);
+    ok(brand.brand());
+    assert_eq!(brand.files(), ["brand.toml", "favicon.svg", "mark.svg"]);
+}
+
+#[test]
+fn brand_reports_each_file_it_wrote() {
+    let brand = BrandDir::with_spec(SPEC);
+    let out = ok(brand.brand());
+    let expected: Vec<String> = ["mark.svg", "favicon.svg"]
+        .iter()
+        .map(|f| format!("wrote {}", brand.0.path().join(f).display()))
+        .collect();
+    assert_eq!(
+        String::from_utf8_lossy(&out.stdout)
+            .lines()
+            .collect::<Vec<_>>(),
+        expected,
+        "{}",
+        report(&out)
+    );
+}
+
+fn misspelled() -> BrandDir {
+    BrandDir::with_spec(&SPEC.replace("mark =", "marks ="))
+}
+
+#[test]
+fn a_brand_spec_that_does_not_parse_fails() {
+    let out = misspelled().brand();
+    assert_eq!(out.status.code(), Some(1), "{}", report(&out));
+}
+
+#[test]
+fn a_brand_spec_that_does_not_parse_writes_nothing() {
+    let brand = misspelled();
+    let out = brand.brand();
+    assert_eq!(brand.files(), ["brand.toml"], "{}", report(&out));
+}

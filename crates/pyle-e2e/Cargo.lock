@@ -1931,7 +1931,9 @@ dependencies = [
  "clap",
  "html-escape",
  "pyle-core",
+ "serde",
  "serde_json",
+ "toml",
 ]
 
 [[package]]
