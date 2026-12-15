@@ -187,6 +187,12 @@ user-id = 33035 # Taiki Endo (taiki-e)
 start = "2020-10-05"
 end = "2027-11-17"
 
+[[trusted.harfrust]]
+criteria = "safe-to-deploy"
+user-id = 299582 # Behdad Esfahbod (behdad)
+start = "2025-06-10"
+end = "2027-12-15"
+
 [[trusted.hashbrown]]
 criteria = "safe-to-deploy"
 user-id = 2915 # Amanieu d'Antras (Amanieu)

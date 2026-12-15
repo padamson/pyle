@@ -33,8 +33,8 @@ enum Command {
         #[command(flatten)]
         site: Site,
     },
-    /// Draw a brand's mark and favicon from its spec, into the spec's
-    /// folder
+    /// Draw a brand's mark, favicon, and lockups from its spec, into the
+    /// spec's folder
     Brand {
         /// The brand's spec, such as `brand/brand.toml`
         spec: PathBuf,

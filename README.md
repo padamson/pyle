@@ -229,23 +229,56 @@ parts come out as a list, which the `const` writes as `&[..]`).
 
 The brand's files are drawn from a spec, `brand/brand.toml`, by the
 `pyle` binary (installed as in "Deploying a versioned site", below). It
-writes `mark.svg`, the mark in the light accent, and `favicon.svg`, the
-same mark in the dark accent when the browser prefers a dark scheme,
-into the spec's folder. The spec repeats the mark's path data, so keep it
-the same as the `Brand` `const`'s; it may break over lines, as a TOML
-`"""` string. Colors are hex, `#rgb` or `#rrggbb`. A spec with a blank
-name, a mark that is not path data, a color that is not hex, or a key
-`pyle brand` does not know is refused, and nothing is written.
+writes four files into the spec's folder:
+
+- `mark.svg`, the mark in the light accent;
+- `favicon.svg`, the same mark, in the dark accent when the browser
+  prefers a dark scheme;
+- `lockup-light.svg` and `lockup-dark.svg`, the lockup in each palette's
+  colors with its letters as outlines, for a page that loads no fonts
+  (a GitHub README, say).
+
+The spec repeats the `Brand` `const`: keep the mark's path data,
+`mark_size`, `gap`, and the parts' text and accents the same as the
+`const`'s. The mark may break over lines, as a TOML `"""` string. Each
+part names the font it is set in, a TrueType or OpenType file (not a
+woff2, so give the font the woff2 was made from), from the spec's folder,
+and the value of any axis it sets, such as `wght`. Parts side by side in
+one font at the same axes are shaped together, as the browser shapes
+them, so a pair is kerned across the join, and the mark is centred on
+the middle of the first part's capitals. Colors are hex, `#rgb` or
+`#rrggbb`.
+
+A spec with a blank name, a mark that is not path data, a length not
+from 0 to 100 `em`, no wordmark, a color that is not hex, or a key
+`pyle brand` does not know is refused, and so is a font that cannot be
+read, that lacks an axis a part sets (or sets it outside its range), or
+that lacks a letter of its part or an outline for one. Either way
+nothing is written.
 
 ```toml
 name = "project-name"
 mark = "M3 3h18v18H3z"
+mark_size = "1.25em"
+gap = "0.3em"
+
+[[wordmark]]
+text = "project"
+font = "fonts-src/Display-Bold.ttf"
+accent = true
+
+[[wordmark]]
+text = "name"
+font = "fonts-src/Body[wght].ttf"
+axes = { wght = 700 }
 
 [light]
 accent = "#c0392b"
+text = "#1f2a44"
 
 [dark]
 accent = "#f2d16b"
+text = "#f3f1e8"
 ```
 
 ```bash
@@ -375,7 +408,7 @@ The design terms pyle's docs use, each linked to the type that draws it.
 | highlighted code | Code drawn with each token in its own color, set by the site's build before the page loads ([`Syntax`](crates/pyle/src/theme.rs)) |
 | hero | The opening section of a landing page: the brand, the name, what it does, its badges, and the main links ([`Hero`](crates/pyle/src/components/hero.rs)) |
 | icon | A glyph drawn in the color of the text around it ([`Icon`](crates/pyle/src/components/icon.rs)) |
-| lockup | A brand's mark and wordmark side by side, as one image ([`Lockup`](crates/pyle/src/components/brand.rs)) |
+| lockup | A brand's mark and wordmark side by side, as one image ([`Lockup`](crates/pyle/src/components/brand.rs)); `pyle brand` draws it as SVG ([`brand`](crates/pyle-cli/src/brand.rs)) |
 | mark | A brand's glyph, drawn alone or beside its wordmark ([`Mark`](crates/pyle/src/components/brand.rs)) |
 | note | A paragraph of prose that adds a detail to the part above it, set smaller and fainter ([`Prose`](crates/pyle/src/components/prose.rs)) |
 | palette | The named colors a theme gives a site: `page`, `surface`, `accent`, and the rest ([`Palette`](crates/pyle/src/theme.rs)) |

@@ -202,21 +202,36 @@ fn manifest_lists_the_releases_already_in_the_site() {
 
 const SPEC: &str = r##"name = "project-name"
 mark = "M3 3h18v18H3z"
+mark_size = "1em"
+gap = "0.3em"
+
+[[wordmark]]
+text = "pyle"
+font = "cabin.ttf"
+axes = { wght = 700 }
+accent = true
 
 [light]
 accent = "#c0392b"
+text = "#1f2a44"
 
 [dark]
 accent = "#f2d16b"
+text = "#f3f1e8"
 "##;
 
-/// A brand folder holding `brand.toml`.
+/// A brand folder holding `brand.toml` and the font its wordmark names.
 struct BrandDir(TempDir);
 
 impl BrandDir {
     fn with_spec(spec: &str) -> Self {
         let dir = TempDir::new().unwrap();
         fs::write(dir.path().join("brand.toml"), spec).unwrap();
+        fs::copy(
+            Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/fonts/cabin.ttf"),
+            dir.path().join("cabin.ttf"),
+        )
+        .unwrap();
         Self(dir)
     }
 
@@ -236,20 +251,35 @@ impl BrandDir {
 }
 
 #[test]
-fn brand_writes_the_mark_and_the_favicon_beside_the_spec() {
+fn brand_writes_the_mark_the_favicon_and_the_lockups_beside_the_spec() {
     let brand = BrandDir::with_spec(SPEC);
     ok(brand.brand());
-    assert_eq!(brand.files(), ["brand.toml", "favicon.svg", "mark.svg"]);
+    assert_eq!(
+        brand.files(),
+        [
+            "brand.toml",
+            "cabin.ttf",
+            "favicon.svg",
+            "lockup-dark.svg",
+            "lockup-light.svg",
+            "mark.svg"
+        ]
+    );
 }
 
 #[test]
 fn brand_reports_each_file_it_wrote() {
     let brand = BrandDir::with_spec(SPEC);
     let out = ok(brand.brand());
-    let expected: Vec<String> = ["mark.svg", "favicon.svg"]
-        .iter()
-        .map(|f| format!("wrote {}", brand.0.path().join(f).display()))
-        .collect();
+    let expected: Vec<String> = [
+        "mark.svg",
+        "favicon.svg",
+        "lockup-light.svg",
+        "lockup-dark.svg",
+    ]
+    .iter()
+    .map(|f| format!("wrote {}", brand.0.path().join(f).display()))
+    .collect();
     assert_eq!(
         String::from_utf8_lossy(&out.stdout)
             .lines()
@@ -274,5 +304,10 @@ fn a_brand_spec_that_does_not_parse_fails() {
 fn a_brand_spec_that_does_not_parse_writes_nothing() {
     let brand = misspelled();
     let out = brand.brand();
-    assert_eq!(brand.files(), ["brand.toml"], "{}", report(&out));
+    assert_eq!(
+        brand.files(),
+        ["brand.toml", "cabin.ttf"],
+        "{}",
+        report(&out)
+    );
 }

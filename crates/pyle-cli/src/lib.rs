@@ -6,8 +6,8 @@
 //! It works on a directory. Checking out the branch that serves the site
 //! (`gh-pages`) and pushing it stay with the workflow.
 //!
-//! [`brand()`] draws a brand's `mark.svg` and `favicon.svg` from its
-//! `brand.toml`.
+//! [`brand()`] draws a brand's `mark.svg`, `favicon.svg`, and
+//! `lockup-light.svg` and `lockup-dark.svg` from its `brand.toml`.
 
 use std::fmt;
 use std::fs;
@@ -17,7 +17,7 @@ use std::path::{Path, PathBuf};
 use pyle_core::{MANIFEST_FILE, Manifest, Prefix, Snapshot, Version};
 
 mod brand;
-pub use brand::{Refused, SpecError, brand};
+pub use brand::{FontProblem, Refused, SpecError, brand};
 
 /// The file name of the root redirect, and of the page a build must have
 /// for the redirect to land on.
@@ -55,6 +55,9 @@ pub enum Error {
     NotAFile(PathBuf),
     /// The brand's spec at `path` is not one `pyle brand` can read.
     Spec { path: PathBuf, source: SpecError },
+    /// The font at `path`, which a part of the brand's wordmark names, is
+    /// refused.
+    Font { path: PathBuf, problem: FontProblem },
 }
 
 impl fmt::Display for Error {
@@ -95,6 +98,7 @@ impl fmt::Display for Error {
                 path.display()
             ),
             Self::Spec { path, source } => write!(f, "{}: {source}", path.display()),
+            Self::Font { path, problem } => write!(f, "{} {problem}", path.display()),
         }
     }
 }
@@ -291,7 +295,7 @@ fn io_at(path: &Path) -> impl FnOnce(io::Error) -> Error + '_ {
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use super::*;
     use tempfile::TempDir;
 
@@ -313,7 +317,7 @@ mod tests {
     }
 
     /// The names in `dir`, hidden ones included, sorted.
-    fn names(dir: &Path) -> Vec<String> {
+    pub(crate) fn names(dir: &Path) -> Vec<String> {
         let mut names: Vec<String> = fs::read_dir(dir)
             .unwrap()
             .map(|e| e.unwrap().file_name().to_string_lossy().into_owned())
@@ -901,6 +905,10 @@ mod tests {
             Error::NotAFile(path.clone()),
             Error::Spec {
                 source: SpecError::Refused(Refused::Mark("e".into())),
+                path: path.clone(),
+            },
+            Error::Font {
+                problem: FontProblem::NoGlyph('z'),
                 path,
             },
         ];

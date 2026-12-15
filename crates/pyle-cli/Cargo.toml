@@ -1,6 +1,6 @@
 [package]
 name = "pyle-cli"
-description = "Deploys a static site one folder per version and writes the versions.json and root redirect that list them, and draws a brand's mark and favicon"
+description = "Deploys a static site one folder per version and writes the versions.json and root redirect that list them, and draws a brand's mark, favicon, and lockups"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -23,6 +23,7 @@ doc = false
 
 [dependencies]
 clap = { version = "4.6", features = ["derive"] }
+harfrust = "0.16.2"
 html-escape = "0.2"
 pyle-core = { workspace = true }
 serde = { workspace = true }

@@ -182,13 +182,22 @@ of intent, and the mistake a first use makes.
   Copy button for the result as Rust (a list where the site writes
   `&[..]`).
 - `pyle brand brand/brand.toml`: writes `mark.svg` (the mark in the light
-  accent) and `favicon.svg` (the mark in the light accent, and in the dark
-  one under `prefers-color-scheme: dark`) beside the spec. The spec holds
-  `name`, `mark` (the same path data as the `Brand` `const`), and
-  `[light]` and `[dark]` tables with a hex `accent` each. A blank name,
-  a mark that is not path data (a move first, and it may break over
-  lines), a color that is not hex, or a key it does not know is refused,
-  and nothing is written. The site's `index.html` links `favicon.svg`.
+  accent), `favicon.svg` (the mark in the light accent, and in the dark
+  one under `prefers-color-scheme: dark`), and `lockup-light.svg` and
+  `lockup-dark.svg` (the lockup with its letters as outlines) beside the
+  spec. The spec holds `name`, `mark`, `mark_size`, and `gap` (the same
+  as the `Brand` `const`'s, lengths in `em`), a `[[wordmark]]` table per
+  part (`text`, `font`, `axes` such as `{ wght = 700 }`, and `accent`,
+  false unless set), and `[light]` and `[dark]` tables with a hex
+  `accent` and `text` each. `font` is a TrueType or OpenType file from
+  the spec's folder; a woff2 is refused, so point at the font it was
+  made from. Parts side by side in one font at the same axes are shaped
+  together, so a pair is kerned across them. A blank name, a mark that
+  is not path data (a move first, and it may break over lines), a length
+  not from 0 to 100 `em`, no parts, a color that is not hex, a key it
+  does not know, an axis the font lacks or sets out of range, or a
+  letter the font lacks or has no outline for is refused, and nothing is
+  written. The site's `index.html` links `favicon.svg`.
 - `<Icon path />`: one glyph from SVG path data on a 24-unit square,
   filled in the color of the text around it. `pyle::icons` holds the ones
   pyle's sections use (`GITHUB`, `DOCS_RS`, `TICK`, `BOX`, `CLOSE`, `CHEVRON_DOWN`); a
@@ -324,7 +333,7 @@ and here.
   by the site's build before the page loads (`Syntax`).
 - **icon**: a glyph drawn in the color of the text around it (`Icon`).
 - **lockup**: a brand's mark and wordmark side by side, as one image
-  (`Lockup`).
+  (`Lockup`; `pyle brand` draws it as SVG).
 - **mark**: a brand's glyph, drawn alone or beside its wordmark (`Mark`).
 - **note**: a paragraph of prose that adds a detail to the part above it
   (`Prose`, with `note`).
