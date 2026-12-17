@@ -42,8 +42,8 @@ fn three_tabs() -> impl IntoView {
 /// they go into a site. They start as two: the first, shown when the page
 /// opens, is `Html`, a line of Rust as `pyle-highlight` gives it (its
 /// keyword and its string in the theme's syntax colors), and the second
-/// plain `Text`. Each of a tab's `Text` and `Html` keeps code of its own,
-/// so the one not picked to start is empty. Add and Remove change how many
+/// plain `Text`. Picking a tab's other variant keeps its code, so `Text` on
+/// the first draws its markup as characters. Add and Remove change how many
 /// tabs there are, and a tab added starts as `build.rs` with a line of
 /// `Text`.
 ///
@@ -153,16 +153,12 @@ mod tests {
         assert_eq!(dom.texts("[role=tabpanel] > b"), ["cargo"], "{dom}");
     }
 
+    // What a site gets when it forgets `Code::html`.
     #[test]
-    fn html_given_as_text_in_the_playground_s_first_tab_is_drawn_markup_and_all() {
+    fn picking_text_in_the_playground_s_first_tab_draws_the_html_it_held_markup_and_all() {
         let dom = leptotes::dom(|| {
             playground().view_after(|c| {
-                c.arg("tabs")
-                    .item(0)
-                    .field("1")
-                    .select_label("Text")
-                    .field("0")
-                    .set_text(LINE_HTML);
+                c.arg("tabs").item(0).field("1").select_label("Text");
             })
         });
         assert_eq!(

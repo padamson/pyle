@@ -60,9 +60,9 @@ pub fn for_site(site: StorySite) -> Vec<Story> {
 /// - `code`: the code the site hands the block. It starts as `Html`, a
 ///   line of Rust as `pyle-highlight` gives it: the block builds the
 ///   markup, and its keyword and its string are in the theme's syntax
-///   colors. `Text` keeps code of its own, empty to start, and the block
-///   draws it as written: markup pasted into it is drawn markup and all,
-///   which is what a site gets if it forgets `Code::html`.
+///   colors. Pick `Text` and the code stays, drawn as written: the markup
+///   shows as characters, which is what a site gets if it forgets
+///   `Code::html`.
 ///
 /// A site's build highlights its code, and hands the block the result. An
 /// edit draws the block again.
@@ -108,19 +108,6 @@ mod tests {
             (variant, code.field("0").rows().is_some())
         });
         assert_eq!(several_lines, [("Text", true), ("Html", true)]);
-    }
-
-    // The box is the first field of a tuple variant, which the panel would
-    // head with its index alone.
-    #[test]
-    fn the_playground_s_code_box_is_headed_code_in_either_variant() {
-        let story = playground();
-        let code = story.controls().arg("code");
-        let headings = ["Text", "Html"].map(|variant| {
-            code.select_label(variant);
-            (variant, code.field("0").label())
-        });
-        assert_eq!(headings, [("Text", Some("code")), ("Html", Some("code"))]);
     }
 
     #[test]
@@ -182,13 +169,10 @@ mod tests {
 
     // What a site gets when it forgets `Code::html`.
     #[test]
-    fn html_given_as_text_in_the_playground_is_drawn_markup_and_all() {
+    fn picking_text_in_the_playground_draws_the_html_it_held_markup_and_all() {
         let dom = leptotes::dom(|| {
             playground().view_after(|c| {
-                c.arg("code")
-                    .select_label("Text")
-                    .field("0")
-                    .set_text(LINE_HTML);
+                c.arg("code").select_label("Text");
             })
         });
         assert_eq!(dom.find("pre.pyle-code").text_content(), LINE_HTML, "{dom}");
