@@ -115,6 +115,21 @@ mod tests {
         assert_eq!(several_lines, [("Text", true), ("Html", true)]);
     }
 
+    // The box is the first field of a tuple variant, which the panel would
+    // head with its index alone.
+    #[test]
+    fn the_playground_s_code_box_is_headed_code_in_either_variant() {
+        let story = playground();
+        let ArgControl::Variant(code) = story.arg("code").expect("an arg `code`").control() else {
+            panic!("`code` did not get a menu of variants");
+        };
+        let headings = ["Text", "Html"].map(|variant| {
+            story.controls().arg("code").select_label(variant);
+            (variant, code.arg("0").expect("a field `0`").label())
+        });
+        assert_eq!(headings, [("Text", Some("code")), ("Html", Some("code"))]);
+    }
+
     #[test]
     fn a_caption_edited_in_the_playground_is_the_one_drawn() {
         let dom = leptotes::dom(|| {
