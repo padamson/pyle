@@ -73,46 +73,29 @@ pub fn stories() -> Vec<Story> {
 
 #[cfg(test)]
 mod tests {
-    use theoria::{ArgControl, Story};
+    use theoria::ArgControl;
 
     use super::*;
-    use crate::components::test_support::{control_of, drawn_after_edits, type_into, write_code};
-
-    /// The playground's list of tabs.
-    fn tabs(story: &Story) -> theoria::ListControl {
-        let ArgControl::List(list) = control_of(story, "tabs") else {
-            panic!("`tabs` did not get a list");
-        };
-        list
-    }
-
-    /// The control of the tab at `index` in the playground: its label
-    /// (`"0"`) or its code (`"1"`).
-    fn field(story: &Story, index: usize, name: &str) -> ArgControl {
-        let items = tabs(story).items();
-        let ArgControl::Group(fields) = items[index].control() else {
-            panic!("`tabs[{index}]` did not get a group of controls");
-        };
-        fields
-            .arg(name)
-            .unwrap_or_else(|| panic!("no field `{name}` in `tabs[{index}]`"))
-            .control()
-    }
 
     #[test]
     fn labels_edited_in_the_playground_are_the_tabs_labels_in_order() {
-        let dom = drawn_after_edits(playground, |story| {
-            type_into(field(story, 0, "0"), "lib.rs");
-            type_into(field(story, 1, "0"), "build.rs");
+        let dom = leptotes::dom(|| {
+            playground().view_after(|c| {
+                c.arg("tabs").item(0).field("0").set_text("lib.rs");
+                c.arg("tabs").item(1).field("0").set_text("build.rs");
+            })
         });
         assert_eq!(dom.texts("[role=tab]"), ["lib.rs", "build.rs"], "{dom}");
     }
 
     #[test]
     fn a_tab_added_in_the_playground_is_drawn_after_the_others() {
-        let dom = drawn_after_edits(playground, |story| {
-            tabs(story).add();
-            type_into(field(story, 2, "0"), "build.rs");
+        let dom = leptotes::dom(|| {
+            playground().view_after(|c| {
+                let tabs = c.arg("tabs");
+                tabs.add();
+                tabs.item(2).field("0").set_text("build.rs");
+            })
         });
         assert_eq!(
             dom.texts("[role=tab]"),
@@ -124,8 +107,14 @@ mod tests {
     #[test]
     fn a_tab_added_in_the_playground_starts_as_a_line_of_plain_text() {
         let story = playground();
-        tabs(&story).add();
-        let ArgControl::Variant(code) = field(&story, 2, "1") else {
+        story.controls().arg("tabs").add();
+        let ArgControl::List(tabs) = story.arg("tabs").expect("an arg `tabs`").control() else {
+            panic!("`tabs` did not get a list");
+        };
+        let ArgControl::Group(tab) = tabs.items()[2].control() else {
+            panic!("`tabs[2]` did not get a group of controls");
+        };
+        let ArgControl::Variant(code) = tab.arg("1").expect("a field `1`").control() else {
             panic!("the code of `tabs[2]` did not get a menu of variants");
         };
         let ArgControl::Text(text) = code.arg("0").expect("a field `0`").control() else {
@@ -139,7 +128,7 @@ mod tests {
 
     #[test]
     fn the_playground_s_first_tab_passes_its_code_through_code_html_to_start() {
-        let dom = drawn_after_edits(playground, |_| {});
+        let dom = leptotes::dom(|| playground().view());
         assert_eq!(
             dom.texts("[role=tabpanel] > span"),
             ["let", "\"pyle\""],
@@ -151,16 +140,30 @@ mod tests {
     // takes none away.
     #[test]
     fn code_edited_in_the_playground_s_first_tab_is_the_html_its_panel_is_handed() {
-        let dom = drawn_after_edits(playground, |story| {
-            write_code(field(story, 0, "1"), "Html", "<b>cargo</b> doc");
+        let dom = leptotes::dom(|| {
+            playground().view_after(|c| {
+                c.arg("tabs")
+                    .item(0)
+                    .field("1")
+                    .select_label("Html")
+                    .field("0")
+                    .set_text("<b>cargo</b> doc");
+            })
         });
         assert_eq!(dom.texts("[role=tabpanel] > b"), ["cargo"], "{dom}");
     }
 
     #[test]
     fn html_given_as_text_in_the_playground_s_first_tab_is_drawn_markup_and_all() {
-        let dom = drawn_after_edits(playground, |story| {
-            write_code(field(story, 0, "1"), "Text", LINE_HTML);
+        let dom = leptotes::dom(|| {
+            playground().view_after(|c| {
+                c.arg("tabs")
+                    .item(0)
+                    .field("1")
+                    .select_label("Text")
+                    .field("0")
+                    .set_text(LINE_HTML);
+            })
         });
         assert_eq!(
             dom.find("[role=tabpanel]").text_content(),

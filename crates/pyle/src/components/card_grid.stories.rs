@@ -172,24 +172,20 @@ pub fn stories() -> Vec<Story> {
 
 #[cfg(test)]
 mod tests {
-    use theoria::ArgControl;
-
     use super::*;
-    use crate::components::test_support::{drawn_after, drawn_after_edits};
 
     #[test]
     fn the_playground_starts_on_three_columns() {
-        let dom = drawn_after_edits(playground, |_| {});
+        let dom = leptotes::dom(|| playground().view());
         assert_eq!(dom.count(".pyle-card-grid-3"), 1, "{dom}");
     }
 
     #[test]
     fn columns_picked_in_the_playground_are_the_grid_s() {
-        let dom = drawn_after(playground, "columns", |control| {
-            let ArgControl::Choice(menu) = control else {
-                panic!("`columns` did not get a menu");
-            };
-            menu.select(2);
+        let dom = leptotes::dom(|| {
+            playground().view_after(|c| {
+                c.arg("columns").select(2);
+            })
         });
         assert_eq!(dom.count(".pyle-card-grid-4"), 1, "{dom}");
     }

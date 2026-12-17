@@ -227,23 +227,16 @@ pub fn stories() -> Vec<Story> {
 
 #[cfg(test)]
 mod tests {
-    use theoria::{ArgControl, Story};
-
     use super::*;
-    use crate::components::test_support::{control_of, drawn_after_edits};
     use crate::components::version_bar::NOTICE_WORDS;
-
-    /// Picks the option at `index` in the menu of `story`'s arg `arg`.
-    fn choose(story: &Story, arg: &str, index: usize) {
-        let ArgControl::Choice(menu) = control_of(story, arg) else {
-            panic!("`{arg}` did not get a menu");
-        };
-        menu.select(index);
-    }
 
     #[test]
     fn a_build_picked_in_the_playground_is_the_one_the_bar_shows() {
-        let dom = drawn_after_edits(playground, |story| choose(story, "current", 2));
+        let dom = leptotes::dom(|| {
+            playground().view_after(|c| {
+                c.arg("current").select(2);
+            })
+        });
         assert_eq!(
             dom.attrs("option[selected]", "value"),
             [Some("0.14.0")],
@@ -253,17 +246,20 @@ mod tests {
 
     #[test]
     fn no_release_picked_in_the_playground_leaves_main_s_build_alone_in_the_menu() {
-        let dom = drawn_after_edits(playground, |story| choose(story, "newest", 0));
+        let dom = leptotes::dom(|| {
+            playground().view_after(|c| {
+                c.arg("newest").select(0);
+            })
+        });
         assert_eq!(dom.attrs("option", "value"), [Some("dev")], "{dom}");
     }
 
     #[test]
     fn words_edited_in_the_playground_are_what_the_bar_says_on_main_s_build() {
-        let dom = drawn_after_edits(playground, |story| {
-            let ArgControl::Text(words) = control_of(story, "dev_notice") else {
-                panic!("`dev_notice` did not get a text box");
-            };
-            words.set(String::from("Not released yet."));
+        let dom = leptotes::dom(|| {
+            playground().view_after(|c| {
+                c.arg("dev_notice").set_text("Not released yet.");
+            })
         });
         assert_eq!(dom.find(NOTICE_WORDS).text(), "Not released yet.", "{dom}");
     }

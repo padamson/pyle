@@ -52,38 +52,15 @@ pub fn stories() -> Vec<Story> {
 
 #[cfg(test)]
 mod tests {
-    use leptotes::Dom;
-    use theoria::{ArgControl, Bounded, Color, GroupControl};
+    use theoria::{ArgControl, Bounded};
 
     use super::*;
-    use crate::components::test_support::{self, styles_of, stylesheets};
+    use crate::components::test_support::{styles_of, stylesheets};
     use crate::{Palette, Syntax};
-
-    /// The control of the field `name` in `fields`.
-    fn field(fields: GroupControl, name: &str) -> ArgControl {
-        fields
-            .arg(name)
-            .unwrap_or_else(|| panic!("no field `{name}`"))
-            .control()
-    }
-
-    /// The controls of the fields of the group `control`.
-    fn group(control: ArgControl) -> GroupControl {
-        let ArgControl::Group(fields) = control else {
-            panic!("not a group of controls");
-        };
-        fields
-    }
-
-    /// The playground, drawn after `edit` is given the group of the theme's
-    /// fields.
-    fn drawn_after(edit: impl FnOnce(GroupControl) + Send + Sync + 'static) -> Dom {
-        test_support::drawn_after(playground, "theme", |theme| edit(group(theme)))
-    }
 
     #[test]
     fn the_page_starts_styled_by_the_default_theme_without_its_dark_palette() {
-        let dom = drawn_after(|_| {});
+        let dom = leptotes::dom(|| playground().view());
         let light = Theme {
             dark: None,
             ..Theme::default()
@@ -93,12 +70,13 @@ mod tests {
 
     #[test]
     fn a_color_edited_in_the_palette_is_the_one_the_page_is_styled_with() {
-        let dom = drawn_after(|theme| {
-            let palette = group(field(theme, "palette"));
-            let ArgControl::Color(accent) = field(palette, "accent") else {
-                panic!("`accent` did not get the color control");
-            };
-            accent.set(Color::from("rebeccapurple"));
+        let dom = leptotes::dom(|| {
+            playground().view_after(|c| {
+                c.arg("theme")
+                    .field("palette")
+                    .field("accent")
+                    .set_color("rebeccapurple");
+            })
         });
         let edited = Theme {
             palette: Palette {
@@ -112,12 +90,14 @@ mod tests {
 
     #[test]
     fn a_syntax_color_edited_in_the_palette_is_the_one_the_page_is_styled_with() {
-        let dom = drawn_after(|theme| {
-            let syntax = group(field(group(field(theme, "palette")), "syntax"));
-            let ArgControl::Color(keyword) = field(syntax, "keyword") else {
-                panic!("`keyword` did not get the color control");
-            };
-            keyword.set(Color::from("rebeccapurple"));
+        let dom = leptotes::dom(|| {
+            playground().view_after(|c| {
+                c.arg("theme")
+                    .field("palette")
+                    .field("syntax")
+                    .field("keyword")
+                    .set_color("rebeccapurple");
+            })
         });
         let edited = Theme {
             palette: Palette {
@@ -135,10 +115,14 @@ mod tests {
     #[test]
     fn the_radius_starts_on_a_slider_from_0_to_2_rem_in_eighths() {
         Owner::new().with(|| {
-            let ArgControl::Bounded(radius) = field(
-                group(playground().arg("theme").expect("a theme arg").control()),
-                "radius",
-            ) else {
+            let ArgControl::Group(theme) =
+                playground().arg("theme").expect("a theme arg").control()
+            else {
+                panic!("`theme` did not get a group of controls");
+            };
+            let ArgControl::Bounded(radius) =
+                theme.arg("radius").expect("a field `radius`").control()
+            else {
                 panic!("`radius` did not get a slider");
             };
             assert_eq!(
@@ -149,12 +133,11 @@ mod tests {
     }
 
     #[test]
-    fn a_radius_set_on_its_slider_is_written_in_rem() {
-        let dom = drawn_after(|theme| {
-            let ArgControl::Bounded(radius) = field(theme, "radius") else {
-                panic!("`radius` did not get a slider");
-            };
-            radius.update(|r| *r = r.with_value(0.5));
+    fn a_radius_set_in_the_playground_is_written_in_rem() {
+        let dom = leptotes::dom(|| {
+            playground().view_after(|c| {
+                c.arg("theme").field("radius").set_num(0.5);
+            })
         });
         let edited = Theme {
             radius: "0.5rem",
@@ -165,9 +148,10 @@ mod tests {
 
     #[test]
     fn turning_dark_on_styles_the_page_with_the_whole_default_theme() {
-        let dom = drawn_after(|theme| {
-            let dark = theme.arg("dark").expect("a dark arg");
-            dark.switch().expect("`dark` has a switch").set(true);
+        let dom = leptotes::dom(|| {
+            playground().view_after(|c| {
+                c.arg("theme").field("dark").set_switch(true);
+            })
         });
         assert_eq!(stylesheets(&dom), [styles_of(&DEFAULT)], "{dom}");
     }

@@ -98,18 +98,23 @@ pub fn stories() -> Vec<Story> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::components::test_support::{drawn_after_edits, write};
 
     #[test]
     fn a_title_edited_in_the_playground_is_the_heading_drawn() {
-        let dom = drawn_after_edits(playground, |story| write(story, "title", "Trace"));
+        let dom = leptotes::dom(|| {
+            playground().view_after(|c| {
+                c.arg("title").set_text("Trace");
+            })
+        });
         assert_eq!(dom.texts(".pyle-card-title"), ["Trace"], "{dom}");
     }
 
     #[test]
     fn words_edited_in_the_playground_are_the_paragraph_drawn() {
-        let dom = drawn_after_edits(playground, |story| {
-            write(story, "words", "Every request the run made.");
+        let dom = leptotes::dom(|| {
+            playground().view_after(|c| {
+                c.arg("words").set_text("Every request the run made.");
+            })
         });
         assert_eq!(
             dom.texts(".pyle-card > .pyle-prose"),
@@ -120,7 +125,11 @@ mod tests {
 
     #[test]
     fn code_edited_in_the_playground_is_the_code_in_the_foot() {
-        let dom = drawn_after_edits(playground, |story| write(story, "foot", "cargo add pyle"));
+        let dom = leptotes::dom(|| {
+            playground().view_after(|c| {
+                c.arg("foot").set_text("cargo add pyle");
+            })
+        });
         assert_eq!(
             dom.texts(".pyle-card-foot pre.pyle-code"),
             ["cargo add pyle"],

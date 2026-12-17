@@ -61,18 +61,15 @@ pub fn stories() -> Vec<Story> {
 
 #[cfg(test)]
 mod tests {
-    use theoria::ArgControl;
-
     use super::*;
-    use crate::components::test_support::{declarations, drawn_after};
+    use crate::components::test_support::declarations;
 
     /// The playground, drawn after its text box `arg` is set to `value`.
     fn edited(arg: &'static str, value: &'static str) -> leptotes::Dom {
-        drawn_after(playground, arg, move |control| {
-            let ArgControl::Text(text) = control else {
-                panic!("`{arg}` did not get a text box");
-            };
-            text.set(value.to_string());
+        leptotes::dom(move || {
+            playground().view_after(|c| {
+                c.arg(arg).set_text(value);
+            })
         })
     }
 

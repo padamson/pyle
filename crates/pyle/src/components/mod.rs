@@ -68,7 +68,6 @@ fn given(length: Option<&str>) -> Option<&str> {
 pub(crate) mod test_support {
     use std::collections::BTreeSet;
 
-    use leptos::prelude::Set;
     use leptotes::Dom;
 
     use crate::{Palette, Syntax, Theme};
@@ -141,83 +140,6 @@ pub(crate) mod test_support {
             .map(str::trim)
             .filter(|declaration| !declaration.is_empty())
             .collect()
-    }
-
-    /// The story `build` makes, drawn after `edit` is given the control of
-    /// its arg `arg`.
-    pub(crate) fn drawn_after(
-        build: fn() -> theoria::Story,
-        arg: &'static str,
-        edit: impl FnOnce(theoria::ArgControl) + Send + Sync + 'static,
-    ) -> Dom {
-        drawn_after_edits(build, move |story| edit(control_of(story, arg)))
-    }
-
-    /// The story `build` makes, drawn after `edits` has edited its args.
-    /// The story is built and its view taken before the edits, so a value
-    /// read once, when the story is built, would be the first one and fail
-    /// the test.
-    pub(crate) fn drawn_after_edits(
-        build: fn() -> theoria::Story,
-        edits: impl FnOnce(&theoria::Story) + Send + Sync + 'static,
-    ) -> Dom {
-        leptotes::dom(move || {
-            let story = build();
-            let view = story.view();
-            edits(&story);
-            view
-        })
-    }
-
-    /// Sets the text box of `story`'s arg `arg` to `value`.
-    pub(crate) fn write(story: &theoria::Story, arg: &str, value: &str) {
-        let theoria::ArgControl::Text(text) = control_of(story, arg) else {
-            panic!("`{arg}` did not get a text box");
-        };
-        text.set(value.to_string());
-    }
-
-    /// Sets `control`, a text box, to `value`.
-    pub(crate) fn type_into(control: theoria::ArgControl, value: &str) {
-        let theoria::ArgControl::Text(text) = control else {
-            panic!("no text box to type {value:?} into");
-        };
-        text.set(value.to_string());
-    }
-
-    /// Selects the variant `label` in `control`, an enum's menu of
-    /// variants, and gives back its field `field`.
-    pub(crate) fn variant_field(
-        control: theoria::ArgControl,
-        label: &str,
-        field: &str,
-    ) -> theoria::Arg {
-        let theoria::ArgControl::Variant(variants) = control else {
-            panic!("no menu of variants to select `{label}` in");
-        };
-        let labels = variants.labels();
-        let index = labels
-            .iter()
-            .position(|each| *each == label)
-            .unwrap_or_else(|| panic!("no variant `{label}` in {labels:?}"));
-        variants.select(index);
-        variants
-            .arg(field)
-            .unwrap_or_else(|| panic!("no field `{field}` in the variant `{label}`"))
-    }
-
-    /// Selects the variant `label` in `control`, the menu of a value of
-    /// [`crate::Code`], and sets its code to `text`.
-    pub(crate) fn write_code(control: theoria::ArgControl, label: &str, text: &str) {
-        type_into(variant_field(control, label, "0").control(), text);
-    }
-
-    /// The control of `story`'s arg `arg`.
-    pub(crate) fn control_of(story: &theoria::Story, arg: &str) -> theoria::ArgControl {
-        story
-            .arg(arg)
-            .unwrap_or_else(|| panic!("no arg `{arg}`"))
-            .control()
     }
 
     /// The alt text of each badge a hero in `dom` draws, in order.

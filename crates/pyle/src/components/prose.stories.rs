@@ -68,29 +68,24 @@ pub fn stories() -> Vec<Story> {
 
 #[cfg(test)]
 mod tests {
-    use theoria::ArgControl;
-
     use super::*;
-    use crate::components::test_support::drawn_after;
 
     #[test]
     fn words_edited_in_the_playground_are_the_paragraph_drawn() {
-        let dom = drawn_after(playground, "words", |control| {
-            let ArgControl::Text(text) = control else {
-                panic!("`words` did not get a text box");
-            };
-            text.set("Add it to your site.".to_string());
+        let dom = leptotes::dom(|| {
+            playground().view_after(|c| {
+                c.arg("words").set_text("Add it to your site.");
+            })
         });
         assert_eq!(dom.texts(".pyle-prose"), ["Add it to your site."], "{dom}");
     }
 
     #[test]
     fn note_turned_on_in_the_playground_makes_the_paragraph_a_note() {
-        let dom = drawn_after(playground, "note", |control| {
-            let ArgControl::Bool(note) = control else {
-                panic!("`note` did not get a checkbox");
-            };
-            note.set(true);
+        let dom = leptotes::dom(|| {
+            playground().view_after(|c| {
+                c.arg("note").set_bool(true);
+            })
         });
         assert_eq!(dom.count(".pyle-prose-note"), 1, "{dom}");
     }

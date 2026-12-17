@@ -237,50 +237,9 @@ mod tests {
     use std::collections::BTreeSet;
 
     use leptotes::Dom;
-    use theoria::{ArgControl, GroupControl};
 
     use super::*;
-    use crate::components::test_support::{
-        ONE_LOOK, control_of, declarations, drawn_after_edits, styles_of, stylesheets, write,
-    };
-
-    /// The control of the field `name` of the playground's brand.
-    fn field(story: &Story, name: &str) -> ArgControl {
-        let ArgControl::Group(fields) = control_of(story, "brand") else {
-            panic!("`brand` did not get a group of controls");
-        };
-        fields
-            .arg(name)
-            .unwrap_or_else(|| panic!("no field `{name}` in `brand`"))
-            .control()
-    }
-
-    /// The playground's wordmark part at `index`, as its group of controls.
-    fn part(story: &Story, index: usize) -> GroupControl {
-        let ArgControl::List(parts) = field(story, "wordmark") else {
-            panic!("`wordmark` did not get a list");
-        };
-        let ArgControl::Group(fields) = parts.items()[index].control() else {
-            panic!("`wordmark[{index}]` did not get a group of controls");
-        };
-        fields
-    }
-
-    /// Sets the text box of the brand's field `name` to `value`.
-    fn write_field(story: &Story, name: &str, value: &str) {
-        let ArgControl::Text(text) = field(story, name) else {
-            panic!("`{name}` did not get a text box");
-        };
-        text.set(value.to_string());
-    }
-
-    /// Sets the slider of the brand's field `name` to `value`.
-    fn slide_field(story: &Story, name: &str, value: f64) {
-        let ArgControl::Bounded(number) = field(story, name) else {
-            panic!("`{name}` did not get a slider");
-        };
-        number.update(|number| *number = number.with_value(value));
-    }
+    use crate::components::test_support::{ONE_LOOK, declarations, styles_of, stylesheets};
 
     /// The first lockup in the playground's light palette.
     fn lockup(dom: &Dom) -> leptotes::Element<'_> {
@@ -412,14 +371,20 @@ mod tests {
 
     #[test]
     fn a_name_edited_in_the_playground_names_the_lockup() {
-        let dom = drawn_after_edits(playground, |story| write_field(story, "name", "asbuilt"));
+        let dom = leptotes::dom(|| {
+            playground().view_after(|c| {
+                c.arg("brand").field("name").set_text("asbuilt");
+            })
+        });
         assert_eq!(lockup(&dom).attr("aria-label"), Some("asbuilt"), "{dom}");
     }
 
     #[test]
     fn a_mark_edited_in_the_playground_is_the_one_drawn() {
-        let dom = drawn_after_edits(playground, |story| {
-            write_field(story, "mark", "M1 1h22v22H1z")
+        let dom = leptotes::dom(|| {
+            playground().view_after(|c| {
+                c.arg("brand").field("mark").set_text("M1 1h22v22H1z");
+            })
         });
         assert_eq!(
             dom.attrs("svg > path", "d"),
@@ -429,8 +394,12 @@ mod tests {
     }
 
     #[test]
-    fn a_mark_size_set_on_its_slider_is_the_lockup_s_mark_in_em() {
-        let dom = drawn_after_edits(playground, |story| slide_field(story, "mark_size", 1.5));
+    fn a_mark_size_set_in_the_playground_is_the_lockup_s_mark_in_em() {
+        let dom = leptotes::dom(|| {
+            playground().view_after(|c| {
+                c.arg("brand").field("mark_size").set_num(1.5);
+            })
+        });
         assert_eq!(
             declarations(lockup(&dom).find("svg").attr("style")),
             ["height: 1.5em", "width: 1.5em"].into(),
@@ -439,8 +408,12 @@ mod tests {
     }
 
     #[test]
-    fn a_gap_set_on_its_slider_is_the_lockup_s_in_em() {
-        let dom = drawn_after_edits(playground, |story| slide_field(story, "gap", 0.5));
+    fn a_gap_set_in_the_playground_is_the_lockup_s_in_em() {
+        let dom = leptotes::dom(|| {
+            playground().view_after(|c| {
+                c.arg("brand").field("gap").set_num(0.5);
+            })
+        });
         assert_eq!(
             declarations(lockup(&dom).attr("style")),
             ["font-size: 3rem", "gap: 0.5em"].into(),
@@ -450,7 +423,11 @@ mod tests {
 
     #[test]
     fn a_class_edited_in_the_playground_is_the_wordmark_s() {
-        let dom = drawn_after_edits(playground, |story| write_field(story, "class", "wordmark"));
+        let dom = leptotes::dom(|| {
+            playground().view_after(|c| {
+                c.arg("brand").field("class").set_text("wordmark");
+            })
+        });
         assert_eq!(
             lockup(&dom).find(":scope > span").attr("class"),
             Some("pyle-wordmark wordmark"),
@@ -460,18 +437,13 @@ mod tests {
 
     #[test]
     fn a_part_edited_in_the_playground_is_the_one_drawn() {
-        let dom = drawn_after_edits(playground, |story| {
-            let fields = part(story, 1);
-            let (ArgControl::Text(text), ArgControl::Text(class), ArgControl::Bool(accent)) = (
-                fields.arg("text").expect("a text field").control(),
-                fields.arg("class").expect("a class field").control(),
-                fields.arg("accent").expect("an accent field").control(),
-            ) else {
-                panic!("`wordmark[1]` did not get text boxes and a checkbox");
-            };
-            text.set("grader".to_string());
-            class.set("wordmark-grader".to_string());
-            accent.set(true);
+        let dom = leptotes::dom(|| {
+            playground().view_after(|c| {
+                let part = c.arg("brand").field("wordmark").item(1);
+                part.field("text").set_text("grader");
+                part.field("class").set_text("wordmark-grader");
+                part.field("accent").set_bool(true);
+            })
         });
         let wordmark = lockup(&dom).find(".pyle-wordmark");
         let parts: Vec<_> = wordmark
@@ -494,7 +466,11 @@ mod tests {
 
     #[test]
     fn a_size_edited_in_the_playground_is_the_lockup_s_letters() {
-        let dom = drawn_after_edits(playground, |story| write(story, "size", "5rem"));
+        let dom = leptotes::dom(|| {
+            playground().view_after(|c| {
+                c.arg("size").set_text("5rem");
+            })
+        });
         assert_eq!(
             declarations(lockup(&dom).attr("style")),
             ["font-size: 5rem", "gap: 0.3em"].into(),

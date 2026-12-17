@@ -68,10 +68,7 @@ pub fn stories() -> Vec<Story> {
 
 #[cfg(test)]
 mod tests {
-    use theoria::ArgControl;
-
     use super::*;
-    use crate::components::test_support::drawn_after;
 
     #[test]
     fn the_row_leads_with_the_one_filled_button() {
@@ -89,22 +86,20 @@ mod tests {
 
     #[test]
     fn words_edited_in_the_playground_are_the_button_s() {
-        let dom = drawn_after(playground, "words", |control| {
-            let ArgControl::Text(text) = control else {
-                panic!("`words` did not get a text box");
-            };
-            text.set("Read the docs".to_string());
+        let dom = leptotes::dom(|| {
+            playground().view_after(|c| {
+                c.arg("words").set_text("Read the docs");
+            })
         });
         assert_eq!(dom.texts(".pyle-button"), ["Read the docs"], "{dom}");
     }
 
     #[test]
     fn filled_turned_off_in_the_playground_outlines_the_button() {
-        let dom = drawn_after(playground, "filled", |control| {
-            let ArgControl::Bool(filled) = control else {
-                panic!("`filled` did not get a checkbox");
-            };
-            filled.set(false);
+        let dom = leptotes::dom(|| {
+            playground().view_after(|c| {
+                c.arg("filled").set_bool(false);
+            })
         });
         assert_eq!(
             dom.attrs(".pyle-button", "class"),

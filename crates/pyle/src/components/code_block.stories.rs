@@ -87,10 +87,9 @@ pub fn stories() -> Vec<Story> {
 
 #[cfg(test)]
 mod tests {
+    use theoria::ArgControl;
+
     use super::*;
-    use crate::components::test_support::{
-        control_of, drawn_after_edits, variant_field, write, write_code,
-    };
 
     /// The Rust [`SAMPLE_HTML`] holds.
     const SAMPLE_RUST: &str = "// The page, mounted on the body.\nstruct Page;\n\n\
@@ -105,8 +104,12 @@ mod tests {
     #[test]
     fn the_playground_s_code_is_a_box_of_several_lines_in_either_variant() {
         let story = playground();
+        let ArgControl::Variant(code) = story.arg("code").expect("an arg `code`").control() else {
+            panic!("`code` did not get a menu of variants");
+        };
         let several_lines = ["Text", "Html"].map(|variant| {
-            let rows = variant_field(control_of(&story, "code"), variant, "0").rows();
+            story.controls().arg("code").select_label(variant);
+            let rows = code.arg("0").expect("a field `0`").rows();
             (variant, rows.is_some())
         });
         assert_eq!(several_lines, [("Text", true), ("Html", true)]);
@@ -114,7 +117,11 @@ mod tests {
 
     #[test]
     fn a_caption_edited_in_the_playground_is_the_one_drawn() {
-        let dom = drawn_after_edits(playground, |story| write(story, "caption", "main.rs"));
+        let dom = leptotes::dom(|| {
+            playground().view_after(|c| {
+                c.arg("caption").set_text("main.rs");
+            })
+        });
         assert_eq!(dom.texts(".pyle-code-caption"), ["main.rs"], "{dom}");
     }
 
@@ -142,7 +149,7 @@ mod tests {
 
     #[test]
     fn the_playground_passes_its_code_through_code_html_to_start() {
-        let dom = drawn_after_edits(playground, |_| {});
+        let dom = leptotes::dom(|| playground().view());
         assert_eq!(
             dom.texts("pre.pyle-code > span"),
             ["let", "\"pyle\""],
@@ -154,8 +161,13 @@ mod tests {
     // takes none away.
     #[test]
     fn code_edited_in_the_playground_is_the_html_the_block_is_handed() {
-        let dom = drawn_after_edits(playground, |story| {
-            write_code(control_of(story, "code"), "Html", "<b>cargo</b> doc");
+        let dom = leptotes::dom(|| {
+            playground().view_after(|c| {
+                c.arg("code")
+                    .select_label("Html")
+                    .field("0")
+                    .set_text("<b>cargo</b> doc");
+            })
         });
         assert_eq!(dom.texts("pre.pyle-code > b"), ["cargo"], "{dom}");
     }
@@ -163,8 +175,13 @@ mod tests {
     // What a site gets when it forgets `Code::html`.
     #[test]
     fn html_given_as_text_in_the_playground_is_drawn_markup_and_all() {
-        let dom = drawn_after_edits(playground, |story| {
-            write_code(control_of(story, "code"), "Text", LINE_HTML)
+        let dom = leptotes::dom(|| {
+            playground().view_after(|c| {
+                c.arg("code")
+                    .select_label("Text")
+                    .field("0")
+                    .set_text(LINE_HTML);
+            })
         });
         assert_eq!(dom.find("pre.pyle-code").text_content(), LINE_HTML, "{dom}");
     }

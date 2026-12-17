@@ -76,40 +76,34 @@ pub fn stories() -> Vec<Story> {
 
 #[cfg(test)]
 mod tests {
-    use theoria::ArgControl;
-
     use super::*;
-    use crate::components::test_support::drawn_after;
 
     #[test]
     fn a_title_edited_in_the_playground_is_the_heading_drawn() {
-        let dom = drawn_after(playground, "title", |control| {
-            let ArgControl::Text(text) = control else {
-                panic!("`title` did not get a text box");
-            };
-            text.set("Install".to_string());
+        let dom = leptotes::dom(|| {
+            playground().view_after(|c| {
+                c.arg("title").set_text("Install");
+            })
         });
         assert_eq!(dom.find(".pyle-section-title").text(), "Install", "{dom}");
     }
 
     #[test]
     fn narrow_turned_on_in_the_playground_narrows_the_column() {
-        let dom = drawn_after(playground, "narrow", |control| {
-            let ArgControl::Bool(narrow) = control else {
-                panic!("`narrow` did not get a checkbox");
-            };
-            narrow.set(true);
+        let dom = leptotes::dom(|| {
+            playground().view_after(|c| {
+                c.arg("narrow").set_bool(true);
+            })
         });
         assert_eq!(dom.count(".pyle-section-narrow"), 1, "{dom}");
     }
 
     #[test]
     fn words_edited_in_the_playground_are_the_paragraph_drawn() {
-        let dom = drawn_after(playground, "words", |control| {
-            let ArgControl::Text(text) = control else {
-                panic!("`words` did not get a text box");
-            };
-            text.set("Add it to your site.".to_string());
+        let dom = leptotes::dom(|| {
+            playground().view_after(|c| {
+                c.arg("words").set_text("Add it to your site.");
+            })
         });
         assert_eq!(dom.texts(".pyle-prose"), ["Add it to your site."], "{dom}");
     }

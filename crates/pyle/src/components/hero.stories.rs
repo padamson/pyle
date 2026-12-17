@@ -172,10 +172,8 @@ pub fn stories() -> Vec<Story> {
 
 #[cfg(test)]
 mod tests {
-    use theoria::ArgControl;
-
     use super::*;
-    use crate::components::test_support::{badges_drawn, control_of, drawn_after_edits, write};
+    use crate::components::test_support::badges_drawn;
 
     #[test]
     fn the_story_on_main_s_build_draws_the_badges_main_s_build_shows() {
@@ -205,59 +203,60 @@ mod tests {
 
     #[test]
     fn a_release_picked_in_the_playground_draws_the_release_s_badges() {
-        let dom = drawn_after_edits(playground, |story| {
-            let ArgControl::Choice(menu) = control_of(story, "current") else {
-                panic!("`current` did not get a menu");
-            };
-            menu.select(1);
+        let dom = leptotes::dom(|| {
+            playground().view_after(|c| {
+                c.arg("current").select(1);
+            })
         });
         assert_eq!(badges_drawn(&dom), [Some("CI"), Some("crates.io")], "{dom}");
     }
 
     #[test]
     fn a_title_edited_in_the_playground_is_the_heading_drawn() {
-        let dom = drawn_after_edits(playground, |story| write(story, "title", "asbuilt"));
+        let dom = leptotes::dom(|| {
+            playground().view_after(|c| {
+                c.arg("title").set_text("asbuilt");
+            })
+        });
         assert_eq!(dom.texts("#hero-title"), ["asbuilt"], "{dom}");
     }
 
     #[test]
     fn the_brand_switched_off_in_the_playground_is_not_drawn() {
-        let dom = drawn_after_edits(playground, |story| {
-            story
-                .arg("brand")
-                .expect("no arg `brand`")
-                .switch()
-                .expect("`brand` has a switch")
-                .set(false);
+        let dom = leptotes::dom(|| {
+            playground().view_after(|c| {
+                c.arg("brand").set_switch(false);
+            })
         });
         assert_eq!(dom.count("#hero-brand"), 0, "{dom}");
     }
 
     #[test]
     fn a_tagline_edited_in_the_playground_is_the_tagline_drawn() {
-        let dom = drawn_after_edits(playground, |story| write(story, "tagline", "Fast."));
+        let dom = leptotes::dom(|| {
+            playground().view_after(|c| {
+                c.arg("tagline").set_text("Fast.");
+            })
+        });
         assert_eq!(dom.texts("#hero-tagline"), ["Fast."], "{dom}");
     }
 
     #[test]
     fn a_note_edited_in_the_playground_is_the_note_drawn() {
-        let dom = drawn_after_edits(playground, |story| write(story, "note", "Unofficial."));
+        let dom = leptotes::dom(|| {
+            playground().view_after(|c| {
+                c.arg("note").set_text("Unofficial.");
+            })
+        });
         assert_eq!(dom.texts("#hero-note"), ["Unofficial."], "{dom}");
     }
 
     #[test]
     fn a_badge_s_alt_edited_in_the_playground_is_its_image_s() {
-        let dom = drawn_after_edits(playground, |story| {
-            let ArgControl::List(badges) = control_of(story, "badges") else {
-                panic!("`badges` did not get a list");
-            };
-            let ArgControl::Group(fields) = badges.items()[0].control() else {
-                panic!("`badges[0]` did not get a group of controls");
-            };
-            let ArgControl::Text(alt) = fields.arg("alt").expect("no field `alt`").control() else {
-                panic!("`alt` did not get a text box");
-            };
-            alt.set("build".to_string());
+        let dom = leptotes::dom(|| {
+            playground().view_after(|c| {
+                c.arg("badges").item(0).field("alt").set_text("build");
+            })
         });
         assert_eq!(
             badges_drawn(&dom),
