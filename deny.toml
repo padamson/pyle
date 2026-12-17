@@ -1,5 +1,7 @@
 # cargo-deny configuration
 # Run: cargo deny --workspace check bans licenses sources
+# and, for crates/pyle-e2e outside the workspace,
+# prek run cargo-deny-e2e --all-files
 # Advisories go through cargo-lockpatrol instead (`prek run cargo-lockpatrol
 # --all-files`), which reads [advisories] below for every tracked Cargo.lock.
 # Plain `cargo deny check` reads the root lockfile alone, so it disagrees
@@ -69,9 +71,12 @@ skip-tree = []
 unknown-registry = "deny"
 unknown-git = "deny"
 allow-registry = ["https://github.com/rust-lang/crates.io-index"]
-# theoria (stories) and leptotes (tests) are taken from their `main` until
-# they publish.
+# theoria (stories), leptotes (tests), and playwright-rust (pyle-e2e's
+# browser tests) are taken from their `main` until they publish. The
+# workspace and pyle-e2e each use only some of them, so each run warns that
+# the others were not encountered.
 allow-git = [
     "https://github.com/padamson/leptotes",
+    "https://github.com/padamson/playwright-rust",
     "https://github.com/padamson/theoria",
 ]

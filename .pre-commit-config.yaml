@@ -113,6 +113,18 @@ repos:
         pass_filenames: false
         files: (Cargo\.toml|Cargo\.lock|deny\.toml)$
 
+      # pyle-e2e is outside the workspace, so the hook above skips it. It
+      # runs unlocked, as CI's `deny-manifests` step does, so a stale
+      # crates/pyle-e2e/Cargo.lock is brought up to date here and the commit
+      # stops until the new lock is staged.
+      - id: cargo-deny-e2e
+        name: cargo deny (pyle-e2e)
+        description: Check the excluded e2e crate's licenses, bans, and sources
+        entry: cargo deny --workspace --config deny.toml --manifest-path crates/pyle-e2e/Cargo.toml check bans licenses sources
+        language: system
+        pass_filenames: false
+        files: (Cargo\.toml|Cargo\.lock|deny\.toml)$
+
       # Skips until `cargo vet init` has run, mirroring
       # the guard on the CI job, so the first commit of a new repo isn't
       # blocked on supply-chain setup. The `files` regex must match paths

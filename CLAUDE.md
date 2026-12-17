@@ -76,6 +76,7 @@ cargo test --doc --workspace --all-features  # doc tests, with the ones behind `
 cargo clippy             # lint
 cargo fmt                # format
 cargo deny --workspace check bans licenses sources  # licenses, bans, sources
+prek run cargo-deny-e2e --all-files  # the same for crates/pyle-e2e, outside the workspace
 prek run cargo-lockpatrol --all-files  # advisories in every tracked Cargo.lock (ignore list: deny.toml)
 cargo vet                # supply chain review
 cargo theoria serve      # the component gallery, http://localhost:8081
