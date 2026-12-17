@@ -3,7 +3,6 @@
 use leptos::prelude::*;
 
 use super::Pill;
-use crate::components::test_support::unruled_classes;
 
 #[test]
 fn a_pill_is_a_span_of_the_site_s_words() {
@@ -41,5 +40,10 @@ fn an_attribute_a_site_spreads_lands_on_the_pill() {
 #[test]
 fn every_class_a_pill_carries_has_a_rule_in_the_stylesheet() {
     let dom = leptotes::dom(|| view! { <Pill>"Unreleased"</Pill> });
-    assert_eq!(unruled_classes(&dom), Vec::<String>::new(), "{dom}");
+    let css = crate::stylesheet(&crate::Theme::default());
+    assert_eq!(
+        dom.classes_without_a_rule(&css),
+        Vec::<&str>::new(),
+        "{dom}"
+    );
 }

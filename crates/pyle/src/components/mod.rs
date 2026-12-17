@@ -146,24 +146,6 @@ pub(crate) mod test_support {
     pub(crate) fn badges_drawn(dom: &Dom) -> Vec<Option<&str>> {
         dom.attrs(".pyle-hero-badges img", "alt")
     }
-
-    /// Every class an element of `dom` carries that has no rule in pyle's stylesheet. A
-    /// class renamed in a component and not in its rules leaves that part
-    /// unstyled, and no other native test would say so.
-    pub(crate) fn unruled_classes(dom: &Dom) -> Vec<String> {
-        let css = crate::stylesheet(&crate::Theme::default());
-        let classes: BTreeSet<&str> = dom
-            .attrs("[class]", "class")
-            .into_iter()
-            .flatten()
-            .flat_map(str::split_whitespace)
-            .collect();
-        classes
-            .into_iter()
-            .filter(|class| !css.contains(&format!(".{class} {{")))
-            .map(str::to_string)
-            .collect()
-    }
 }
 
 #[cfg(test)]

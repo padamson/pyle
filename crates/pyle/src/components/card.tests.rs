@@ -4,7 +4,6 @@ use leptos::prelude::*;
 use leptotes::Dom;
 
 use super::{Card, CardFoot};
-use crate::components::test_support::unruled_classes;
 
 /// A card with a paragraph and a block, and no foot.
 fn footless() -> Dom {
@@ -108,5 +107,10 @@ fn an_attribute_a_site_spreads_lands_on_the_card() {
 #[test]
 fn every_class_a_card_carries_has_a_rule_in_the_stylesheet() {
     let dom = foot_first();
-    assert_eq!(unruled_classes(&dom), Vec::<String>::new(), "{dom}");
+    let css = crate::stylesheet(&crate::Theme::default());
+    assert_eq!(
+        dom.classes_without_a_rule(&css),
+        Vec::<&str>::new(),
+        "{dom}"
+    );
 }

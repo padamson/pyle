@@ -5,7 +5,6 @@ use leptotes::Dom;
 
 use super::{CardGrid, Columns};
 use crate::Card;
-use crate::components::test_support::unruled_classes;
 
 /// A grid of three cards (developing, publishing, building), with
 /// `columns`.
@@ -109,5 +108,10 @@ fn every_class_a_grid_carries_has_a_rule_in_the_stylesheet() {
             <CardGrid columns=Columns::Four><p>"Four"</p></CardGrid>
         }
     });
-    assert_eq!(unruled_classes(&dom), Vec::<String>::new(), "{dom}");
+    let css = crate::stylesheet(&crate::Theme::default());
+    assert_eq!(
+        dom.classes_without_a_rule(&css),
+        Vec::<&str>::new(),
+        "{dom}"
+    );
 }

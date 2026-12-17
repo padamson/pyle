@@ -7,7 +7,6 @@ use leptos::prelude::*;
 use leptotes::Dom;
 
 use super::{Code, CodeTabs, tab_for_key, tab_shown};
-use crate::components::test_support::unruled_classes;
 
 /// The first tab's code: plain text, with what HTML would read as a tag.
 const SURVEY: &str = "asbuilt survey > model.c4\n# <workspace> is read with cargo";
@@ -191,5 +190,10 @@ fn a_site_s_classes_follow_pyle_s_on_the_tabs() {
 #[test]
 fn every_class_the_tabs_carry_has_a_rule_in_the_stylesheet() {
     let dom = full();
-    assert_eq!(unruled_classes(&dom), Vec::<String>::new(), "{dom}");
+    let css = crate::stylesheet(&crate::Theme::default());
+    assert_eq!(
+        dom.classes_without_a_rule(&css),
+        Vec::<&str>::new(),
+        "{dom}"
+    );
 }

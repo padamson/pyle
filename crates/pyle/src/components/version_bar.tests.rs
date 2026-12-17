@@ -7,7 +7,6 @@ use leptotes::Dom;
 use pyle_core::{Manifest, Prefix, Snapshot, Version};
 
 use super::{BAR, DEFAULT_DEV_NOTICE, NOTICE_WORDS, VersionBar, VersionSwitcher, message};
-use crate::components::test_support::unruled_classes;
 use crate::icons::CHEVRON_DOWN;
 use crate::versions::Notice;
 
@@ -159,9 +158,13 @@ fn the_dev_notice_is_the_site_s_words_and_nothing_else() {
 #[test]
 fn every_class_the_bar_carries_has_a_rule_in_the_stylesheet() {
     let dom = bar(Snapshot::Dev, releases());
+    let css = crate::stylesheet(&crate::Theme::default());
     assert_eq!(
-        (dom.count(".pyle-version-link"), unruled_classes(&dom)),
-        (1, Vec::<String>::new()),
+        (
+            dom.count(".pyle-version-link"),
+            dom.classes_without_a_rule(&css)
+        ),
+        (1, Vec::<&str>::new()),
         "{dom}"
     );
 }

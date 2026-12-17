@@ -4,7 +4,6 @@ use leptos::prelude::*;
 use leptotes::Dom;
 
 use super::{Code, CodeBlock};
-use crate::components::test_support::unruled_classes;
 
 /// Two lines of plain text, with what HTML would read as a tag and an
 /// entity in them.
@@ -132,5 +131,10 @@ fn a_site_s_classes_follow_pyle_s_on_the_block() {
 #[test]
 fn every_class_the_block_carries_has_a_rule_in_the_stylesheet() {
     let dom = captioned();
-    assert_eq!(unruled_classes(&dom), Vec::<String>::new(), "{dom}");
+    let css = crate::stylesheet(&crate::Theme::default());
+    assert_eq!(
+        dom.classes_without_a_rule(&css),
+        Vec::<&str>::new(),
+        "{dom}"
+    );
 }

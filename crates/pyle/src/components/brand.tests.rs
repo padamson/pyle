@@ -4,7 +4,7 @@
 use leptos::prelude::*;
 
 use super::{Brand, Lockup, Mark, Wordmark, WordmarkPart};
-use crate::components::test_support::{accessibility, declarations, unruled_classes};
+use crate::components::test_support::{accessibility, declarations};
 
 /// A brand with a face of its own on the wordmark and on each part, its
 /// first part in the accent.
@@ -257,5 +257,10 @@ fn every_class_the_brand_s_parts_carry_has_a_rule_in_the_stylesheet() {
             <Lockup brand=PLAIN_BRAND size="2rem" />
         }
     });
-    assert_eq!(unruled_classes(&dom), Vec::<String>::new(), "{dom}");
+    let css = crate::stylesheet(&crate::Theme::default());
+    assert_eq!(
+        dom.classes_without_a_rule(&css),
+        Vec::<&str>::new(),
+        "{dom}"
+    );
 }

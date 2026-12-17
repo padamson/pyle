@@ -6,7 +6,7 @@ use leptotes::Dom;
 
 use super::{Badge, Hero, HeroNote, HeroTagline, Shows};
 use crate::components::hero_stories::RELEASE;
-use crate::components::test_support::{badges_drawn, unruled_classes};
+use crate::components::test_support::badges_drawn;
 use crate::{Brand, LandingPage, Snapshot};
 
 /// Whether a badge that `shows` is drawn on main's build, on a release,
@@ -273,5 +273,10 @@ fn a_site_s_classes_follow_pyle_s_on_the_header() {
 #[test]
 fn every_class_the_hero_carries_has_a_rule_in_the_stylesheet() {
     let dom = full();
-    assert_eq!(unruled_classes(&dom), Vec::<String>::new(), "{dom}");
+    let css = crate::stylesheet(&crate::Theme::default());
+    assert_eq!(
+        dom.classes_without_a_rule(&css),
+        Vec::<&str>::new(),
+        "{dom}"
+    );
 }

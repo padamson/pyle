@@ -4,7 +4,6 @@ use leptos::prelude::*;
 use leptotes::Dom;
 
 use super::Section;
-use crate::components::test_support::unruled_classes;
 
 /// A section holding a paragraph and a block after it.
 fn full() -> Dom {
@@ -113,5 +112,10 @@ fn every_class_the_section_carries_has_a_rule_in_the_stylesheet() {
             </Section>
         }
     });
-    assert_eq!(unruled_classes(&dom), Vec::<String>::new(), "{dom}");
+    let css = crate::stylesheet(&crate::Theme::default());
+    assert_eq!(
+        dom.classes_without_a_rule(&css),
+        Vec::<&str>::new(),
+        "{dom}"
+    );
 }

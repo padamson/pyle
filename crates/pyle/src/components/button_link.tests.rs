@@ -4,7 +4,6 @@ use leptos::prelude::*;
 use leptotes::Dom;
 
 use super::ButtonLink;
-use crate::components::test_support::unruled_classes;
 use crate::{Icon, icons};
 
 /// An outlined button with an icon before its words.
@@ -91,5 +90,10 @@ fn every_class_a_button_carries_has_a_rule_in_the_stylesheet() {
             <ButtonLink href="/source">"Source"</ButtonLink>
         }
     });
-    assert_eq!(unruled_classes(&dom), Vec::<String>::new(), "{dom}");
+    let css = crate::stylesheet(&crate::Theme::default());
+    assert_eq!(
+        dom.classes_without_a_rule(&css),
+        Vec::<&str>::new(),
+        "{dom}"
+    );
 }

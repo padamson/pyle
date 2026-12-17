@@ -4,7 +4,7 @@ use leptos::prelude::*;
 use leptotes::Dom;
 
 use super::{Icon, icons};
-use crate::components::test_support::{accessibility, declarations, unruled_classes};
+use crate::components::test_support::{accessibility, declarations};
 
 #[test]
 fn the_path_is_drawn_on_a_24_unit_square_in_the_text_s_color() {
@@ -99,5 +99,10 @@ fn a_site_s_classes_follow_pyle_s_on_the_icon() {
 #[test]
 fn every_class_the_icon_carries_has_a_rule_in_the_stylesheet() {
     let dom: Dom = leptotes::dom(|| view! { <Icon path=icons::TICK label="Done" size="1rem" /> });
-    assert_eq!(unruled_classes(&dom), Vec::<String>::new(), "{dom}");
+    let css = crate::stylesheet(&crate::Theme::default());
+    assert_eq!(
+        dom.classes_without_a_rule(&css),
+        Vec::<&str>::new(),
+        "{dom}"
+    );
 }

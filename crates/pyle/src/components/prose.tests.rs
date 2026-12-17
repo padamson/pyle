@@ -4,7 +4,6 @@ use leptos::prelude::*;
 use leptotes::Dom;
 
 use super::Prose;
-use crate::components::test_support::unruled_classes;
 
 /// A paragraph of prose with a code span and a link in it.
 fn full() -> Dom {
@@ -77,5 +76,10 @@ fn every_class_prose_carries_has_a_rule_in_the_stylesheet() {
             <Prose note=true>"See the " <a href="/docs">"docs"</a> "."</Prose>
         }
     });
-    assert_eq!(unruled_classes(&dom), Vec::<String>::new(), "{dom}");
+    let css = crate::stylesheet(&crate::Theme::default());
+    assert_eq!(
+        dom.classes_without_a_rule(&css),
+        Vec::<&str>::new(),
+        "{dom}"
+    );
 }

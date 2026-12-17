@@ -5,7 +5,6 @@ use leptos::prelude::*;
 use leptotes::Dom;
 
 use super::{LandingPage, current_snapshot};
-use crate::components::test_support::unruled_classes;
 use crate::{Snapshot, Version};
 
 /// The page with two sections, marked so their order can be read.
@@ -80,5 +79,10 @@ fn a_section_outside_a_page_is_told_no_build() {
 #[test]
 fn every_class_the_frame_carries_has_a_rule_in_the_stylesheet() {
     let dom = page("");
-    assert_eq!(unruled_classes(&dom), Vec::<String>::new(), "{dom}");
+    let css = crate::stylesheet(&crate::Theme::default());
+    assert_eq!(
+        dom.classes_without_a_rule(&css),
+        Vec::<&str>::new(),
+        "{dom}"
+    );
 }
