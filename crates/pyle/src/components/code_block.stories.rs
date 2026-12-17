@@ -87,8 +87,6 @@ pub fn stories() -> Vec<Story> {
 
 #[cfg(test)]
 mod tests {
-    use theoria::ArgControl;
-
     use super::*;
 
     /// The Rust [`SAMPLE_HTML`] holds.
@@ -104,13 +102,10 @@ mod tests {
     #[test]
     fn the_playground_s_code_is_a_box_of_several_lines_in_either_variant() {
         let story = playground();
-        let ArgControl::Variant(code) = story.arg("code").expect("an arg `code`").control() else {
-            panic!("`code` did not get a menu of variants");
-        };
+        let code = story.controls().arg("code");
         let several_lines = ["Text", "Html"].map(|variant| {
-            story.controls().arg("code").select_label(variant);
-            let rows = code.arg("0").expect("a field `0`").rows();
-            (variant, rows.is_some())
+            code.select_label(variant);
+            (variant, code.field("0").rows().is_some())
         });
         assert_eq!(several_lines, [("Text", true), ("Html", true)]);
     }
@@ -120,12 +115,10 @@ mod tests {
     #[test]
     fn the_playground_s_code_box_is_headed_code_in_either_variant() {
         let story = playground();
-        let ArgControl::Variant(code) = story.arg("code").expect("an arg `code`").control() else {
-            panic!("`code` did not get a menu of variants");
-        };
+        let code = story.controls().arg("code");
         let headings = ["Text", "Html"].map(|variant| {
-            story.controls().arg("code").select_label(variant);
-            (variant, code.arg("0").expect("a field `0`").label())
+            code.select_label(variant);
+            (variant, code.field("0").label())
         });
         assert_eq!(headings, [("Text", Some("code")), ("Html", Some("code"))]);
     }

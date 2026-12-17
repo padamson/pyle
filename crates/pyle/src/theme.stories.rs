@@ -52,7 +52,7 @@ pub fn stories() -> Vec<Story> {
 
 #[cfg(test)]
 mod tests {
-    use theoria::{ArgControl, Bounded};
+    use theoria::Bounded;
 
     use super::*;
     use crate::components::test_support::{styles_of, stylesheets};
@@ -115,18 +115,9 @@ mod tests {
     #[test]
     fn the_radius_starts_on_a_slider_from_0_to_2_rem_in_eighths() {
         Owner::new().with(|| {
-            let ArgControl::Group(theme) =
-                playground().arg("theme").expect("a theme arg").control()
-            else {
-                panic!("`theme` did not get a group of controls");
-            };
-            let ArgControl::Bounded(radius) =
-                theme.arg("radius").expect("a field `radius`").control()
-            else {
-                panic!("`radius` did not get a slider");
-            };
+            let radius = playground().controls().arg("theme").field("radius");
             assert_eq!(
-                radius.get_untracked(),
+                radius.bounded(),
                 Bounded::new(0.25).min(0.0).max(2.0).step(0.125)
             );
         });

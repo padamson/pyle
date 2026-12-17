@@ -77,8 +77,6 @@ pub fn stories() -> Vec<Story> {
 
 #[cfg(test)]
 mod tests {
-    use theoria::ArgControl;
-
     use super::*;
 
     #[test]
@@ -111,35 +109,20 @@ mod tests {
     #[test]
     fn a_tab_s_fields_in_the_playground_are_headed_label_and_code() {
         let story = playground();
-        let ArgControl::List(tabs) = story.arg("tabs").expect("an arg `tabs`").control() else {
-            panic!("`tabs` did not get a list");
-        };
-        let ArgControl::Group(tab) = tabs.items()[0].control() else {
-            panic!("`tabs[0]` did not get a group of controls");
-        };
-        let headings = ["0", "1"].map(|field| tab.arg(field).expect("a field").label());
+        let tab = story.controls().arg("tabs").item(0);
+        let headings = ["0", "1"].map(|field| tab.field(field).label());
         assert_eq!(headings, [Some("label"), Some("code")]);
     }
 
     #[test]
     fn a_tab_added_in_the_playground_starts_as_a_line_of_plain_text() {
         let story = playground();
-        story.controls().arg("tabs").add();
-        let ArgControl::List(tabs) = story.arg("tabs").expect("an arg `tabs`").control() else {
-            panic!("`tabs` did not get a list");
-        };
-        let ArgControl::Group(tab) = tabs.items()[2].control() else {
-            panic!("`tabs[2]` did not get a group of controls");
-        };
-        let ArgControl::Variant(code) = tab.arg("1").expect("a field `1`").control() else {
-            panic!("the code of `tabs[2]` did not get a menu of variants");
-        };
-        let ArgControl::Text(text) = code.arg("0").expect("a field `0`").control() else {
-            panic!("the code of `tabs[2]` did not get a text box");
-        };
+        let tabs = story.controls().arg("tabs");
+        tabs.add();
+        let code = tabs.item(2).field("1");
         assert_eq!(
-            (code.labels()[code.selected()], text.get_untracked()),
-            ("Text", "fn main() {}".to_string())
+            (code.selected_label(), code.field("0").text()),
+            ("Text".to_string(), "fn main() {}".to_string())
         );
     }
 
