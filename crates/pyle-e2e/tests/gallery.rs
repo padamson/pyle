@@ -68,9 +68,10 @@ async fn show(page: &Page, origin: &str, name: &str) -> Result<String> {
     Ok(format!("{origin}/{query}"))
 }
 
-/// The text box of the playground's control at `path`: an arg's name, or
-/// the names of the groups it sits in and then its own, so that a field
-/// two groups share (each palette's `accent`) is found once.
+/// The text box of the playground's control at `path`: the accessible names
+/// of the groups it sits in and then its own, so that a field two groups
+/// share (each palette's `accent`) is found once. A control's name is its
+/// label where it has one (a tab's `label`), and its arg's name otherwise.
 fn control(page: &Page, path: &[&str]) -> Locator {
     let (name, groups) = path.split_last().expect("a control's name");
     let scope: String = groups
@@ -413,9 +414,7 @@ async fn a_tab_picked_in_the_code_tabs_playground_stays_shown_while_its_label_is
 -> Result<()> {
     with_gallery(async |page: &Page, origin: &str| {
         pick_shell_in_the_code_tabs_playground(page, origin).await?;
-        // The tab's code is a box of several lines, a `textarea`, so the
-        // text box named `0` here is the label's alone.
-        control(page, &["tabs[1]", "0"])
+        control(page, &["tabs[1]", "label"])
             .fill("Terminal", None)
             .await
             .context("rename the Shell tab")?;
