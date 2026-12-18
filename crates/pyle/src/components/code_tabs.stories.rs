@@ -48,10 +48,9 @@ fn three_tabs() -> impl IntoView {
 ///
 /// A site's build highlights its code with `pyle-highlight` and hands each
 /// tab the result; the gallery runs that step here, in the browser. Copy
-/// gives the tabs in brackets, where a site writes `vec![...]`, and each tab
-/// as the site writes it: a tab with a file as the constant its build makes
-/// from that file. An edit draws the tabs again, and the tab picked stays
-/// shown.
+/// gives the tabs as a site writes them: a tab with a file as the constant
+/// its build makes from that file. An edit draws the tabs again, and the
+/// tab picked stays shown.
 #[story(
     name = "Code tabs/Playground",
     tabs(
@@ -172,7 +171,7 @@ mod tests {
         let copy = code.split_whitespace().collect::<Vec<_>>().join(" ");
         assert_eq!(
             copy,
-            r#"[ ( "main.rs", Code::html(snippets::MAIN_RS), ), ( "Shell", Code::text("cargo add project-name"), ), ]"#
+            r#"vec![ ( "main.rs", Code::html(snippets::MAIN_RS), ), ( "Shell", Code::text("cargo add project-name"), ), ]"#
         );
     }
 }
