@@ -3,7 +3,7 @@ name: pyle
 description: Use when a Leptos landing-page site depends on the pyle crate (a `pyle` git dependency in its `Cargo.toml`), when adding or changing a landing-page component such as the version switcher, a hero, code tabs, or the roadmap, when a site needs a section pyle does not have yet, or when deploying such a site's versions or writing its Pages workflow.
 license: MIT OR Apache-2.0
 metadata:
-  version: "0.16.0"
+  version: "0.16.1"
   internal: true
 ---
 
@@ -51,7 +51,10 @@ reset.
 Sites depend on pyle through git, pinned to a commit; it is not on
 crates.io. A site that moves the pin and builds pyle's `stories` feature
 also runs `cargo update -p theoria`, since its `Cargo.lock` keeps the
-theoria commit it had, and pyle's stories may need a newer one.
+theoria commit it had, and pyle's stories may need a newer one. The
+`stories` feature also brings `pyle-highlight`, since pyle's stories
+highlight their code in the browser, so it goes on in the site's gallery
+build only, never in the build of its page.
 
 A site deploys each version as its own folder, `dev/` for main's build and
 `v<version>/` for a release, on the branch that serves it. pyle writes the

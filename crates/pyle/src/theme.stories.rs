@@ -32,7 +32,8 @@ const START: Theme = Theme {
 /// `accent`, its words in `text_muted`, its code in `accent`, and its link
 /// in `link`. Its two code blocks are on `code`, each with a border and a
 /// caption in `accent`, at twice the `radius`: the first plain text in
-/// `text`, and the second Rust, highlighted, its tokens in `syntax`.
+/// `text`, and the second Rust, highlighted by `pyle-highlight` (a site's
+/// build step, run here in the browser), its tokens in `syntax`.
 ///
 /// `dark` starts off, so the system's setting changes nothing here. A site
 /// that follows the system designs its light palette first, then turns

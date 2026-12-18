@@ -25,6 +25,9 @@ gloo-net = { version = "0.8", default-features = false, features = ["http", "jso
 # Only for the colocated `*.stories.rs` files (the `stories` feature),
 # never in a site's build.
 theoria = { workspace = true, optional = true }
+# The stories highlight their code in the gallery, as a site's build does
+# for its page (the `stories` feature only).
+pyle-highlight = { workspace = true, optional = true }
 
 [dev-dependencies]
 # Renders a component to its SSR HTML in a plain test.
@@ -33,7 +36,7 @@ leptotes = { workspace = true }
 # the `*.stories.rs` files run under a plain `cargo nextest run`.
 theoria = { workspace = true }
 # The tokens the highlighter gives, which the stylesheet colors, and the
-# check that the stories show its output as it is now.
+# stories' code in every test build.
 pyle-highlight = { workspace = true }
 
 [features]
@@ -41,4 +44,4 @@ csr = ["leptos/csr", "theoria?/csr"]
 ssr = ["leptos/ssr", "theoria?/ssr"]
 hydrate = ["leptos/hydrate", "theoria?/hydrate"]
 # Compiles the component stories for the theoria gallery.
-stories = ["dep:theoria"]
+stories = ["dep:theoria", "dep:pyle-highlight"]

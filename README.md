@@ -142,7 +142,7 @@ Each tab carries its label as `data-lang`, for a site's tests to find it
 by.
 
 The highlighted HTML comes from `pyle-highlight`, at build time, so the
-browser gets none of the highlighter. It wraps each token in a class of
+site's page gets none of the highlighter. It wraps each token in a class of
 its kind (`pyle-token-keyword`), which pyle's stylesheet colors from the
 theme's `syntax` palette. A site keeps its snippets as files in
 `snippets/` and takes the crate as a build-dependency, at the same commit
@@ -339,7 +339,9 @@ a Copy button, to paste into the site.
 
 A site with its own theoria gallery shows pyle's components there, under
 the theme it mounts. Turn on pyle's `stories` feature where the site's
-stories are built, and return this from the gallery's aggregator:
+stories are built (it brings `pyle-highlight`, since the stories highlight
+their code in the browser, so keep it out of the site's own build), and
+return this from the gallery's aggregator:
 
 ```rust
 use pyle::{StorySite, Theme};

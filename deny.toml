@@ -22,7 +22,7 @@ feature-depth = 1
 # each entry a reason:
 #   { id = "RUSTSEC-2026-XXXX", reason = "no fix upstream; not reachable from our call graph" }
 ignore = [
-    { id = "RUSTSEC-2025-0141", reason = "bincode 1 is unmaintained; syntect reads its bundled syntax set with it in pyle-highlight, at a site's build time only, never in the browser; no syntect release drops it" },
+    { id = "RUSTSEC-2025-0141", reason = "bincode 1 is unmaintained; syntect reads its own bundled syntax set with it in pyle-highlight, and nothing else: at a site's build time, and in a gallery built with pyle's `stories`, never in a site's page; no syntect release drops it" },
     { id = "RUSTSEC-2024-0436", reason = "paste is archived; a proc-macro under leptos 0.8 (either_of, reactive_graph, tachys), compile time only; no leptos release drops it" },
 ]
 

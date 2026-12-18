@@ -25,11 +25,12 @@ The workspace has one crate per job:
   version bar shows, without Leptos, and `theme.rs` holds `Theme` and the
   one stylesheet, all of it in `@layer pyle`.
 - `crates/pyle-highlight`: highlights a site's code snippets at build
-  time, a site's build-dependency, so syntect never reaches the browser.
+  time, a site's build-dependency, so syntect never reaches a site's page.
   It wraps each token in a `pyle-token-*` class that pyle's stylesheet
-  colors from the theme's `Syntax`. pyle takes it as a dev-dependency, to
-  test that every class it gives has a rule and that the stories hold its
-  output as it is now.
+  colors from the theme's `Syntax`. pyle takes it under `stories`, so the
+  gallery highlights its stories' code in the browser, as a site's build
+  would (a browser test in `gallery.rs` holds the two equal), and as a
+  dev-dependency, to test that every class it gives has a rule.
 - `crates/pyle-cli`: the `pyle` binary, which copies a build into a
   static site one folder per version and writes `versions.json` and the
   root redirect, and draws a brand's files from its `brand.toml`. Checking out and pushing the site stay in each site's

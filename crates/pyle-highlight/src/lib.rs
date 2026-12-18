@@ -5,7 +5,7 @@
 //! code as HTML with every token in a span of its kind's class
 //! (`pyle-token-keyword`). pyle's stylesheet colors those classes from the
 //! theme's `Syntax`, and the site hands a constant to a block through
-//! `Code::html`. The browser gets the HTML and none of the highlighter.
+//! `Code::html`. The site's page gets the HTML and none of the highlighter.
 //!
 //! ```
 //! assert_eq!(

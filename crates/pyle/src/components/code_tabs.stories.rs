@@ -4,7 +4,7 @@
 use leptos::prelude::*;
 use theoria::{Story, story};
 
-use super::code_block_stories::{HIGHLIGHTED, LINE_HTML, SAMPLE_HTML, SAMPLE_TEXT};
+use super::code_block_stories::{HIGHLIGHTED, SAMPLE_TEXT, line_html, sample_html};
 use super::gallery_stories::{StorySite, framed, in_a_column};
 use super::{Code, CodeTabs};
 
@@ -31,7 +31,7 @@ pub fn for_site(site: StorySite) -> Vec<Story> {
 fn three_tabs() -> impl IntoView {
     view! {
         <CodeTabs tabs=vec![
-            ("main.rs", Code::html(SAMPLE_HTML)),
+            ("main.rs", Code::html(sample_html())),
             ("Cargo.toml", SAMPLE_TEXT.into()),
             ("Shell", "cargo run".into()),
         ] />
@@ -47,13 +47,14 @@ fn three_tabs() -> impl IntoView {
 /// tabs there are, and a tab added starts as `build.rs` with a line of
 /// `Text`.
 ///
-/// A site's build highlights its code, and hands the tab the result. An
-/// edit draws the tabs again, and the tab picked stays shown.
+/// A site's build highlights its code, and hands the tab the result; the
+/// gallery runs that step here, in the browser. An edit draws the tabs
+/// again, and the tab picked stays shown.
 #[story(
     name = "Code tabs/Playground",
     tabs(
         default = vec![
-            ("main.rs", Code::html(LINE_HTML)),
+            ("main.rs", Code::html(line_html())),
             ("Shell", Code::text("cargo add project-name")),
         ],
         seed = ("build.rs", Code::text("fn main() {}")),
@@ -163,7 +164,7 @@ mod tests {
         });
         assert_eq!(
             dom.find("[role=tabpanel]").text_content(),
-            LINE_HTML,
+            line_html(),
             "{dom}"
         );
     }

@@ -15,8 +15,9 @@ keywords = ["syntax-highlighting", "build", "snippets"]
 workspace = true
 
 # A site's build-dependency, so syntect runs in its build script and never
-# reaches the browser. The pure-Rust regex engine keeps a C compiler out of
-# the build; the syntaxes are syntect's own, with none of its themes, since
+# reaches the site's page. pyle's stories run it in the gallery's wasm,
+# which the pure-Rust regex engine allows; it also keeps a C compiler out of
+# the build. The syntaxes are syntect's own, with none of its themes, since
 # the colors come from the site's `Theme`.
 [dependencies]
 syntect = { version = "5.3", default-features = false, features = [

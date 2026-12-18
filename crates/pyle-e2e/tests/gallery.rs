@@ -119,6 +119,47 @@ async fn every_story_carries_pyle_s_styles_once() -> Result<()> {
     .await
 }
 
+/// An element's markup without the comments Leptos leaves in it as markers.
+const WITHOUT_COMMENTS: &str = "(element) => {
+    const copy = element.cloneNode(true);
+    const walker = document.createTreeWalker(copy, NodeFilter.SHOW_COMMENT);
+    const comments = [];
+    while (walker.nextNode()) comments.push(walker.currentNode);
+    comments.forEach((comment) => comment.remove());
+    return copy.innerHTML;
+}";
+
+// The gallery runs `pyle-highlight` in the browser in place of a site's
+// build, so what it draws must be what the build would hand over.
+#[tokio::test]
+#[ignore = "needs the built gallery and Chromium; run with --run-ignored all after cargo theoria build"]
+async fn code_the_gallery_highlights_is_what_a_site_s_build_would_hand_over() -> Result<()> {
+    with_gallery(async |page: &Page, origin| {
+        show(page, origin, "Code block/Highlighted, with a caption").await?;
+        let code = page.locator(".theoria-stage pre.pyle-code");
+        let source = code
+            .text_content()
+            .await
+            .context("read the code")?
+            .context("the code block has text")?;
+        // The text is read from what the gallery drew, so an empty or cut
+        // block would match itself highlighted.
+        assert!(
+            source.contains("fn main() {"),
+            "the story shows its Rust: {source:?}"
+        );
+        // The browser writes the markup back out escaping only `&`, `<`,
+        // and `>` in text, as `pyle-highlight` escapes it.
+        let drawn: String = code
+            .evaluate(WITHOUT_COMMENTS, ())
+            .await
+            .context("read the code's markup")?;
+        assert_eq!(drawn, pyle_highlight::highlight(&source, "rs"));
+        Ok(())
+    })
+    .await
+}
+
 /// Opens `name` and picks 0.15.0 in its bar's menu, which on a site would
 /// open that release's page. Returns the story's link.
 async fn pick_the_newest_release_in(page: &Page, origin: &str, name: &str) -> Result<String> {

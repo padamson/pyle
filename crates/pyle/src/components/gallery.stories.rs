@@ -148,7 +148,7 @@ pub(crate) fn sample_sections(site: StorySite) -> impl IntoView {
                 </Prose>
                 <CodeBlock code=code_block_stories::SAMPLE_TEXT caption="Cargo.toml" />
                 <CodeBlock
-                    code=Code::html(code_block_stories::SAMPLE_HTML)
+                    code=Code::html(code_block_stories::sample_html())
                     caption="src/main.rs"
                 />
             </Section>
