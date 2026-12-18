@@ -51,6 +51,9 @@ deploys the site's snapshots with pyle-cli and tests them, `layers.rs`
 tests the cascade between a site's stylesheet and pyle's on static pages
 (two of them built by Tailwind and committed under `tests/fixtures/`), and
 `gallery.rs` checks that every story renders with pyle's styles, that
+the code the gallery highlights is what a site's build would hand over
+(against a highlighter built from this crate's lock, which a test holds
+to the workspace's on every crate it builds with), that
 the version bar's stories stub its navigation (they say where a visitor
 would land and stay in the gallery), and, for each playground whose edit
 must leave the rest of its story as it was (the theme, the icon, the

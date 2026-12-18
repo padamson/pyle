@@ -1,11 +1,13 @@
 //! The theoria gallery built from pyle's stories, in Chromium: that every
-//! story renders with pyle's styles, that a story stubs the navigation a
-//! site would do, and what an edit in a playground redraws. A site sets
-//! its theme once, so only a playground changes it on an open page, and
-//! only the gallery shows it.
+//! story renders with pyle's styles, that the code it highlights is what a
+//! site's build would hand over, that a story stubs the navigation a site
+//! would do, and what an edit in a playground redraws. A site sets its
+//! theme once, so only a playground changes it on an open page, and only
+//! the gallery shows it.
 //!
-//! Every test needs the built gallery and Chromium, so each is `#[ignore]`d
-//! and fails, naming the build command, when run without the gallery.
+//! Every test but the one over the two Cargo.locks needs the built gallery
+//! and Chromium, so each is `#[ignore]`d and fails, naming the build
+//! command, when run without the gallery.
 //! Install the browser once, build the gallery, then run:
 //!   cargo run --manifest-path crates/pyle-e2e/Cargo.toml --example install-browsers
 //!   cargo theoria build
@@ -18,6 +20,8 @@ use axum::Router;
 use playwright_rs::protocol::{Locator, Page};
 use playwright_rs::{expect, expect_page};
 use pyle::icons::TICK;
+use std::collections::BTreeSet;
+use std::path::Path;
 use tower_http::services::ServeDir;
 
 /// Runs `body` on a page showing the gallery, which `body` is given the
@@ -129,6 +133,13 @@ const WITHOUT_COMMENTS: &str = "(element) => {
     return copy.innerHTML;
 }";
 
+/// The Rust the story "Code block/Highlighted, with a caption" shows: a
+/// copy of `SAMPLE_RUST` in `code_block.stories.rs`, which only the
+/// `stories` feature compiles.
+const SAMPLE_RUST: &str = "// The page, mounted on the body.\nstruct Page;\n\n\
+     fn main() {\n    let title = \"pyle\";\n    \
+     leptos::mount::mount_to_body(move || title.len() + 1);\n}";
+
 // The gallery runs `pyle-highlight` in the browser in place of a site's
 // build, so what it draws must be what the build would hand over.
 #[tokio::test]
@@ -142,22 +153,78 @@ async fn code_the_gallery_highlights_is_what_a_site_s_build_would_hand_over() ->
             .await
             .context("read the code")?
             .context("the code block has text")?;
-        // The text is read from what the gallery drew, so an empty or cut
-        // block would match itself highlighted.
-        assert!(
-            source.contains("fn main() {"),
-            "the story shows its Rust: {source:?}"
+        assert_eq!(
+            source, SAMPLE_RUST,
+            "the gallery drew every line of the sample"
         );
         // The browser writes the markup back out escaping only `&`, `<`,
-        // and `>` in text, as `pyle-highlight` escapes it.
+        // and `>` in text, as `pyle-highlight` escapes it, and a no-break
+        // space as `&nbsp;`, which `pyle-highlight` leaves as it is and the
+        // sample has none of.
         let drawn: String = code
             .evaluate(WITHOUT_COMMENTS, ())
             .await
             .context("read the code's markup")?;
-        assert_eq!(drawn, pyle_highlight::highlight(&source, "rs"));
+        assert_eq!(drawn, pyle_highlight::highlight(SAMPLE_RUST, "rs"));
         Ok(())
     })
     .await
+}
+
+/// Each `name version` that `root` builds with, by the lock at `lock`: the
+/// packages its entry lists, and theirs in turn.
+fn built_with(lock: &Path, root: &str) -> Result<BTreeSet<(String, String)>> {
+    let read = |what: &str| format!("{what} {}", lock.display());
+    let text = std::fs::read_to_string(lock).with_context(|| read("read"))?;
+    let table: toml::Table = toml::from_str(&text).with_context(|| read("parse"))?;
+    let field = |package: &toml::Value, key: &str| -> String {
+        package
+            .get(key)
+            .and_then(toml::Value::as_str)
+            .unwrap_or_default()
+            .to_owned()
+    };
+    let packages = table
+        .get("package")
+        .and_then(toml::Value::as_array)
+        .with_context(|| read("the packages in"))?;
+    let mut found = BTreeSet::new();
+    let mut todo = vec![root.to_owned()];
+    while let Some(wanted) = todo.pop() {
+        // A dependency reads `name`, or `name version` when the lock holds
+        // more than one version of it.
+        let mut words = wanted.split_whitespace();
+        let name = words.next().unwrap_or_default();
+        let version = words.next();
+        let package = packages
+            .iter()
+            .find(|p| field(p, "name") == name && version.is_none_or(|v| field(p, "version") == v))
+            .with_context(|| read(&format!("{wanted} in")))?;
+        if found.insert((name.to_owned(), field(package, "version"))) {
+            let dependencies = package.get("dependencies").and_then(toml::Value::as_array);
+            todo.extend(
+                dependencies
+                    .into_iter()
+                    .flatten()
+                    .filter_map(|d| d.as_str().map(str::to_owned)),
+            );
+        }
+    }
+    Ok(found)
+}
+
+// The test above checks the gallery's highlighter, built from the
+// workspace's lock, against one built from this crate's, so the two must
+// agree on every crate the highlighter builds with.
+#[test]
+fn this_crate_s_lock_builds_the_highlighter_from_the_crates_the_gallery_s_does() -> Result<()> {
+    let here = Path::new(env!("CARGO_MANIFEST_DIR"));
+    let gallery = built_with(&here.join("../../Cargo.lock"), "pyle-highlight")?;
+    let this = built_with(&here.join("Cargo.lock"), "pyle-highlight")?;
+    // The workspace's lock adds what pyle-highlight's own tests build with.
+    let not_in_the_gallery: BTreeSet<_> = this.difference(&gallery).collect();
+    assert_eq!(not_in_the_gallery, BTreeSet::new());
+    Ok(())
 }
 
 /// Opens `name` and picks 0.15.0 in its bar's menu, which on a site would

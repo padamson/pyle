@@ -17,7 +17,8 @@ pub(crate) const HIGHLIGHTED: &str = "A site's build highlights its code with \
 /// A dependency line as plain text.
 pub(crate) const SAMPLE_TEXT: &str = "[dependencies]\nproject-name = \"0.1\"";
 
-/// A few lines of Rust with a token of every kind in them.
+/// A few lines of Rust with a token of every kind in them. The browser test
+/// in `crates/pyle-e2e/tests/gallery.rs` holds a copy.
 const SAMPLE_RUST: &str = "// The page, mounted on the body.\nstruct Page;\n\n\
      fn main() {\n    let title = \"pyle\";\n    \
      leptos::mount::mount_to_body(move || title.len() + 1);\n}";
