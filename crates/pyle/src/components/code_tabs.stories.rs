@@ -4,7 +4,7 @@
 use leptos::prelude::*;
 use theoria::{Story, story};
 
-use super::code_block_stories::{HIGHLIGHTED, SAMPLE_TEXT, line_html, sample_html};
+use super::code_block_stories::{HIGHLIGHTED, LINE_RUST, SAMPLE_TEXT, Snippet, sample_html};
 use super::gallery_stories::{StorySite, framed, in_a_column};
 use super::{Code, CodeTabs};
 
@@ -40,28 +40,38 @@ fn three_tabs() -> impl IntoView {
 
 /// The tabs a site gives, each a label and its code, to try them before
 /// they go into a site. They start as two: the first, shown when the page
-/// opens, is `Html`, a line of Rust as `pyle-highlight` gives it (its
-/// keyword and its string in the theme's syntax colors), and the second
-/// plain `Text`. Picking a tab's other variant keeps its code, so `Text` on
-/// the first draws its markup as characters. Add and Remove change how many
-/// tabs there are, and a tab added starts as `build.rs` with a line of
-/// `Text`.
+/// opens, a line of Rust (its keyword and its string in the theme's syntax
+/// colors) in `main.rs`, and the second plain text. Each tab's `code`
+/// takes its code and the file in `snippets/` that holds it, and an empty
+/// file makes it plain text. Add and Remove change how many tabs there
+/// are, and a tab added starts as `build.rs` with a line of Rust.
 ///
-/// A site's build highlights its code, and hands the tab the result; the
-/// gallery runs that step here, in the browser. An edit draws the tabs
-/// again, and the tab picked stays shown.
+/// A site's build highlights its code with `pyle-highlight` and hands each
+/// tab the result; the gallery runs that step here, in the browser. Copy
+/// gives the tabs in brackets, where a site writes `vec![...]`, and each tab
+/// as the site writes it: a tab with a file as the constant its build makes
+/// from that file. An edit draws the tabs again, and the tab picked stays
+/// shown.
 #[story(
     name = "Code tabs/Playground",
     tabs(
         default = vec![
-            ("main.rs", Code::html(line_html())),
-            ("Shell", Code::text("cargo add project-name")),
+            ("main.rs", Snippet::in_file("main.rs", LINE_RUST)),
+            ("Shell", Snippet::text("cargo add project-name")),
         ],
-        seed = ("build.rs", Code::text("fn main() {}")),
+        seed = ("build.rs", Snippet::in_file("build.rs", "fn main() {}")),
         fields = ("label", "code"),
     )
 )]
-fn playground(tabs: Signal<Vec<(&'static str, Code)>>) -> impl IntoView {
+fn playground(tabs: Signal<Vec<(&'static str, Snippet)>>) -> impl IntoView {
+    // A memo, so that an edit highlights each tab once, however many
+    // times the tabs read them.
+    let tabs = Memo::new(move |_| {
+        tabs.get()
+            .into_iter()
+            .map(|(label, snippet)| (label, snippet.to_code()))
+            .collect::<Vec<_>>()
+    });
     framed(
         StorySite::default().theme,
         in_a_column(view! { <CodeTabs tabs /> }),
@@ -116,19 +126,19 @@ mod tests {
     }
 
     #[test]
-    fn a_tab_added_in_the_playground_starts_as_a_line_of_plain_text() {
+    fn a_tab_added_in_the_playground_starts_as_a_line_of_rust_in_build_rs() {
         let story = playground();
         let tabs = story.controls().arg("tabs");
         tabs.add();
         let code = tabs.item(2).field("1");
         assert_eq!(
-            (code.selected_label(), code.field("0").text()),
-            ("Text".to_string(), "fn main() {}".to_string())
+            (code.field("file").text(), code.field("code").text()),
+            ("build.rs".to_string(), "fn main() {}".to_string())
         );
     }
 
     #[test]
-    fn the_playground_s_first_tab_passes_its_code_through_code_html_to_start() {
+    fn the_playground_s_first_tab_starts_on_a_line_of_rust_highlighted() {
         let dom = leptotes::dom(|| playground().view());
         assert_eq!(
             dom.texts("[role=tabpanel] > span"),
@@ -137,35 +147,32 @@ mod tests {
         );
     }
 
-    // The tab is handed the code as typed: the story adds no markup and
-    // takes none away.
+    // As Rust, `echo` would be no token at all.
     #[test]
-    fn code_edited_in_the_playground_s_first_tab_is_the_html_its_panel_is_handed() {
+    fn code_edited_in_the_playground_s_first_tab_is_highlighted_for_its_file_s_extension() {
         let dom = leptotes::dom(|| {
             playground().view_after(|c| {
-                c.arg("tabs")
-                    .item(0)
-                    .field("1")
-                    .select_label("Html")
-                    .field("0")
-                    .set_text("<b>cargo</b> doc");
-            })
-        });
-        assert_eq!(dom.texts("[role=tabpanel] > b"), ["cargo"], "{dom}");
-    }
-
-    // What a site gets when it forgets `Code::html`.
-    #[test]
-    fn picking_text_in_the_playground_s_first_tab_draws_the_html_it_held_markup_and_all() {
-        let dom = leptotes::dom(|| {
-            playground().view_after(|c| {
-                c.arg("tabs").item(0).field("1").select_label("Text");
+                let code = c.arg("tabs").item(0).field("1");
+                code.field("code").set_text("echo \"hi\"");
+                code.field("file").set_text("install.sh");
             })
         });
         assert_eq!(
-            dom.find("[role=tabpanel]").text_content(),
-            line_html(),
+            dom.texts("[role=tabpanel] > span"),
+            ["echo", "\"hi\""],
             "{dom}"
+        );
+    }
+
+    // The layout around the tabs is theoria's, so the test reads past it.
+    #[test]
+    fn the_playground_copies_each_tab_as_a_site_writes_it() {
+        let story = playground();
+        let code = story.controls().arg("tabs").code();
+        let copy = code.split_whitespace().collect::<Vec<_>>().join(" ");
+        assert_eq!(
+            copy,
+            r#"[ ( "main.rs", Code::html(snippets::MAIN_RS), ), ( "Shell", Code::text("cargo add project-name"), ), ]"#
         );
     }
 }

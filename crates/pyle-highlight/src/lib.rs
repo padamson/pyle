@@ -122,7 +122,7 @@ pub enum Error {
         /// What reading it gave.
         source: io::Error,
     },
-    /// A file's name starts with a digit, which a Rust constant's cannot.
+    /// No constant can be named for a file ([`NoConstant::NotAName`]).
     NotAName {
         /// The file.
         file: PathBuf,
@@ -140,11 +140,9 @@ impl fmt::Display for Error {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Error::Read { path, source } => write!(f, "cannot read {}: {source}", path.display()),
-            Error::NotAName { file } => write!(
-                f,
-                "{} starts with a digit, which a constant's name cannot",
-                file.display()
-            ),
+            Error::NotAName { file } => {
+                write!(f, "no constant can be named for {}", file.display())
+            }
             Error::SameName {
                 constant,
                 files: [first, second],
@@ -164,19 +162,15 @@ impl std::error::Error for Error {}
 
 /// A Rust module of one constant per file in `dir`, in the order of their
 /// names, each the file's code highlighted for its extension, with its
-/// line endings made `\n` and the newlines at its end taken off. A
-/// constant is named for its file, upper case, with each character Rust
-/// does not take in a name made `_`: `install-dev.sh` is `INSTALL_DEV_SH`.
-/// A folder inside `dir` and a hidden file (`.DS_Store`) are left out.
+/// line endings made `\n` and the newlines at its end taken off. Each
+/// constant is named by [`constant_name`], which leaves out a hidden file
+/// (`.DS_Store`). A folder inside `dir` is left out too.
 pub fn snippets(dir: impl AsRef<Path>) -> Result<String, Error> {
     let dir = dir.as_ref();
     let mut paths = Vec::new();
     for entry in fs::read_dir(dir).map_err(read_at(dir))? {
         let path = entry.map_err(read_at(dir))?.path();
-        let hidden = path
-            .file_name()
-            .is_some_and(|name| name.to_string_lossy().starts_with('.'));
-        if path.is_file() && !hidden {
+        if path.is_file() {
             paths.push(path);
         }
     }
@@ -184,10 +178,18 @@ pub fn snippets(dir: impl AsRef<Path>) -> Result<String, Error> {
     let mut named: HashMap<String, PathBuf> = HashMap::new();
     let mut module = String::new();
     for path in paths {
-        let constant = constant_name(&path);
-        if constant.starts_with(|c: char| c.is_ascii_digit()) {
-            return Err(Error::NotAName { file: path });
-        }
+        let name = path
+            .file_name()
+            .unwrap_or_default()
+            .to_string_lossy()
+            .into_owned();
+        let constant = match constant_name(&name) {
+            Ok(constant) => constant,
+            Err(NoConstant::Hidden) => continue,
+            Err(NoConstant::NotAName | NoConstant::NotAFileName) => {
+                return Err(Error::NotAName { file: path });
+            }
+        };
         if let Some(first) = named.get(&constant) {
             return Err(Error::SameName {
                 constant,
@@ -195,8 +197,7 @@ pub fn snippets(dir: impl AsRef<Path>) -> Result<String, Error> {
             });
         }
         let code = fs::read_to_string(&path).map_err(read_at(&path))?;
-        let extension = path.extension().and_then(|e| e.to_str()).unwrap_or("");
-        let html = highlight(code.trim_end_matches(['\r', '\n']), extension);
+        let html = highlight_file(&path, &code);
         writeln!(module, "pub const {constant}: &str = {html:?};")
             .expect("a String takes every write");
         named.insert(constant, path);
@@ -211,11 +212,70 @@ fn read_at(path: &Path) -> impl FnOnce(io::Error) -> Error + '_ {
     }
 }
 
-/// The name of the constant that holds the snippet at `path`.
-fn constant_name(path: &Path) -> String {
-    path.file_name()
-        .unwrap_or_default()
-        .to_string_lossy()
+/// The code of the file at `path` as [`snippets`] highlights it: for the
+/// file's extension, or its whole name where it has none (`Makefile`),
+/// with the newlines at its end taken off.
+///
+/// ```
+/// assert_eq!(
+///     pyle_highlight::highlight_file("snippets/main.rs", "let n = 1;\n"),
+///     pyle_highlight::highlight("let n = 1;", "rs")
+/// );
+/// ```
+pub fn highlight_file(path: impl AsRef<Path>, code: &str) -> String {
+    let path = path.as_ref();
+    let language = path
+        .extension()
+        .or_else(|| path.file_name())
+        .and_then(|e| e.to_str())
+        .unwrap_or("");
+    highlight(code.trim_end_matches(['\r', '\n']), language)
+}
+
+/// Why [`snippets`] makes no constant for a file.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum NoConstant {
+    /// A hidden file (`.env`), which [`snippets`] leaves out.
+    Hidden,
+    /// A name with a folder in it (`ci/deploy.yml`), or no name at all:
+    /// [`snippets`] reads only the files in its own folder.
+    NotAFileName,
+    /// A name that makes no Rust name: one that starts with a digit
+    /// (`404.html`), or makes `_` alone (`-`). [`snippets`] refuses its
+    /// file.
+    NotAName,
+}
+
+impl fmt::Display for NoConstant {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(match self {
+            NoConstant::Hidden => "a hidden file is left out",
+            NoConstant::NotAFileName => "only a file in the snippets folder is read",
+            NoConstant::NotAName => "no constant can be named for the file",
+        })
+    }
+}
+
+impl std::error::Error for NoConstant {}
+
+/// The name of the constant [`snippets`] makes for the file named
+/// `file_name` in its folder: the name upper case, with each character but
+/// an ASCII letter or digit made `_`.
+///
+/// ```
+/// use pyle_highlight::{NoConstant, constant_name};
+///
+/// assert_eq!(constant_name("install-dev.sh"), Ok("INSTALL_DEV_SH".to_string()));
+/// assert_eq!(constant_name("404.html"), Err(NoConstant::NotAName));
+/// ```
+pub fn constant_name(file_name: &str) -> Result<String, NoConstant> {
+    if Path::new(file_name).file_name() != Some(file_name.as_ref()) {
+        return Err(NoConstant::NotAFileName);
+    }
+    if file_name.starts_with('.') {
+        return Err(NoConstant::Hidden);
+    }
+    let constant: String = file_name
         .chars()
         .map(|c| {
             if c.is_ascii_alphanumeric() {
@@ -224,5 +284,9 @@ fn constant_name(path: &Path) -> String {
                 '_'
             }
         })
-        .collect()
+        .collect();
+    if constant == "_" || constant.starts_with(|c: char| c.is_ascii_digit()) {
+        return Err(NoConstant::NotAName);
+    }
+    Ok(constant)
 }

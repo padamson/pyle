@@ -38,6 +38,9 @@ theoria = { workspace = true }
 # The tokens the highlighter gives, which the stylesheet colors, and the
 # stories' code in every test build.
 pyle-highlight = { workspace = true }
+# A snippets folder for the test that holds a playground's Copy text to
+# the constant a site's build makes.
+tempfile = { workspace = true }
 
 [features]
 csr = ["leptos/csr", "theoria?/csr"]

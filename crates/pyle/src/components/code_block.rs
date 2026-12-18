@@ -13,16 +13,15 @@ pub(crate) const CSS: &str = include_str!("code_block.css");
 /// prop takes `Code`), so a site says [`Code::html`] to have its markup
 /// built.
 #[derive(Clone, Debug, PartialEq, Eq)]
-#[cfg_attr(any(test, feature = "stories"), derive(theoria::StoryArg))]
 pub enum Code {
     /// Plain text, drawn as written in the theme's `text`: a `<` or an `&`
     /// in it is a character, not markup.
-    Text(#[cfg_attr(any(test, feature = "stories"), story_arg(lines))] String),
+    Text(String),
     /// Highlighted HTML: token `<span>`s that carry their own colors and
     /// the text between them, with no `<pre>` around them. It goes into
     /// the page as written, so it is markup the site's own build made,
     /// never a visitor's text.
-    Html(#[cfg_attr(any(test, feature = "stories"), story_arg(lines))] String),
+    Html(String),
 }
 
 impl Code {

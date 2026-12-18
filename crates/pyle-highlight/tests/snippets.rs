@@ -4,7 +4,7 @@ use std::error::Error as _;
 use std::fs;
 use std::io::ErrorKind;
 
-use pyle_highlight::{Error, snippets};
+use pyle_highlight::{Error, NoConstant, constant_name, highlight, highlight_file, snippets};
 use tempfile::TempDir;
 
 /// A folder holding each `(name, code)` as a file.
@@ -23,6 +23,75 @@ fn a_snippet_is_a_constant_named_for_its_file_holding_its_highlighted_code() {
         snippets(dir.path()).expect("the module"),
         "pub const INSTALL_DEV_SH: &str = \
          \"<span class=\\\"pyle-token-function\\\">cargo</span> add x\";\n"
+    );
+}
+
+#[test]
+fn a_constant_is_named_for_its_file() {
+    assert_eq!(constant_name("deploy.yml"), Ok("DEPLOY_YML".to_string()));
+}
+
+#[test]
+fn a_hidden_file_makes_no_constant() {
+    assert_eq!(constant_name(".env"), Err(NoConstant::Hidden));
+}
+
+// `snippets` reads only the files in its own folder.
+#[test]
+fn a_name_with_a_folder_in_it_makes_no_constant() {
+    assert_eq!(
+        constant_name("ci/deploy.yml"),
+        Err(NoConstant::NotAFileName)
+    );
+}
+
+#[test]
+fn a_name_that_starts_with_a_digit_makes_no_constant() {
+    assert_eq!(constant_name("404.html"), Err(NoConstant::NotAName));
+}
+
+// `pub const _` builds, and names nothing a site can write.
+#[test]
+fn a_name_that_makes_an_underscore_alone_makes_no_constant() {
+    assert_eq!(constant_name("-"), Err(NoConstant::NotAName));
+}
+
+#[test]
+fn the_reason_a_hidden_file_makes_no_constant_says_it_is_left_out() {
+    assert_eq!(NoConstant::Hidden.to_string(), "a hidden file is left out");
+}
+
+#[test]
+fn the_reason_a_name_with_a_folder_makes_no_constant_says_what_is_read() {
+    assert_eq!(
+        NoConstant::NotAFileName.to_string(),
+        "only a file in the snippets folder is read"
+    );
+}
+
+#[test]
+fn the_reason_a_name_makes_no_rust_name_says_so() {
+    assert_eq!(
+        NoConstant::NotAName.to_string(),
+        "no constant can be named for the file"
+    );
+}
+
+// syntect knows a `Makefile` by its whole name.
+#[test]
+fn a_file_with_no_extension_is_highlighted_for_its_name() {
+    let code = "all:\n\techo hi # c";
+    assert_eq!(
+        highlight_file("snippets/Makefile", code),
+        highlight(code, "Makefile")
+    );
+}
+
+#[test]
+fn a_file_s_code_is_highlighted_for_its_extension_without_the_newlines_at_its_end() {
+    assert_eq!(
+        highlight_file("snippets/install.sh", "cargo add x\r\n\n"),
+        highlight("cargo add x", "sh")
     );
 }
 
@@ -99,6 +168,16 @@ fn a_file_whose_name_starts_with_a_digit_is_refused_naming_it() {
 }
 
 #[test]
+fn a_file_whose_name_makes_an_underscore_alone_is_refused_naming_it() {
+    let dir = folder(&[("-", "1")]);
+    let err = snippets(dir.path()).expect_err("no constant can be named for it");
+    assert!(
+        matches!(&err, Error::NotAName { file } if file.ends_with("-")),
+        "{err:?}"
+    );
+}
+
+#[test]
 fn two_files_named_for_one_constant_are_refused_naming_both() {
     let dir = folder(&[("a-b.sh", "1"), ("a_b.sh", "2")]);
     let err = snippets(dir.path()).expect_err("one name for two files");
@@ -140,13 +219,13 @@ fn the_error_for_two_files_named_for_one_constant_says_which_and_what() {
 }
 
 #[test]
-fn the_error_for_a_file_named_with_a_digit_first_says_which() {
+fn the_error_for_a_file_no_constant_can_be_named_for_says_which() {
     let dir = folder(&[("1.sh", "1")]);
     let err = snippets(dir.path()).expect_err("no constant can be named for it");
     assert_eq!(
         err.to_string(),
         format!(
-            "{} starts with a digit, which a constant's name cannot",
+            "no constant can be named for {}",
             dir.path().join("1.sh").display()
         )
     );

@@ -4,6 +4,7 @@
 use leptos::prelude::*;
 use theoria::{Story, story};
 
+use super::code_block_stories::Snippet;
 use super::gallery_stories::{StorySite, framed, in_a_column};
 use super::{Card, CardFoot, CodeBlock, Prose};
 
@@ -65,22 +66,30 @@ pub fn for_site(site: StorySite) -> Vec<Story> {
 ///
 /// - `title`: the card's heading.
 /// - `words`: the paragraph under the heading.
-/// - `foot`: the code in the card's foot, in a code block.
+/// - `foot`: the code in the card's foot, in a code block, and the file
+///   in `snippets/` that holds it. It starts with no file, as plain text.
 ///
-/// An edit draws the card again.
+/// A site's build highlights a foot's code with `pyle-highlight` and hands
+/// the block the result; the gallery runs that step here, in the browser.
+/// Copy gives what the site writes for the foot's code. An edit draws the
+/// card again.
 #[story(
     name = "Card/Playground",
     title = "Externals from config",
     words = "Processes, browsers, and services the code talks to are declared once.",
-    foot = "[externals]\nchromium = \"playwright-rs\""
+    foot = Snippet::text("[externals]\nchromium = \"playwright-rs\"")
 )]
-fn playground(title: Signal<String>, words: Signal<String>, foot: Signal<String>) -> impl IntoView {
+fn playground(
+    title: Signal<String>,
+    words: Signal<String>,
+    foot: Signal<Snippet>,
+) -> impl IntoView {
     framed(StorySite::default().theme, move || {
         as_wide_as_a_card(view! {
             <Card title=title.get()>
                 <Prose>{move || words.get()}</Prose>
                 <CardFoot slot>
-                    {move || view! { <CodeBlock code=foot.get() /> }}
+                    {move || view! { <CodeBlock code=foot.get().to_code() /> }}
                 </CardFoot>
             </Card>
         })
@@ -124,15 +133,17 @@ mod tests {
     }
 
     #[test]
-    fn code_edited_in_the_playground_is_the_code_in_the_foot() {
+    fn a_file_named_in_the_playground_highlights_the_code_in_the_foot_for_its_extension() {
         let dom = leptotes::dom(|| {
             playground().view_after(|c| {
-                c.arg("foot").set_text("cargo add pyle");
+                let foot = c.arg("foot");
+                foot.field("code").set_text("echo \"hi\"");
+                foot.field("file").set_text("install.sh");
             })
         });
         assert_eq!(
-            dom.texts(".pyle-card-foot pre.pyle-code"),
-            ["cargo add pyle"],
+            dom.texts(".pyle-card-foot pre.pyle-code > span"),
+            ["echo", "\"hi\""],
             "{dom}"
         );
     }
