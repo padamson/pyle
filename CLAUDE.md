@@ -14,9 +14,11 @@ published to crates.io.
 The workspace has one crate per job:
 
 - `crates/pyle-core`: what a version is, which one is newest, and
-  the `versions.json` shape. No Leptos and no filesystem, so it builds
-  for the browser and for the CLI alike. It holds only what both the
-  components and the CLI use.
+  the `versions.json` shape, and the `roadmap.json` shape with the checks
+  on it that read no file. No Leptos and no filesystem, so it builds
+  for the browser and for the CLI alike. It holds only what the
+  components share with a build-time tool: the CLI, or a site's
+  `build.rs`.
 - `crates/pyle`: the components, each in `src/components/` as
   `<name>.rs` beside its rules (`<name>.css`), its theoria stories
   (`<name>.stories.rs`), and its leptotes tests (`<name>.tests.rs`).
@@ -37,7 +39,8 @@ The workspace has one crate per job:
   workflow.
 - `crates/site`: pyle's own landing page, built with Trunk from pyle's
   components and nothing else, its highlighted code from `snippets/`
-  through `pyle-highlight` in its `build.rs`. `SITE_VERSION` at build time names the
+  through `pyle-highlight` in its `build.rs`, and its roadmap from
+  `roadmap.json`, which `build.rs` checks. `SITE_VERSION` at build time names the
   snapshot it is (`dev` when unset), checked when it builds. Its `csr`
   feature is on in Trunk's build and off in a plain workspace build, so
   `cargo nextest run` tests pyle with no Leptos runtime turned on.

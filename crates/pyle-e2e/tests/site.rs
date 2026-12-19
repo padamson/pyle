@@ -59,7 +59,11 @@ fn deploy() -> Result<TempDir> {
 /// The site, deployed and served under [`PREFIX`]: its folder, which must
 /// outlive the test, and the server's origin.
 async fn serve_site() -> Result<(TempDir, String)> {
-    let site = deploy()?;
+    serve(deploy()?).await
+}
+
+/// `site`, served under [`PREFIX`], as [`serve_site`] serves the deploy.
+async fn serve(site: TempDir) -> Result<(TempDir, String)> {
     let origin =
         common::serve(Router::new().nest_service(PREFIX, ServeDir::new(site.path()))).await?;
     Ok((site, origin))
@@ -73,7 +77,17 @@ async fn with_site(
     init: &str,
     body: impl AsyncFnOnce(&Page, &str) -> Result<()>,
 ) -> Result<()> {
-    let (_site, origin) = serve_site().await?;
+    with_deploy(deploy()?, path, init, body).await
+}
+
+/// [`with_site`] on `site`, a deploy the test has changed.
+async fn with_deploy(
+    site: TempDir,
+    path: &str,
+    init: &str,
+    body: impl AsyncFnOnce(&Page, &str) -> Result<()>,
+) -> Result<()> {
+    let (_site, origin) = serve(site).await?;
     let url = format!("{origin}{path}");
     common::with_page(init, async |page: &Page| {
         page.goto(&url, None)
@@ -674,5 +688,137 @@ async fn a_visitor_who_asks_for_dark_gets_the_dark_palette() -> Result<()> {
             .await
             .context("the page moves to the dark page color")
     })
+    .await
+}
+
+/// Where a deploy holds main's roadmap.
+fn main_s_roadmap(site: &TempDir) -> std::path::PathBuf {
+    site.path().join("dev").join(pyle::roadmap::ROADMAP_FILE)
+}
+
+/// The site's oldest release, on `deploy`, which reads main's roadmap.
+async fn with_release(deploy: TempDir, body: impl AsyncFnOnce(&Page) -> Result<()>) -> Result<()> {
+    with_deploy(deploy, "/pyle/v0.1.0/", "", async |page: &Page, _| {
+        body(page).await
+    })
+    .await
+}
+
+/// A deploy whose main has moved on to milestone 9.9.9, so a page that
+/// shows it shows main's roadmap and not the one it was built with.
+fn deploy_with_main_at_9_9_9() -> Result<TempDir> {
+    let site = deploy()?;
+    let main = main_s_roadmap(&site);
+    let text = std::fs::read_to_string(&main).context("read main's roadmap")?;
+    ensure!(
+        text.contains("\"milestone\": \"0.1.0\""),
+        "main's roadmap names milestone 0.1.0"
+    );
+    std::fs::write(
+        &main,
+        text.replace("\"milestone\": \"0.1.0\"", "\"milestone\": \"9.9.9\""),
+    )
+    .context("move main's milestone")?;
+    Ok(site)
+}
+
+/// A release build reads main's roadmap from `dev/`, so a visitor to an
+/// older release sees what is planned now.
+#[tokio::test]
+#[ignore = "needs the built site and Chromium; run with --run-ignored all after ./scripts/site.sh"]
+async fn a_release_shows_main_s_roadmap() -> Result<()> {
+    with_release(deploy_with_main_at_9_9_9()?, async |page: &Page| {
+        expect(page.locator("#roadmap-now h3"))
+            .to_have_text("Now · 9.9.9")
+            .await
+            .context("Now is main's milestone")
+    })
+    .await
+}
+
+#[tokio::test]
+#[ignore = "needs the built site and Chromium; run with --run-ignored all after ./scripts/site.sh"]
+async fn a_release_showing_main_s_roadmap_says_so() -> Result<()> {
+    with_release(deploy_with_main_at_9_9_9()?, async |page: &Page| {
+        expect(page.locator("#roadmap-current"))
+            .to_be_visible()
+            .await
+            .context("the roadmap says it is main's")
+    })
+    .await
+}
+
+/// A deploy with no `dev/roadmap.json` to read (a site whose main is not
+/// deployed).
+fn deploy_without_main_s_roadmap() -> Result<TempDir> {
+    let site = deploy()?;
+    std::fs::remove_file(main_s_roadmap(&site)).context("remove main's roadmap from the deploy")?;
+    Ok(site)
+}
+
+/// A deploy whose `dev/roadmap.json` is not a roadmap (a host's error page
+/// served with a 200, say).
+fn deploy_with_main_s_roadmap_broken() -> Result<TempDir> {
+    let site = deploy()?;
+    std::fs::write(main_s_roadmap(&site), "<html></html>").context("break main's roadmap")?;
+    Ok(site)
+}
+
+/// The roadmap a release was built with.
+async fn shows_the_build_s_own_roadmap(page: &Page) -> Result<()> {
+    expect(page.locator("#roadmap-now h3"))
+        .to_have_text("Now · 0.1.0")
+        .await
+        .context("Now is the build's own milestone")
+}
+
+/// No words saying the roadmap is main's, once a roadmap is drawn: a
+/// release draws none until its fetch settles, and a count of none before
+/// then would prove nothing.
+async fn does_not_call_it_main_s(page: &Page) -> Result<()> {
+    expect(page.locator("#roadmap .pyle-roadmap-column"))
+        .to_have_count(3)
+        .await
+        .context("the roadmap is drawn")?;
+    expect(page.locator("#roadmap-current"))
+        .to_have_count(0)
+        .await
+        .context("the roadmap does not say it is main's")
+}
+
+#[tokio::test]
+#[ignore = "needs the built site and Chromium; run with --run-ignored all after ./scripts/site.sh"]
+async fn a_release_that_cannot_read_main_s_roadmap_shows_its_own() -> Result<()> {
+    with_release(
+        deploy_without_main_s_roadmap()?,
+        shows_the_build_s_own_roadmap,
+    )
+    .await
+}
+
+#[tokio::test]
+#[ignore = "needs the built site and Chromium; run with --run-ignored all after ./scripts/site.sh"]
+async fn a_release_that_cannot_read_main_s_roadmap_does_not_call_its_own_main_s() -> Result<()> {
+    with_release(deploy_without_main_s_roadmap()?, does_not_call_it_main_s).await
+}
+
+#[tokio::test]
+#[ignore = "needs the built site and Chromium; run with --run-ignored all after ./scripts/site.sh"]
+async fn a_release_whose_main_roadmap_is_not_a_roadmap_shows_its_own() -> Result<()> {
+    with_release(
+        deploy_with_main_s_roadmap_broken()?,
+        shows_the_build_s_own_roadmap,
+    )
+    .await
+}
+
+#[tokio::test]
+#[ignore = "needs the built site and Chromium; run with --run-ignored all after ./scripts/site.sh"]
+async fn a_release_whose_main_roadmap_is_not_a_roadmap_does_not_call_its_own_main_s() -> Result<()>
+{
+    with_release(
+        deploy_with_main_s_roadmap_broken()?,
+        does_not_call_it_main_s,
+    )
     .await
 }

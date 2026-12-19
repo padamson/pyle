@@ -55,6 +55,14 @@ pub struct Palette {
     /// of [`crate::CodeTabs`]. Plain code is drawn on it in `text`, and
     /// highlighted code in `syntax` as well, so it is a color both read on.
     pub code: &'static str,
+    /// A roadmap item that is planned: its status's words, border, and
+    /// tint, in [`crate::Roadmap`]'s Now column.
+    pub planned: &'static str,
+    /// A roadmap item in progress, as `planned` is drawn.
+    pub in_progress: &'static str,
+    /// A roadmap item that is done, as `planned` is drawn, and the bar that
+    /// counts the Now column's done items.
+    pub done: &'static str,
     /// The colors of highlighted code's tokens.
     pub syntax: Syntax,
 }
@@ -165,6 +173,9 @@ const DARK: Palette = Palette {
     on_accent: "#0d1117",
     link: "#4493f8",
     code: "#151b23",
+    planned: "#9198a1",
+    in_progress: "#d29922",
+    done: "#3fb950",
     syntax: Syntax {
         keyword: "#ff7b72",
         string: "#a5d6ff",
@@ -189,6 +200,9 @@ pub(crate) const DEFAULT: Theme = Theme {
         on_accent: "#ffffff",
         link: "#0969da",
         code: "#f6f8fa",
+        planned: "#59636e",
+        in_progress: "#9a6700",
+        done: "#1a7f37",
         syntax: Syntax {
             keyword: "#cf222e",
             string: "#0a3069",
@@ -217,6 +231,9 @@ pub(crate) fn colors(palette: &Palette) -> String {
         ("on-accent", palette.on_accent),
         ("link", palette.link),
         ("code", palette.code),
+        ("planned", palette.planned),
+        ("in-progress", palette.in_progress),
+        ("done", palette.done),
     ]
     .map(|(name, value)| format!("  --pyle-{name}: {value};\n"))
     .concat()
@@ -398,7 +415,8 @@ mod tests {
              --pyle-border: b;\n  \
              --pyle-text: t;\n  --pyle-text-muted: tm;\n  --pyle-accent: a;\n  \
              --pyle-accent-hover: ah;\n  --pyle-on-accent: oa;\n  --pyle-link: l;\n  \
-             --pyle-code: c;\n  --pyle-syntax-keyword: sk;\n  --pyle-syntax-string: ss;\n  \
+             --pyle-code: c;\n  --pyle-planned: pl;\n  --pyle-in-progress: ip;\n  \
+             --pyle-done: d;\n  --pyle-syntax-keyword: sk;\n  --pyle-syntax-string: ss;\n  \
              --pyle-syntax-comment: sc;\n  --pyle-syntax-constant: sn;\n  \
              --pyle-syntax-function: sf;\n  --pyle-syntax-type-name: st;\n"
         );

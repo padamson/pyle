@@ -20,8 +20,10 @@ workspace = true
 leptos = { workspace = true }
 # The version model: what a snapshot is, the manifest, and the URLs.
 pyle-core = { workspace = true }
-# Reads the site's versions.json in the browser.
+# Reads the site's versions.json, and main's roadmap.json, in the browser.
 gloo-net = { version = "0.8", default-features = false, features = ["http", "json"] }
+# The bound on what that fetch reads.
+serde = { workspace = true }
 # Only for the colocated `*.stories.rs` files (the `stories` feature),
 # never in a site's build.
 theoria = { workspace = true, optional = true }

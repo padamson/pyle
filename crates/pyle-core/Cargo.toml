@@ -1,6 +1,6 @@
 [package]
 name = "pyle-core"
-description = "The versions of a static site deployed one folder per release, and the versions.json that lists them"
+description = "The versions of a static site deployed one folder per release, the versions.json that lists them, and the site's roadmap.json"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -19,6 +19,6 @@ workspace = true
 # one is newest.
 [dependencies]
 serde = { workspace = true }
-
-[dev-dependencies]
+# Reads a roadmap.json, and checks that a site's own file is written as
+# the types write it.
 serde_json = { workspace = true }

@@ -49,9 +49,10 @@ mod versions;
 pub use components::{
     Badge, Brand, ButtonLink, Card, CardFoot, CardGrid, Code, CodeBlock, CodeTabs, Columns,
     DEFAULT_DEV_NOTICE, Hero, HeroNote, HeroTagline, Icon, LandingPage, Lockup, Mark, Pill, Prose,
-    Section, Shows, VersionBar, VersionSwitcher, Wordmark, WordmarkPart, icons,
+    Roadmap, RoadmapBoard, Section, Shows, VersionBar, VersionSwitcher, Wordmark, WordmarkPart,
+    icons,
 };
-pub use pyle_core::{Manifest, Prefix, Snapshot, Version};
+pub use pyle_core::{Manifest, Prefix, Snapshot, Version, roadmap};
 pub use theme::{Palette, PyleStyles, Syntax, Theme, stylesheet};
 pub use versions::{Notice, VersionOption, notice, version_options};
 

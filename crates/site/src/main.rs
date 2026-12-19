@@ -5,7 +5,7 @@
 use leptos::prelude::*;
 use pyle::{
     ButtonLink, Code, CodeBlock, CodeTabs, Hero, HeroTagline, Icon, LandingPage, Prefix, Prose,
-    PyleStyles, Section, Snapshot, VersionSwitcher, icons,
+    PyleStyles, Roadmap, Section, Snapshot, VersionSwitcher, icons, roadmap,
 };
 
 /// The snapshot this build is, from `SITE_VERSION` at build time.
@@ -13,6 +13,12 @@ const SITE_VERSION: &str = env!("SITE_VERSION");
 
 /// Where the site is served: GitHub project Pages for padamson/pyle.
 const PREFIX: &str = "/pyle";
+
+/// pyle's repository, which the roadmap links issues and tests into.
+const REPOSITORY: &str = "https://github.com/padamson/pyle";
+
+/// The roadmap this build is made with, which `build.rs` checked.
+const ROADMAP: &str = include_str!("../roadmap.json");
 
 /// The line a site's `Cargo.toml` takes pyle with.
 const INSTALL_TOML: &str = r#"[dependencies]
@@ -70,6 +76,11 @@ fn App() -> impl IntoView {
                     ("versions.json", Code::html(snippets::VERSIONS_JSON)),
                 ] />
             </Section>
+            <Roadmap
+                built=roadmap::Roadmap::from_json(ROADMAP).expect("build.rs checked roadmap.json")
+                prefix=Prefix::new(PREFIX)
+                repository=REPOSITORY
+            />
         </LandingPage>
     }
 }

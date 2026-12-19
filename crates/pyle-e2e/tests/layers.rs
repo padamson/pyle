@@ -5,8 +5,8 @@
 //! and two button links, a wide section of two paragraphs of prose, a
 //! narrow section, a section of code (a block and tabs, then a block and
 //! tabs in a grid narrower than their longest line), a section of card
-//! grids, an icon, a button link, and a pill in lines of text, and a
-//! lockup in a line of another color.
+//! grids, an icon, a button link, and a pill in lines of text, a lockup
+//! in a line of another color, and a roadmap.
 //!
 //! The Tailwind cases read stylesheets built by Tailwind 4.3.5, the release
 //! the sites use, and committed beside this file
@@ -26,8 +26,8 @@ use playwright_rs::expect;
 use playwright_rs::protocol::{Page, Viewport};
 use pyle::{
     Brand, ButtonLink, Card, CardFoot, CardGrid, CodeBlock, CodeTabs, Columns, Hero, HeroNote,
-    HeroTagline, Icon, Lockup, Pill, Prefix, Prose, Section, Snapshot, Theme, Version, VersionBar,
-    WordmarkPart, icons,
+    HeroTagline, Icon, Lockup, Pill, Prefix, Prose, RoadmapBoard, Section, Snapshot, Theme,
+    Version, VersionBar, WordmarkPart, icons, roadmap,
 };
 
 /// The site's utility on the bar, in Tailwind's arbitrary-value form so
@@ -163,6 +163,21 @@ const BRAND: Brand = Brand {
     gap: "0.3em",
 };
 
+/// A roadmap with one Now item of each status, the one in progress with
+/// one criterion met and one open, and an item in Next and in Later.
+const ROADMAP: &str = r#"{"milestone": "0.4.0", "next_milestone": "0.5.0", "items": [
+    {"id": "roadmap-now-done", "title": "Done", "blurb": "", "horizon": "now", "status": "done",
+     "acceptance": [{"criterion": "Met", "test": "tests/a.rs::a", "done": true}]},
+    {"id": "roadmap-now-going", "title": "Going", "blurb": "", "horizon": "now", "status": "in-progress",
+     "acceptance": [{"criterion": "Met", "test": "tests/a.rs::b", "done": true},
+                    {"criterion": "Open", "test": "tests/a.rs::c"}]},
+    {"id": "roadmap-now-planned", "title": "Planned", "blurb": "", "horizon": "now",
+     "acceptance": [{"criterion": "Open", "test": "tests/a.rs::d"}]},
+    {"id": "roadmap-next-a", "title": "Next", "blurb": "", "horizon": "next",
+     "acceptance": [{"criterion": "Open", "test": "tests/a.rs::e"}]},
+    {"id": "roadmap-later-a", "title": "Later", "blurb": "", "horizon": "later"}
+]}"#;
+
 /// A tagline longer than a line of the hero's column.
 const TAGLINE: &str = "What the project does, in more words than fit on one line of the \
      hero's column, so the paragraph is as wide as its rules let it be and \
@@ -181,7 +196,8 @@ const TAGLINE: &str = "What the project does, in more words than fit on one line
 /// [`TWO_GRID`], [`THREE_GRID`], and [`FOUR_GRID`]), the wide section
 /// `#features` (only [`FIRST_GRID`]), a paragraph holding
 /// [`INLINE_ICON`], one holding [`INLINE_BUTTON`], one holding [`PILL`],
-/// and one in the site's [`UTILITY`] color holding a lockup of [`BRAND`].
+/// one in the site's [`UTILITY`] color holding a lockup of [`BRAND`], and
+/// last the roadmap [`ROADMAP`].
 fn page_with(site_css: &str, class: &'static str) -> String {
     let sections = leptotes::render(move || {
         view! {
@@ -263,6 +279,10 @@ fn page_with(site_css: &str, class: &'static str) -> String {
             <p id="button-line">"Or " <ButtonLink href="#go">"go"</ButtonLink></p>
             <p id="pill-line">"Diagrams " <Pill>"Unreleased"</Pill></p>
             <p id="brand-line" style=format!("color: {UTILITY}")><Lockup brand=BRAND /></p>
+            <RoadmapBoard
+                roadmap=Signal::stored(Some(roadmap::Roadmap::from_json(ROADMAP).expect("ROADMAP is a roadmap")))
+                repository="https://github.com/padamson/pyle"
+            />
         }
     });
     format!(
@@ -2513,6 +2533,496 @@ async fn a_plain_part_of_a_wordmark_is_in_the_text_color() -> Result<()> {
             .to_have_css("color", PYLE_TEXT)
             .await
             .context("the plain part is in the theme's text, not the line's color")
+    })
+    .await
+}
+
+/// The default palette's status colors, as computed styles.
+const PYLE_DONE: &str = "rgb(26, 127, 55)";
+const PYLE_IN_PROGRESS: &str = "rgb(154, 103, 0)";
+const PYLE_PLANNED: &str = "rgb(89, 99, 110)";
+
+const ROADMAP_COLUMNS: &str = "#roadmap .pyle-card-grid";
+const ITEMS: &str = "#roadmap-now .pyle-roadmap-items";
+const GOING: &str = "#roadmap-now-going";
+const GOING_CRITERIA: &str = "#roadmap-now-going-criteria";
+
+#[tokio::test]
+#[ignore = "needs Chromium; run with --run-ignored all"]
+async fn a_roadmap_puts_its_three_columns_in_a_row_from_48rem() -> Result<()> {
+    let row = first_row_on_a_window(800, ROADMAP_COLUMNS).await?;
+    ensure!(row == 3, "{row} columns in the first row");
+    Ok(())
+}
+
+#[tokio::test]
+#[ignore = "needs Chromium; run with --run-ignored all"]
+async fn a_roadmap_puts_one_column_in_a_row_under_48rem() -> Result<()> {
+    let row = first_row_on_a_window(700, ROADMAP_COLUMNS).await?;
+    ensure!(row == 1, "{row} columns in the first row");
+    Ok(())
+}
+
+/// The status of the Now item `id`.
+fn status(id: &str) -> String {
+    format!("#roadmap-now-{id} [data-status]")
+}
+
+#[tokio::test]
+#[ignore = "needs Chromium; run with --run-ignored all"]
+async fn a_done_status_is_in_the_palette_s_done_color() -> Result<()> {
+    on(page_with("", ""), async |page: &Page| {
+        expect(page.locator(status("done")))
+            .to_have_css("color", PYLE_DONE)
+            .await
+            .context("done is in the palette's done")
+    })
+    .await
+}
+
+#[tokio::test]
+#[ignore = "needs Chromium; run with --run-ignored all"]
+async fn an_in_progress_status_is_in_the_palette_s_in_progress_color() -> Result<()> {
+    on(page_with("", ""), async |page: &Page| {
+        expect(page.locator(status("going")))
+            .to_have_css("color", PYLE_IN_PROGRESS)
+            .await
+            .context("in progress is in the palette's in_progress")
+    })
+    .await
+}
+
+#[tokio::test]
+#[ignore = "needs Chromium; run with --run-ignored all"]
+async fn a_planned_status_is_in_the_palette_s_planned_color() -> Result<()> {
+    on(page_with("", ""), async |page: &Page| {
+        expect(page.locator(status("planned")))
+            .to_have_css("color", PYLE_PLANNED)
+            .await
+            .context("planned is in the palette's planned")
+    })
+    .await
+}
+
+#[tokio::test]
+#[ignore = "needs Chromium; run with --run-ignored all"]
+async fn tailwind_s_reset_leaves_a_status_its_border() -> Result<()> {
+    let html = page_with(&tailwind("tailwind-ordered")?, "");
+    on(html, async |page: &Page| {
+        expect(page.locator(status("done")))
+            .to_have_css("border-top-width", "1px")
+            .await
+            .context("the status keeps pyle's border over the reset's zero")
+    })
+    .await
+}
+
+#[tokio::test]
+#[ignore = "needs Chromium; run with --run-ignored all"]
+async fn tailwind_s_reset_leaves_a_criteria_button_its_border() -> Result<()> {
+    let html = page_with(&tailwind("tailwind-ordered")?, "");
+    on(html, async |page: &Page| {
+        expect(page.locator(format!("{GOING} [data-criteria-button]")))
+            .to_have_css("border-top-width", "1px")
+            .await
+            .context("the button keeps pyle's border over the reset's zero")
+    })
+    .await
+}
+
+#[tokio::test]
+#[ignore = "needs Chromium; run with --run-ignored all"]
+async fn a_roadmap_s_items_have_no_bullets_on_a_site_with_no_reset() -> Result<()> {
+    on(page_with("", ""), async |page: &Page| {
+        expect(page.locator(ITEMS))
+            .to_have_css("list-style-type", "none")
+            .await
+            .context("the items are not a bulleted list")
+    })
+    .await
+}
+
+#[tokio::test]
+#[ignore = "needs Chromium; run with --run-ignored all"]
+async fn a_roadmap_s_items_start_at_the_column_s_edge_on_a_site_with_no_reset() -> Result<()> {
+    on(page_with("", ""), async |page: &Page| {
+        expect(page.locator(ITEMS))
+            .to_have_css("padding-left", "0px")
+            .await
+            .context("the list has none of the browser's indent")
+    })
+    .await
+}
+
+#[tokio::test]
+#[ignore = "needs Chromium; run with --run-ignored all"]
+async fn now_s_progress_bar_is_filled_in_the_palette_s_done_color() -> Result<()> {
+    on(page_with("", ""), async |page: &Page| {
+        expect(page.locator(".pyle-roadmap-meter-fill"))
+            .to_have_css("background-color", PYLE_DONE)
+            .await
+            .context("the done share is in the palette's done")
+    })
+    .await
+}
+
+#[tokio::test]
+#[ignore = "needs Chromium; run with --run-ignored all"]
+async fn the_criteria_are_drawn_on_the_theme_s_surface() -> Result<()> {
+    on(page_with("", ""), async |page: &Page| {
+        expect(page.locator(GOING_CRITERIA))
+            .to_have_css("background-color", PYLE_SURFACE)
+            .await
+            .context("the popover is on the surface, not the browser's canvas")
+    })
+    .await
+}
+
+#[tokio::test]
+#[ignore = "needs Chromium; run with --run-ignored all"]
+async fn a_met_criterion_s_tick_is_in_the_palette_s_done_color() -> Result<()> {
+    on(page_with("", ""), async |page: &Page| {
+        expect(page.locator(format!("{GOING} [data-criterion] svg >> nth=0")))
+            .to_have_css("color", PYLE_DONE)
+            .await
+            .context("the tick is in the palette's done")
+    })
+    .await
+}
+
+#[tokio::test]
+#[ignore = "needs Chromium; run with --run-ignored all"]
+async fn an_open_criterion_s_box_is_in_the_theme_s_muted_text() -> Result<()> {
+    on(page_with("", ""), async |page: &Page| {
+        expect(page.locator(format!("{GOING} [data-criterion] svg >> nth=1")))
+            .to_have_css("color", PYLE_TEXT_MUTED)
+            .await
+            .context("the box is in the muted text")
+    })
+    .await
+}
+
+/// Opens the item in progress's criteria with its button.
+async fn open_criteria(page: &Page) -> Result<()> {
+    page.locator(format!("{GOING} [data-criteria-button]"))
+        .click(None)
+        .await
+        .context("click the criteria button")?;
+    expect(page.locator(GOING_CRITERIA))
+        .to_be_visible()
+        .await
+        .context("the button opens the item's criteria")
+}
+
+/// The item in progress's criteria are closed.
+async fn criteria_closed(page: &Page) -> Result<()> {
+    expect(page.locator(GOING_CRITERIA))
+        .to_be_hidden()
+        .await
+        .context("the criteria are closed")
+}
+
+#[tokio::test]
+#[ignore = "needs Chromium; run with --run-ignored all"]
+async fn a_criteria_button_opens_its_item_s_criteria() -> Result<()> {
+    on(page_with("", ""), async |page: &Page| {
+        open_criteria(page).await
+    })
+    .await
+}
+
+#[tokio::test]
+#[ignore = "needs Chromium; run with --run-ignored all"]
+async fn escape_closes_the_criteria() -> Result<()> {
+    on(page_with("", ""), async |page: &Page| {
+        open_criteria(page).await?;
+        page.keyboard()
+            .press("Escape", None)
+            .await
+            .context("press Escape")?;
+        criteria_closed(page).await
+    })
+    .await
+}
+
+#[tokio::test]
+#[ignore = "needs Chromium; run with --run-ignored all"]
+async fn the_close_button_closes_the_criteria() -> Result<()> {
+    on(page_with("", ""), async |page: &Page| {
+        open_criteria(page).await?;
+        page.locator(format!("{GOING}-criteria [popovertargetaction=hide]"))
+            .click(None)
+            .await
+            .context("click the close button")?;
+        criteria_closed(page).await
+    })
+    .await
+}
+
+#[tokio::test]
+#[ignore = "needs Chromium; run with --run-ignored all"]
+async fn a_click_outside_the_criteria_closes_them() -> Result<()> {
+    on(page_with("", ""), async |page: &Page| {
+        open_criteria(page).await?;
+        page.mouse()
+            .click(2.0, 2.0, None)
+            .await
+            .context("click the page's corner")?;
+        criteria_closed(page).await
+    })
+    .await
+}
+
+/// A site's own color for each status, set on the root outside any layer,
+/// as computed styles. The default palette's planned and in progress match
+/// its muted text and its accent, so only a site's own color tells a rule
+/// that reads the status's variable from one that reads another.
+const OWN_STATUSES: &str = ":root { --pyle-done: rgb(0 128 128); \
+    --pyle-in-progress: rgb(128 0 128); --pyle-planned: rgb(128 128 0); }";
+const SITE_DONE: &str = "rgb(0, 128, 128)";
+const SITE_IN_PROGRESS: &str = "rgb(128, 0, 128)";
+const SITE_PLANNED: &str = "rgb(128, 128, 0)";
+
+#[tokio::test]
+#[ignore = "needs Chromium; run with --run-ignored all"]
+async fn a_site_s_own_done_color_reaches_a_done_status() -> Result<()> {
+    on(page_with(OWN_STATUSES, ""), async |page: &Page| {
+        expect(page.locator(status("done")))
+            .to_have_css("color", SITE_DONE)
+            .await
+            .context("done is in the color the site set")
+    })
+    .await
+}
+
+/// A window too short for the criteria: a phone on its side.
+const SHORT_WINDOW: Viewport = Viewport {
+    width: 800,
+    height: 120,
+};
+
+/// The browser's own popover style scrolls what overflows, so a popover
+/// held inside the window scrolls the rest of its criteria into view.
+#[tokio::test]
+#[ignore = "needs Chromium; run with --run-ignored all"]
+async fn criteria_taller_than_the_window_end_inside_it() -> Result<()> {
+    on(page_with("", ""), async |page: &Page| {
+        page.set_viewport_size(SHORT_WINDOW)
+            .await
+            .context("size the window")?;
+        open_criteria(page).await?;
+        let bottom: f64 = page
+            .locator(GOING_CRITERIA)
+            .evaluate("(c) => c.getBoundingClientRect().bottom", ())
+            .await
+            .context("measure the criteria")?;
+        let height = f64::from(SHORT_WINDOW.height);
+        ensure!(
+            bottom <= height,
+            "the criteria end at {bottom}, under {height}"
+        );
+        Ok(())
+    })
+    .await
+}
+
+#[tokio::test]
+#[ignore = "needs Chromium; run with --run-ignored all"]
+async fn a_site_s_own_in_progress_color_reaches_an_in_progress_status() -> Result<()> {
+    on(page_with(OWN_STATUSES, ""), async |page: &Page| {
+        expect(page.locator(status("going")))
+            .to_have_css("color", SITE_IN_PROGRESS)
+            .await
+            .context("in progress is in the color the site set")
+    })
+    .await
+}
+
+#[tokio::test]
+#[ignore = "needs Chromium; run with --run-ignored all"]
+async fn a_site_s_own_planned_color_reaches_a_planned_status() -> Result<()> {
+    on(page_with(OWN_STATUSES, ""), async |page: &Page| {
+        expect(page.locator(status("planned")))
+            .to_have_css("color", SITE_PLANNED)
+            .await
+            .context("planned is in the color the site set")
+    })
+    .await
+}
+
+/// The accent at 15%, as a computed color: an item's hairline.
+const PYLE_ACCENT_AT_15: &str = "color(srgb 0.603922 0.403922 0 / 0.15)";
+
+/// A column's first item, with no item above it.
+const FIRST_ITEM: &str = "#roadmap-now-done";
+
+#[tokio::test]
+#[ignore = "needs Chromium; run with --run-ignored all"]
+async fn an_item_after_the_first_has_a_line_above_it_in_the_accent_at_15_percent() -> Result<()> {
+    on(page_with("", ""), async |page: &Page| {
+        expect(page.locator(GOING))
+            .to_have_css("border-top", &format!("1px solid {PYLE_ACCENT_AT_15}"))
+            .await
+            .context("the line is a solid hairline in the accent at 15%")
+    })
+    .await
+}
+
+#[tokio::test]
+#[ignore = "needs Chromium; run with --run-ignored all"]
+async fn a_column_s_first_item_has_no_line_above_it() -> Result<()> {
+    on(page_with("", ""), async |page: &Page| {
+        expect(page.locator(FIRST_ITEM))
+            .to_have_css("border-top-width", "0px")
+            .await
+            .context("nothing is above the first item to set it off from")
+    })
+    .await
+}
+
+#[tokio::test]
+#[ignore = "needs Chromium; run with --run-ignored all"]
+async fn an_item_s_line_sits_1rem_under_the_item_before_it() -> Result<()> {
+    on(page_with("", ""), async |page: &Page| {
+        let [above, line]: [f64; 2] = page
+            .locator(GOING)
+            .evaluate(
+                "(item) => [item.previousElementSibling.getBoundingClientRect().bottom, \
+                 item.getBoundingClientRect().top]",
+                (),
+            )
+            .await
+            .context("measure the two items")?;
+        ensure!(
+            (line - above - 16.0).abs() < 0.5,
+            "the line is {} under the item before it",
+            line - above
+        );
+        Ok(())
+    })
+    .await
+}
+
+#[tokio::test]
+#[ignore = "needs Chromium; run with --run-ignored all"]
+async fn an_item_starts_1rem_under_its_line() -> Result<()> {
+    on(page_with("", ""), async |page: &Page| {
+        expect(page.locator(GOING))
+            .to_have_css("padding-top", "16px")
+            .await
+            .context("the item's title is 1rem under its line")
+    })
+    .await
+}
+
+#[tokio::test]
+#[ignore = "needs Chromium; run with --run-ignored all"]
+async fn tailwind_s_reset_leaves_an_item_its_line() -> Result<()> {
+    let html = page_with(&tailwind("tailwind-ordered")?, "");
+    on(html, async |page: &Page| {
+        expect(page.locator(GOING))
+            .to_have_css("border-top-width", "1px")
+            .await
+            .context("the item keeps pyle's line over the reset's zero")
+    })
+    .await
+}
+
+#[tokio::test]
+#[ignore = "needs Chromium; run with --run-ignored all"]
+async fn a_status_s_words_are_0_5625rem() -> Result<()> {
+    on(page_with("", ""), async |page: &Page| {
+        expect(page.locator(status("done")))
+            .to_have_css("font-size", "9px")
+            .await
+            .context("the status is set a step under a pill")
+    })
+    .await
+}
+
+#[tokio::test]
+#[ignore = "needs Chromium; run with --run-ignored all"]
+async fn a_status_has_1px_above_and_below_its_words_and_6px_beside_them() -> Result<()> {
+    on(page_with("", ""), async |page: &Page| {
+        expect(page.locator(status("done")))
+            .to_have_css("padding", "1px 6px")
+            .await
+            .context("the status's padding")
+    })
+    .await
+}
+
+/// The item in progress's criteria button.
+const CRITERIA_BUTTON: &str = "#roadmap-now-going [data-criteria-button]";
+
+#[tokio::test]
+#[ignore = "needs Chromium; run with --run-ignored all"]
+async fn a_criteria_button_s_words_are_0_6875rem() -> Result<()> {
+    on(page_with("", ""), async |page: &Page| {
+        expect(page.locator(CRITERIA_BUTTON))
+            .to_have_css("font-size", "11px")
+            .await
+            .context("the button's words")
+    })
+    .await
+}
+
+#[tokio::test]
+#[ignore = "needs Chromium; run with --run-ignored all"]
+async fn a_criteria_button_has_0_25rem_above_and_below_its_words_and_0_5rem_beside_them()
+-> Result<()> {
+    on(page_with("", ""), async |page: &Page| {
+        expect(page.locator(CRITERIA_BUTTON))
+            .to_have_css("padding", "4px 8px")
+            .await
+            .context("the button's padding")
+    })
+    .await
+}
+
+#[tokio::test]
+#[ignore = "needs Chromium; run with --run-ignored all"]
+async fn a_criteria_button_s_icon_is_0_75rem_square() -> Result<()> {
+    on(page_with("", ""), async |page: &Page| {
+        let icon = page.locator(format!("{CRITERIA_BUTTON} .pyle-icon"));
+        expect(icon.clone())
+            .to_have_css("width", "12px")
+            .await
+            .context("the icon's width")?;
+        expect(icon)
+            .to_have_css("height", "12px")
+            .await
+            .context("the icon's height")
+    })
+    .await
+}
+
+/// Where `selector`'s words sit: the bottom of an empty inline box set at
+/// the end of its last line, which rests on the line's baseline.
+async fn baseline(page: &Page, selector: &str) -> Result<f64> {
+    page.locator(selector)
+        .evaluate(
+            "(el) => { const probe = document.createElement('span'); \
+             probe.style.display = 'inline-block'; el.appendChild(probe); \
+             const y = probe.getBoundingClientRect().bottom; probe.remove(); return y; }",
+            (),
+        )
+        .await
+        .with_context(|| format!("find the baseline of {selector}"))
+}
+
+#[tokio::test]
+#[ignore = "needs Chromium; run with --run-ignored all"]
+async fn a_status_s_words_sit_on_its_title_s_baseline() -> Result<()> {
+    on(page_with("", ""), async |page: &Page| {
+        let title = baseline(page, &format!("{GOING} .pyle-roadmap-item-title")).await?;
+        let status = baseline(page, &status("going")).await?;
+        ensure!(
+            (status - title).abs() < 0.5,
+            "the status's words are {} below the title's",
+            status - title
+        );
+        Ok(())
     })
     .await
 }

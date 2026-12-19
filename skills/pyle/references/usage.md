@@ -12,11 +12,12 @@ of intent, and the mistake a first use makes.
   open: a change writes the stylesheet again and redraws nothing else.
 - `Theme { palette, dark, radius, font }`, `Palette { page, surface,
   surface_strong, border, text, text_muted, accent, accent_hover,
-  on_accent, link, code, syntax }`, and `Syntax { keyword, string,
+  on_accent, link, code, planned, in_progress, done, syntax }`, and
+  `Syntax { keyword, string,
   comment, constant, function, type_name }`:
   each color is a `&'static str` of CSS, written to `:root` as `--pyle-*`
   (`syntax`'s as `--pyle-syntax-*`, `type_name`'s as
-  `--pyle-syntax-type-name`).
+  `--pyle-syntax-type-name`, `in_progress`'s as `--pyle-in-progress`).
   `radius` rounds a control's corners; a box, such as a code block's, has
   corners twice as round.
   `Palette` grows a field when a component needs a new color (the
@@ -243,7 +244,12 @@ of intent, and the mistake a first use makes.
   `true`, an escape), `function`, and `type_name`. Check the contrast of `text`, `text_muted`, `accent`, and
   `link` against both `page` and `surface`, of `text` and each `syntax`
   color against `code`, of `text` against `surface_strong`, and of
-  `on_accent` against `accent` and `accent_hover`.
+  `on_accent` against `accent` and `accent_hover`. A roadmap's
+  statuses are in `planned`, `in_progress`, and `done` (its words, its
+  border, and a tint of it), `done` also fills Now's bar and colors a met
+  criterion's tick, and its criteria open on `surface`: check each status
+  color against `surface`. A site that wants a status to match another
+  color writes the same value.
   Nothing in pyle checks it.
 - `StorySite { prefix, theme, brand, ..StorySite::default() }` and
   `pyle::stories_for(site) -> theoria::Stories` (the
@@ -254,6 +260,44 @@ of intent, and the mistake a first use makes.
   theme's palettes side by side.
 - First-use mistake: copying the site's palette into a second `Theme` for
   the gallery. Make it one `const` and use it in both.
+
+## Roadmap
+
+- `<Roadmap built=roadmap::Roadmap prefix=Prefix repository />`: the
+  roadmap section, with `built` the site's own `roadmap.json` (read with
+  `pyle::roadmap::Roadmap::from_json`) and `repository`
+  `https://github.com/<owner>/<repo>`, which an item's issue
+  (`/issues/<n>`), a met criterion's test (`/blob/main/<path>`), and the
+  changelog (`/blob/main/CHANGELOG.md`) are linked under. Optional: `id`
+  (default `roadmap`), `title` (default `Roadmap`), and `class`. Inside a
+  `LandingPage` on a release it reads main's roadmap from
+  `<prefix>/dev/roadmap.json` and says it is main's; on main's build, and
+  outside a page, it shows `built`. It draws nothing under its heading on
+  a release until that read settles.
+- `<RoadmapBoard roadmap=Signal<Option<roadmap::Roadmap>> repository />`:
+  the same section with the roadmap passed in. Also takes `from_main`,
+  which adds the words saying it is main's.
+- `roadmap.json`: `milestone`, `next_milestone`, optional `themes` (a few
+  words per version; Now and Next show their milestone's), and `items`,
+  each with `id` (`roadmap-<now|next|later>-<slug>`), `title`, `blurb`,
+  `horizon` (`now`, `next`, `later`), and optional `status` (`planned`,
+  the default and left out, `in-progress`, `done`; only a Now item is
+  started), `issue` (a number), and `acceptance`, a list of `{criterion,
+  test, done}`, `test` as `<path>.rs::<function>` from the repository's
+  root and `done` left out when false. Tick a criterion in the commit
+  that adds its test. An item in progress shows "x of y criteria met"
+  from the ticks.
+- `pyle::roadmap::check(text) -> Result<Vec<Problem>, NotARoadmap>`:
+  what is wrong with the site's own file, empty when it is right. Run it
+  in the site's `build.rs` (pyle's own site does) or a test. It reads no
+  other file, so it cannot see whether a ticked criterion's test exists.
+- The section keeps the ids and attributes the sites' tests read:
+  `roadmap-now`, `roadmap-next`, `roadmap-later`, each item's `id`,
+  `roadmap-progress`, `roadmap-current`, `data-status`,
+  `data-criterion`, `data-criteria-button`, and `data-roadmap-theme`.
+- First-use mistake: ticking an item `done` with a criterion still open,
+  or writing `"done": false` or `"status": "planned"` out; `check` names
+  each.
 
 ## Version switcher
 
@@ -306,6 +350,8 @@ The design terms pyle uses, defined in each type's rustdoc and in the
 README's Terms list. A component that brings in a new one adds it to both
 and here.
 
+- **acceptance criterion**: one thing that must be true for a roadmap
+  item to be done, and the test that proves it (`roadmap::Criterion`).
 - **accent**: the one color used for emphasis (`Palette::accent`).
 - **badge**: a small image that states one fact about the project, such
   as its version on crates.io or whether its CI passes (`Badge`).
@@ -323,6 +369,9 @@ and here.
 - **chevron**: a V-shaped arrow (`icons::CHEVRON_DOWN`).
 - **code block**: lines of code set apart from the words around them, in
   a box and a monospace font (`CodeBlock`).
+- **column**: one of a roadmap's three lists: Now, what the next release
+  holds; Next, the one after; and Later, what is under consideration
+  (`roadmap::Horizon`).
 - **favicon**: the small image a browser shows for a site in its tab
   and its bookmarks: the brand's mark, drawn by `pyle brand`.
 - **foot**: what a card holds at its bottom, ending on one line with the
@@ -335,19 +384,29 @@ and here.
 - **lockup**: a brand's mark and wordmark side by side, as one image
   (`Lockup`; `pyle brand` draws it as SVG).
 - **mark**: a brand's glyph, drawn alone or beside its wordmark (`Mark`).
+- **milestone**: the release a roadmap column is building toward
+  (`roadmap::Roadmap::milestone`).
 - **note**: a paragraph of prose that adds a detail to the part above it
   (`Prose`, with `note`).
 - **palette**: the named colors a theme gives a site (`Palette`).
 - **pill**: a word or two in a small label with round ends (`Pill`).
+- **popover**: a box drawn over the page, which Escape, a click outside
+  it, or its close button closes (`RoadmapBoard`'s criteria).
 - **prose**: running text, as opposed to a heading, a list, or a block of
   code (`Prose`).
+- **roadmap**: what a project is building now, next, and later, from its
+  `roadmap.json` (`Roadmap`, `pyle::roadmap`).
 - **section**: one titled part of a landing page (`Section`).
+- **status**: where a Now item stands: planned, in progress, or done
+  (`roadmap::Status`, `Palette::done` and its siblings).
 - **surface**: a background a bar or a panel sits on (`Palette::surface`).
 - **tab**: one of a row of labels above a box; picking it shows its
   content there (`CodeTabs`).
 - **tagline**: what a project does, in a sentence or two under the
   hero's title (`HeroTagline`).
-- **theme**: a site's whole look (`Theme`).
+- **theme**: a site's whole look (`Theme`). In a roadmap, a milestone's
+  theme is instead the few words on what that release is about
+  (`roadmap::Roadmap::themes`).
 - **token**: one piece of highlighted code that takes a color of its own:
   a keyword, a string, a comment, a constant, or a function's or a type's
   name (`Syntax`).

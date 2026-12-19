@@ -6,8 +6,8 @@ use leptos::prelude::*;
 use leptos::task::spawn_local;
 use pyle_core::{Manifest, Prefix, Snapshot};
 
-use super::classes;
 use super::icon::{Icon, icons};
+use super::{classes, fetch_json};
 use crate::versions::{Notice, notice, version_options};
 
 /// The bar's rules, which [`crate::stylesheet`] puts in `@layer pyle`.
@@ -166,20 +166,12 @@ pub fn VersionSwitcher(
     Effect::new(move |_| {
         let url = url.clone();
         spawn_local(async move {
-            if let Some(fetched) = fetch_manifest(&url).await {
+            if let Some(fetched) = fetch_json::<Manifest>(&url).await {
                 manifest.set(Some(fetched));
             }
         });
     });
     view! { <VersionBar current prefix manifest dev_notice class /> }
-}
-
-async fn fetch_manifest(url: &str) -> Option<Manifest> {
-    let response = gloo_net::http::Request::get(url).send().await.ok()?;
-    if !response.ok() {
-        return None;
-    }
-    response.json().await.ok()
 }
 
 fn message(note: &Notice, dev_notice: &str) -> String {

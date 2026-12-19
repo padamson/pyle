@@ -15,6 +15,7 @@ mod icon;
 mod landing_page;
 mod pill;
 mod prose;
+mod roadmap;
 mod section;
 mod version_bar;
 
@@ -29,6 +30,7 @@ pub use icon::{Icon, icons};
 pub use landing_page::LandingPage;
 pub use pill::Pill;
 pub use prose::Prose;
+pub use roadmap::{Roadmap, RoadmapBoard};
 pub use section::Section;
 pub use version_bar::{DEFAULT_DEV_NOTICE, VersionBar, VersionSwitcher};
 
@@ -46,11 +48,22 @@ pub(crate) const CSS: &[&str] = &[
     card::CSS,
     card_grid::CSS,
     pill::CSS,
+    roadmap::CSS,
     brand::CSS,
 ];
 
 /// A component's own class, then the site's `extra` classes after it, with
 /// either left out when blank.
+/// The JSON at `url`, read in the browser: `None` when the fetch fails,
+/// answers with an error status, or holds something else.
+async fn fetch_json<T: serde::de::DeserializeOwned>(url: &str) -> Option<T> {
+    let response = gloo_net::http::Request::get(url).send().await.ok()?;
+    if !response.ok() {
+        return None;
+    }
+    response.json().await.ok()
+}
+
 fn classes(own: &str, extra: &str) -> String {
     [own.trim(), extra.trim()]
         .into_iter()
@@ -85,6 +98,9 @@ pub(crate) mod test_support {
         on_accent: "oa",
         link: "l",
         code: "c",
+        planned: "pl",
+        in_progress: "ip",
+        done: "d",
         syntax: Syntax {
             keyword: "sk",
             string: "ss",
@@ -217,6 +233,10 @@ mod card_grid_stories;
 #[cfg(any(test, feature = "stories"))]
 #[path = "pill.stories.rs"]
 mod pill_stories;
+
+#[cfg(any(test, feature = "stories"))]
+#[path = "roadmap.stories.rs"]
+mod roadmap_stories;
 
 #[cfg(any(test, feature = "stories"))]
 #[path = "code_block.stories.rs"]

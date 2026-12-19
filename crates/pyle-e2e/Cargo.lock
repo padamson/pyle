@@ -2011,6 +2011,7 @@ dependencies = [
  "gloo-net 0.8.0",
  "leptos",
  "pyle-core",
+ "serde",
 ]
 
 [[package]]
@@ -2031,6 +2032,7 @@ name = "pyle-core"
 version = "0.1.0"
 dependencies = [
  "serde",
+ "serde_json",
 ]
 
 [[package]]

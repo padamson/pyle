@@ -1,0 +1,280 @@
+{
+  "milestone": "0.1.0",
+  "next_milestone": "0.2.0",
+  "themes": {
+    "0.1.0": "Every section a landing page needs",
+    "0.2.0": "Sites built from pyle alone"
+  },
+  "items": [
+    {
+      "id": "roadmap-now-switcher",
+      "title": "Version switcher and deploys",
+      "blurb": "A bar that lists every deployed version and points an older one at the newest, with pyle add and a GitHub Action that deploy each build to its own folder on GitHub Pages.",
+      "horizon": "now",
+      "status": "done",
+      "acceptance": [
+        {
+          "criterion": "The bar lists every version the deploy holds",
+          "test": "crates/pyle-e2e/tests/site.rs::the_bar_lists_every_snapshot_the_deploy_holds",
+          "done": true
+        },
+        {
+          "criterion": "An older release links to the newest one",
+          "test": "crates/pyle-e2e/tests/site.rs::an_older_release_links_to_the_newest_one",
+          "done": true
+        },
+        {
+          "criterion": "Adding a release points the site's root at it",
+          "test": "crates/pyle-cli/tests/cli.rs::adding_a_release_points_the_root_at_it_under_the_prefix",
+          "done": true
+        }
+      ]
+    },
+    {
+      "id": "roadmap-now-blocks",
+      "title": "Building blocks",
+      "blurb": "Sections, prose, code blocks and tabs, buttons, cards, pills, and icons, for a site to arrange its own sections from.",
+      "horizon": "now",
+      "status": "done",
+      "acceptance": [
+        {
+          "criterion": "Every component's stories render with pyle's styles",
+          "test": "crates/pyle-e2e/tests/gallery.rs::every_story_carries_pyle_s_styles_once",
+          "done": true
+        },
+        {
+          "criterion": "A Tailwind site's utilities outrank pyle once it names the layer order",
+          "test": "crates/pyle-e2e/tests/layers.rs::a_tailwind_site_s_utility_outranks_pyle_once_it_names_the_order",
+          "done": true
+        },
+        {
+          "criterion": "Highlighted code is drawn in the theme's syntax colors",
+          "test": "crates/pyle-e2e/tests/site.rs::a_highlighted_token_is_drawn_in_the_theme_s_syntax_color",
+          "done": true
+        }
+      ]
+    },
+    {
+      "id": "roadmap-now-brand",
+      "title": "Brand",
+      "blurb": "A site's mark, wordmark, and lockup, drawn on the page and written out as SVG files with pyle brand.",
+      "horizon": "now",
+      "status": "done",
+      "acceptance": [
+        {
+          "criterion": "A lockup is the mark, then the wordmark",
+          "test": "crates/pyle/src/components/brand.tests.rs::a_lockup_is_the_mark_then_the_wordmark",
+          "done": true
+        },
+        {
+          "criterion": "pyle brand writes the mark, the favicon, and the lockups",
+          "test": "crates/pyle-cli/tests/cli.rs::brand_writes_the_mark_the_favicon_and_the_lockups_beside_the_spec",
+          "done": true
+        }
+      ]
+    },
+    {
+      "id": "roadmap-now-gallery",
+      "title": "Your theme in a gallery",
+      "blurb": "pyle::stories_for puts every component, in each state a visitor can see it in, into a site's own theoria gallery under the site's theme, so a theme and a brand are designed against all of them.",
+      "horizon": "now",
+      "status": "done",
+      "acceptance": [
+        {
+          "criterion": "The page story is drawn in the site's theme alone",
+          "test": "crates/pyle/src/components/gallery.stories.rs::the_page_story_is_styled_by_the_site_s_theme_alone",
+          "done": true
+        },
+        {
+          "criterion": "A theme with a dark palette is shown light, then dark",
+          "test": "crates/pyle/src/components/gallery.stories.rs::a_theme_with_a_dark_palette_is_drawn_light_then_dark",
+          "done": true
+        }
+      ]
+    },
+    {
+      "id": "roadmap-now-roadmap",
+      "title": "Roadmap",
+      "blurb": "This section, read from a roadmap.json. A met criterion names the test that proves it, and pyle roadmap check makes sure that test is there.",
+      "horizon": "now",
+      "status": "in-progress",
+      "acceptance": [
+        {
+          "criterion": "A release shows main's roadmap",
+          "test": "crates/pyle-e2e/tests/site.rs::a_release_shows_main_s_roadmap",
+          "done": true
+        },
+        {
+          "criterion": "A met criterion links to the test that proves it",
+          "test": "crates/pyle/src/components/roadmap.tests.rs::a_met_criterion_links_to_its_test_and_an_open_one_names_none",
+          "done": true
+        },
+        {
+          "criterion": "A criterion left open on a done item is a problem",
+          "test": "crates/pyle-core/src/roadmap.tests.rs::a_criterion_left_open_on_a_done_item_is_a_problem",
+          "done": true
+        },
+        {
+          "criterion": "pyle roadmap check names a met criterion whose test is missing",
+          "test": "crates/pyle-cli/tests/cli.rs::roadmap_check_names_a_met_criterion_whose_test_is_missing"
+        }
+      ]
+    },
+    {
+      "id": "roadmap-now-install",
+      "title": "Install for any kind of project",
+      "blurb": "An install section that shows the line for what the project is (a library to depend on, a tool to install, a GitHub Action to use) and where its releases come from (crates.io or a git tag). Main's build shows the line for main, and a release shows its own version.",
+      "horizon": "now",
+      "acceptance": [
+        {
+          "criterion": "Main's build installs from the repository's main",
+          "test": "crates/pyle/src/components/install.tests.rs::main_s_build_installs_from_main"
+        },
+        {
+          "criterion": "A release installs its own version",
+          "test": "crates/pyle/src/components/install.tests.rs::a_release_installs_its_own_version"
+        },
+        {
+          "criterion": "A release from a git tag installs from its tag",
+          "test": "crates/pyle/src/components/install.tests.rs::a_release_from_a_git_tag_installs_from_its_tag"
+        },
+        {
+          "criterion": "Each kind shows its own line: a library its dependency, a tool its install command, an Action its step",
+          "test": "crates/pyle/src/components/install.tests.rs::each_kind_of_project_shows_its_own_line"
+        }
+      ]
+    },
+    {
+      "id": "roadmap-now-sections",
+      "title": "Features, walkthroughs, and receipts",
+      "blurb": "Feature cards, a step-by-step walkthrough, a figure, a callout with the receipts of the page's own tests, and a footer.",
+      "horizon": "now",
+      "acceptance": [
+        {
+          "criterion": "A feature card marks a feature that is in no release yet",
+          "test": "crates/pyle/src/components/feature_card.tests.rs::an_unreleased_feature_carries_a_pill"
+        },
+        {
+          "criterion": "A walkthrough shows each step's code beside what that step saw",
+          "test": "crates/pyle/src/components/step_panel.tests.rs::each_step_shows_its_code_beside_what_it_saw"
+        },
+        {
+          "criterion": "A figure is named by its caption",
+          "test": "crates/pyle/src/components/figure.tests.rs::a_figure_is_named_by_its_caption"
+        },
+        {
+          "criterion": "A callout links each receipt",
+          "test": "crates/pyle/src/components/callout.tests.rs::a_callout_links_each_receipt"
+        },
+        {
+          "criterion": "The footer names the project's license",
+          "test": "crates/pyle/src/components/footer.tests.rs::the_footer_names_the_license"
+        }
+      ]
+    },
+    {
+      "id": "roadmap-now-page",
+      "title": "pyle's own page",
+      "blurb": "This page, with every section pyle has, deployed with pyle's own action.",
+      "horizon": "now",
+      "acceptance": [
+        {
+          "criterion": "The page shows every section pyle has",
+          "test": "crates/pyle-e2e/tests/site.rs::the_page_shows_every_section"
+        },
+        {
+          "criterion": "The page wears pyle's brand",
+          "test": "crates/pyle-e2e/tests/site.rs::the_hero_shows_pyle_s_lockup"
+        }
+      ]
+    },
+    {
+      "id": "roadmap-next-agent-tools",
+      "title": "Tools for AI agents",
+      "blurb": "A page that offers its versions, features, and install line to an AI agent as tools.",
+      "horizon": "next",
+      "acceptance": [
+        {
+          "criterion": "An agent opens a release through the page's tools",
+          "test": "crates/pyle-e2e/tests/site.rs::an_agent_opens_a_release_through_the_page_s_tools"
+        },
+        {
+          "criterion": "An agent reads the install line this build shows",
+          "test": "crates/pyle-e2e/tests/site.rs::an_agent_reads_the_install_line_this_build_shows"
+        },
+        {
+          "criterion": "A browser without WebMCP gets no tools",
+          "test": "crates/pyle-e2e/tests/site.rs::a_browser_without_webmcp_gets_no_tools"
+        }
+      ]
+    },
+    {
+      "id": "roadmap-next-gallery",
+      "title": "A gallery beside your page",
+      "blurb": "A site's theoria gallery, from crates.io, built into each version it deploys and linked from its page, so a visitor can try the components in the version they are reading.",
+      "horizon": "next",
+      "acceptance": [
+        {
+          "criterion": "A deploy keeps the gallery built with each version",
+          "test": "crates/pyle-cli/tests/cli.rs::adding_a_release_keeps_its_gallery"
+        },
+        {
+          "criterion": "The page links the gallery of the version it shows",
+          "test": "crates/pyle-e2e/tests/site.rs::the_page_links_the_gallery_of_the_version_it_shows"
+        }
+      ]
+    },
+    {
+      "id": "roadmap-next-page-tests",
+      "title": "Test your page with cargo test",
+      "blurb": "The checks pyle runs on its own page, for a site's page, through leptotes and with no browser: every class the page uses has a rule, and its install line names this build.",
+      "horizon": "next",
+      "acceptance": [
+        {
+          "criterion": "A site's test names a class of its own with no rule",
+          "test": "crates/pyle/tests/site_checks.rs::a_site_s_class_with_no_rule_is_named"
+        },
+        {
+          "criterion": "A site's test names an install line for another version",
+          "test": "crates/pyle/tests/site_checks.rs::an_install_line_for_another_version_is_named"
+        }
+      ]
+    },
+    {
+      "id": "roadmap-later-screenshots",
+      "title": "Screenshots of every story",
+      "blurb": "A baseline image per story, so a change to how a component looks shows in review.",
+      "horizon": "later"
+    },
+    {
+      "id": "roadmap-later-accessibility",
+      "title": "An accessibility check of every story",
+      "blurb": "The gallery's sweep runs an accessibility check on each story and fails on what it finds.",
+      "horizon": "later"
+    },
+    {
+      "id": "roadmap-later-registries",
+      "title": "More registries and installers",
+      "blurb": "Install lines for PyPI and npm, a Homebrew tap, and an install script, for projects released somewhere other than crates.io.",
+      "horizon": "later"
+    },
+    {
+      "id": "roadmap-later-books",
+      "title": "Versioned mdBook books",
+      "blurb": "pyle add for an mdBook book, so a book keeps a folder per version and a switcher, as a landing page does.",
+      "horizon": "later"
+    },
+    {
+      "id": "roadmap-later-crates-io",
+      "title": "pyle-cli on crates.io",
+      "blurb": "pyle-core and pyle-cli published, once pyle-cli deploys three sites and a book. The components stay on git.",
+      "horizon": "later"
+    },
+    {
+      "id": "roadmap-later-architecture",
+      "title": "pyle's architecture",
+      "blurb": "A model of pyle's own crates, drawn by asbuilt into each snapshot as the other sites' are, linked from this page.",
+      "horizon": "later"
+    }
+  ]
+}

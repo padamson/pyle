@@ -7,6 +7,9 @@
 //! switcher reads it in the browser; both go through this crate, so they
 //! agree on what a version is and which one is newest.
 //!
+//! The site's roadmap, which its build copies into every snapshot beside
+//! the build, is [`roadmap`]'s.
+//!
 //! ```
 //! use pyle_core::{Manifest, Prefix, Snapshot, Version};
 //!
@@ -22,6 +25,8 @@ use std::fmt;
 use std::str::FromStr;
 
 use serde::{Deserialize, Serialize};
+
+pub mod roadmap;
 
 /// A release version, `MAJOR.MINOR.PATCH`.
 ///

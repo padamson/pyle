@@ -1,0 +1,279 @@
+.pyle-roadmap-intro {
+  font-size: 0.875rem;
+}
+
+.pyle-roadmap-column {
+  display: flex;
+  flex-direction: column;
+  padding: 1.25rem;
+  border: 1px solid color-mix(in srgb, var(--pyle-accent) 30%, transparent);
+  border-radius: calc(var(--pyle-radius) * 3);
+  background: var(--pyle-surface);
+}
+
+.pyle-roadmap-column > * {
+  margin-block: 0;
+}
+
+.pyle-roadmap-heading {
+  color: var(--pyle-accent);
+  font-size: 1.125rem;
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+.pyle-roadmap-note,
+.pyle-roadmap-count {
+  color: color-mix(in srgb, var(--pyle-text-muted) 80%, transparent);
+  font-size: 0.75rem;
+  line-height: 1rem;
+}
+
+.pyle-roadmap-column > .pyle-roadmap-note {
+  margin-top: 0.25rem;
+}
+
+.pyle-roadmap-column > .pyle-roadmap-progress {
+  margin-top: 0.5rem;
+}
+
+.pyle-roadmap-meter {
+  height: 0.375rem;
+  overflow: hidden;
+  border-radius: calc(var(--pyle-radius) * 9999);
+  background: color-mix(in srgb, var(--pyle-text) 12%, transparent);
+}
+
+.pyle-roadmap-meter-fill {
+  height: 100%;
+  background: var(--pyle-done);
+}
+
+.pyle-roadmap-count {
+  margin: 0.25rem 0 0;
+}
+
+.pyle-roadmap-items {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  padding: 0;
+  list-style: none;
+}
+
+.pyle-roadmap-column > .pyle-roadmap-items {
+  margin-top: 1rem;
+}
+
+.pyle-roadmap-item {
+  margin: 0;
+}
+
+.pyle-roadmap-item + .pyle-roadmap-item {
+  padding-top: 1rem;
+  border-top: 1px solid color-mix(in srgb, var(--pyle-accent) 15%, transparent);
+}
+
+.pyle-roadmap-item-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.pyle-roadmap-item-title {
+  margin: 0;
+  color: var(--pyle-text);
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+.pyle-roadmap-status {
+  flex-shrink: 0;
+  padding: 0.0625rem 0.375rem;
+  border: 1px solid;
+  border-radius: calc(var(--pyle-radius) * 9999);
+  font-size: 0.5625rem;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  line-height: 1.5;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.pyle-roadmap-planned {
+  border-color: color-mix(in srgb, var(--pyle-planned) 40%, transparent);
+  color: var(--pyle-planned);
+}
+
+.pyle-roadmap-in-progress {
+  border-color: color-mix(in srgb, var(--pyle-in-progress) 50%, transparent);
+  background: color-mix(in srgb, var(--pyle-in-progress) 10%, transparent);
+  color: var(--pyle-in-progress);
+}
+
+.pyle-roadmap-done {
+  border-color: color-mix(in srgb, var(--pyle-done) 50%, transparent);
+  background: color-mix(in srgb, var(--pyle-done) 15%, transparent);
+  color: var(--pyle-done);
+}
+
+.pyle-roadmap-blurb {
+  margin: 0.25rem 0 0;
+  color: var(--pyle-text-muted);
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+
+.pyle-roadmap-blurb a {
+  color: var(--pyle-link);
+  font-size: 0.75rem;
+  text-decoration: underline;
+}
+
+.pyle-roadmap-blurb a:hover {
+  color: var(--pyle-text);
+}
+
+.pyle-roadmap-criteria-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3125rem;
+  margin-top: 0.5rem;
+  padding: 0.25rem 0.5rem;
+  border: 1px solid color-mix(in srgb, var(--pyle-accent) 40%, transparent);
+  border-radius: calc(var(--pyle-radius) * 1.5);
+  background: transparent;
+  color: var(--pyle-accent);
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  line-height: 1rem;
+  transition: border-color 150ms;
+}
+
+.pyle-roadmap-criteria-button:hover {
+  border-color: var(--pyle-accent);
+}
+
+.pyle-roadmap-criteria-button .pyle-icon {
+  width: 0.75rem;
+  height: 0.75rem;
+}
+
+.pyle-roadmap-criteria {
+  box-sizing: border-box;
+  width: min(32rem, calc(100vw - 2rem));
+  max-height: calc(100dvh - 2rem);
+  margin: auto;
+  padding: 1.5rem;
+  border: 1px solid color-mix(in srgb, var(--pyle-accent) 40%, transparent);
+  border-radius: calc(var(--pyle-radius) * 3);
+  background: var(--pyle-surface);
+  box-shadow: 0 1.5rem 3rem rgb(0 0 0 / 0.35);
+  color: var(--pyle-text);
+  font-family: var(--pyle-font);
+  text-align: left;
+}
+
+.pyle-roadmap-criteria::backdrop {
+  background: rgb(0 0 0 / 0.4);
+}
+
+.pyle-roadmap-criteria-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+}
+
+.pyle-roadmap-criteria-head > div {
+  flex: 1;
+}
+
+.pyle-roadmap-criteria-kicker {
+  margin: 0;
+  color: var(--pyle-accent);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  line-height: 1rem;
+  text-transform: uppercase;
+}
+
+.pyle-roadmap-criteria-title {
+  margin: 0.25rem 0 0;
+  font-size: 1.125rem;
+  font-weight: 700;
+  line-height: 1.5;
+}
+
+.pyle-roadmap-close {
+  margin: -0.25rem -0.5rem 0 0;
+  padding: 0.5rem;
+  border: 0;
+  border-radius: var(--pyle-radius);
+  background: transparent;
+  color: var(--pyle-text-muted);
+  cursor: pointer;
+}
+
+.pyle-roadmap-close:hover {
+  color: var(--pyle-text);
+}
+
+.pyle-roadmap-criteria-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  margin: 1rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pyle-roadmap-criterion {
+  display: flex;
+  gap: 0.75rem;
+  min-width: 0;
+}
+
+.pyle-roadmap-criterion > .pyle-icon {
+  flex-shrink: 0;
+  width: 1rem;
+  height: 1rem;
+  margin-top: 0.125rem;
+  color: var(--pyle-text-muted);
+}
+
+.pyle-roadmap-met > .pyle-icon {
+  color: var(--pyle-done);
+}
+
+.pyle-roadmap-criterion > div {
+  min-width: 0;
+}
+
+.pyle-roadmap-criterion p {
+  margin: 0;
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+
+.pyle-roadmap-test {
+  display: block;
+  margin-top: 0.125rem;
+  color: var(--pyle-text-muted);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.75rem;
+  overflow-wrap: anywhere;
+}
+
+.pyle-roadmap-test a {
+  color: inherit;
+  text-decoration: underline;
+}
+
+.pyle-roadmap-test a:hover {
+  color: var(--pyle-accent);
+}

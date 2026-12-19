@@ -11,6 +11,9 @@
     <!-- No stylesheet: the page is pyle's components, and PyleStyles puts
          pyle's styles in the page. -->
     <link data-trunk rel="rust" data-cargo-features="csr" data-wasm-opt="0" />
+    <!-- Into every snapshot, so main's is at dev/roadmap.json for each
+         release build to read. -->
+    <link data-trunk rel="copy-file" href="roadmap.json" />
   </head>
   <body></body>
 </html>

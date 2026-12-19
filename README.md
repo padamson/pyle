@@ -4,9 +4,10 @@ pyle holds the Leptos components my project landing pages are built from,
 so a fix lands once for every site. A site's landing page is made of pyle
 components and nothing else.
 
-**Status:** the `pyle` binary that deploys a site's versions, a GitHub
-Action that runs it, and the first component, the version switcher, are
-in place. It is not on crates.io.
+**Status:** the `pyle` binary that deploys a site's versions and draws
+its brand, a GitHub Action that runs it, and the components for a page's
+version switcher, hero, sections, code, cards, brand, and roadmap are in
+place. It is not on crates.io.
 
 ## What goes here
 
@@ -321,6 +322,61 @@ layer below `pyle`. One that zeroes padding (`* { padding: 0 }`, or
 Tailwind v3's) would otherwise take the room the version menu keeps for
 its arrow, and the version would run under it.
 
+## Showing the roadmap
+
+A site's roadmap is a `roadmap.json` its build copies into every snapshot:
+Now (the next release, with each item's status), Next, and Later, each
+item with the acceptance criteria that say what done means, and each
+criterion with the test that proves it, as `<path>::<function>` from the
+repository's root. A criterion is ticked with `"done": true` once its test
+is in the tree, so an item in progress shows how many are met.
+
+```json
+{
+  "milestone": "0.4.0",
+  "next_milestone": "0.5.0",
+  "themes": { "0.4.0": "Checks you can run in CI" },
+  "items": [
+    {
+      "id": "roadmap-now-rules",
+      "title": "Rules",
+      "blurb": "Rules a project is checked against.",
+      "horizon": "now",
+      "status": "in-progress",
+      "issue": 42,
+      "acceptance": [
+        { "criterion": "A layer may not reach above itself", "test": "tests/rules.rs::layers", "done": true },
+        { "criterion": "A cycle is reported", "test": "tests/rules.rs::cycles" }
+      ]
+    }
+  ]
+}
+```
+
+`Roadmap` draws it, with the copy compiled into the build, the site's
+prefix, and its repository, which an item's issue and a met criterion's
+test are linked into:
+
+```rust
+<Roadmap
+    built=roadmap::Roadmap::from_json(include_str!("../roadmap.json")).expect("checked")
+    prefix=Prefix::new("/my-site")
+    repository="https://github.com/padamson/my-site"
+/>
+```
+
+Main's build shows its own roadmap. A release build reads main's from
+`dev/roadmap.json`, so a visitor to an older release sees what is planned
+now, and says so; it shows its own copy only if that read fails.
+`RoadmapBoard` is the same section with the roadmap passed in.
+
+`pyle::roadmap::check` holds the file to its shape: ids that start with
+their column's (`roadmap-now-`), criteria on every Now and Next item,
+tests named as a path and a function, only Now items started or done,
+every criterion ticked on a done item, and nothing the types would drop.
+A site runs it in its `build.rs` or a test, so a problem fails there and
+not in a visitor's browser.
+
 ## Choosing a theme
 
 A site's look is a `Theme`: a palette (the page's color among them, and
@@ -394,6 +450,7 @@ The design terms pyle's docs use, each linked to the type that draws it.
 
 | Term | Meaning |
 |---|---|
+| acceptance criterion | One thing that must be true for a roadmap item to be done, and the test that proves it; ticked once the test is in the tree ([`Criterion`](crates/pyle-core/src/roadmap.rs)) |
 | accent | The one color used for emphasis: a notice, the hero's links, a section's heading, code in prose, a filled button ([`Palette::accent`](crates/pyle/src/theme.rs)) |
 | badge | A small image that states one fact about the project, such as its version on crates.io or whether its CI passes ([`Badge`](crates/pyle/src/components/hero.rs)) |
 | brand | How a project is drawn where it is named: its mark, its wordmark, and the lockup of the two ([`Brand`](crates/pyle/src/components/brand.rs)) |
@@ -404,6 +461,7 @@ The design terms pyle's docs use, each linked to the type that draws it.
 | card grid | Cards in rows, a set number to a row once the window is wide enough ([`CardGrid`](crates/pyle/src/components/card_grid.rs)) |
 | chevron | A V-shaped arrow; pyle's points down, for a menu that opens ([`icons::CHEVRON_DOWN`](crates/pyle/src/components/icon.rs)) |
 | code block | Lines of code set apart from the words around them, in a box and a monospace font ([`CodeBlock`](crates/pyle/src/components/code_block.rs)) |
+| column | One of a roadmap's three lists: Now, what the next release holds; Next, the one after; and Later, what is under consideration ([`Horizon`](crates/pyle-core/src/roadmap.rs)) |
 | favicon | The small image a browser shows for a site in its tab and its bookmarks: the brand's mark, drawn by `pyle brand` ([`brand`](crates/pyle-cli/src/brand.rs)) |
 | foot | What a card holds at its bottom, ending on one line with the feet of the cards beside it ([`CardFoot`](crates/pyle/src/components/card.rs)) |
 | glyph | A small drawn symbol, such as an arrow or a project's logo |
@@ -412,15 +470,19 @@ The design terms pyle's docs use, each linked to the type that draws it.
 | icon | A glyph drawn in the color of the text around it ([`Icon`](crates/pyle/src/components/icon.rs)) |
 | lockup | A brand's mark and wordmark side by side, as one image ([`Lockup`](crates/pyle/src/components/brand.rs)); `pyle brand` draws it as SVG ([`brand`](crates/pyle-cli/src/brand.rs)) |
 | mark | A brand's glyph, drawn alone or beside its wordmark ([`Mark`](crates/pyle/src/components/brand.rs)) |
+| milestone | The release a roadmap column is building toward: Now's, then Next's ([`Roadmap::milestone`](crates/pyle-core/src/roadmap.rs)) |
 | note | A paragraph of prose that adds a detail to the part above it, set smaller and fainter ([`Prose`](crates/pyle/src/components/prose.rs)) |
 | palette | The named colors a theme gives a site: `page`, `surface`, `accent`, and the rest ([`Palette`](crates/pyle/src/theme.rs)) |
 | pill | A word or two in a small label with round ends, such as Unreleased ([`Pill`](crates/pyle/src/components/pill.rs)) |
+| popover | A box drawn over the page, which Escape, a click outside it, or its close button closes; a roadmap item's criteria open in one ([`RoadmapBoard`](crates/pyle/src/components/roadmap.rs)) |
 | prose | Running text, as opposed to a heading, a list, or a block of code ([`Prose`](crates/pyle/src/components/prose.rs)) |
+| roadmap | What a project is building now, next, and later, from its `roadmap.json` ([`Roadmap`](crates/pyle/src/components/roadmap.rs), [`roadmap`](crates/pyle-core/src/roadmap.rs)) |
 | section | One titled part of a landing page, such as Install ([`Section`](crates/pyle/src/components/section.rs)) |
+| status | Where a Now item stands: planned, in progress, or done, each in its palette color ([`Status`](crates/pyle-core/src/roadmap.rs), [`Palette::done`](crates/pyle/src/theme.rs)) |
 | surface | A background a bar or a panel sits on, set off from the page's ([`Palette::surface`](crates/pyle/src/theme.rs)) |
 | tab | One of a row of labels above a box; picking it shows its content there ([`CodeTabs`](crates/pyle/src/components/code_tabs.rs)) |
 | tagline | What a project does, in a sentence or two under the hero's title ([`HeroTagline`](crates/pyle/src/components/hero.rs)) |
-| theme | A site's whole look: its palettes, corner radius, and font ([`Theme`](crates/pyle/src/theme.rs)) |
+| theme | A site's whole look: its palettes, corner radius, and font ([`Theme`](crates/pyle/src/theme.rs)). In a roadmap, a milestone's theme is instead the few words on what that release is about ([`Roadmap::themes`](crates/pyle-core/src/roadmap.rs)) |
 | token | One piece of highlighted code that takes a color of its own: a keyword, a string, a comment, a constant, or a function's or a type's name ([`Syntax`](crates/pyle/src/theme.rs)) |
 | wordmark | A project's name set in its brand's faces, in parts, each in the `accent` or in `text` ([`Wordmark`](crates/pyle/src/components/brand.rs)) |
 
