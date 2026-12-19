@@ -58,7 +58,8 @@ the code the gallery highlights is what a site's build would hand over
 (against a highlighter built from this crate's lock, which a test holds
 to the workspace's on every crate it builds with), that
 the version bar's stories stub its navigation (they say where a visitor
-would land and stay in the gallery), and, for each playground whose edit
+would land and stay in the gallery), that a pick between a plain code tab
+and a highlighted one builds or clears the tokens, and, for each playground whose edit
 must leave the rest of its story as it was (the theme, the icon, the
 code tab picked), what
 the edit redraws. Every other playground draws its component again on
@@ -267,7 +268,8 @@ test's expected list with a comment saying why. What
 the browser decides (the cascade, a fetch, a navigation, anything else
 after the first render) is a test in `crates/pyle-e2e`: against pyle's own site when a
 real deploy shows it, against a static page for the cascade, and against
-a story only for what the gallery itself does. Every design decision about the components gets
+a story for what the gallery itself does and for a state pyle's page no
+longer shows (a plain code tab beside a highlighted one). Every design decision about the components gets
 its test here, not in a site. A site's theme is the
 site's decision, so no story here copies one: the gallery shows the
 default theme and the theme playground, and a site shows the components

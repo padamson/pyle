@@ -24,12 +24,9 @@ const ROADMAP: &str = include_str!("../roadmap.json");
 const INSTALL_TOML: &str = r#"[dependencies]
 pyle = { version = "0.1", git = "https://github.com/padamson/pyle", rev = "<sha>" }"#;
 
-/// A deploy of one release with the `pyle` binary, as plain text.
-const DEPLOY_SH: &str = "cargo install --git https://github.com/padamson/pyle --rev <sha> --locked pyle-cli\n\
-     pyle add dist --as 0.15.0 --site gh --prefix /my-site --title my-site";
-
-/// The code in `snippets/`, highlighted by `build.rs`: `DEPLOY_YML`, the
-/// same deploy as a step of a GitHub workflow, and `VERSIONS_JSON`, the
+/// The code in `snippets/`, highlighted by `build.rs`: `DEPLOY_SH`, a
+/// deploy of one release with the `pyle` binary, `DEPLOY_YML`, the same
+/// deploy as a step of a GitHub workflow, and `VERSIONS_JSON`, the
 /// `versions.json` that deploy writes.
 mod snippets {
     include!(concat!(env!("OUT_DIR"), "/snippets.rs"));
@@ -71,7 +68,7 @@ fn App() -> impl IntoView {
                     " the version switcher reads. In a GitHub workflow, pyle's action runs it and pushes."
                 </Prose>
                 <CodeTabs tabs=vec![
-                    ("Shell", DEPLOY_SH.into()),
+                    ("Shell", Code::html(snippets::DEPLOY_SH)),
                     ("GitHub Actions", Code::html(snippets::DEPLOY_YML)),
                     ("versions.json", Code::html(snippets::VERSIONS_JSON)),
                 ] />

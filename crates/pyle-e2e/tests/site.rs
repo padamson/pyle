@@ -291,8 +291,8 @@ async fn the_install_line_s_angle_brackets_build_no_element() -> Result<()> {
     .await
 }
 
-/// The Deploy section's tabs, the first plain text and the second and
-/// third highlighted HTML, and the panel they share.
+/// The Deploy section's tabs, each highlighted HTML, and the panel they
+/// share.
 const FIRST_TAB: &str = "#deploy [role=tab][data-lang='Shell']";
 const SECOND_TAB: &str = "#deploy [role=tab][data-lang='GitHub Actions']";
 const THIRD_TAB: &str = "#deploy [role=tab][data-lang='versions.json']";
@@ -369,9 +369,34 @@ async fn picking_a_tab_takes_the_first_tab_s_code_away() -> Result<()> {
     .await
 }
 
+/// The site's build highlights the shell commands: `sh` colors only the
+/// commands, which are pyle's two.
 #[tokio::test]
 #[ignore = "needs the built site and Chromium; run with --run-ignored all after ./scripts/site.sh"]
-async fn picking_a_highlighted_tab_after_a_plain_one_builds_its_tokens() -> Result<()> {
+async fn the_shell_tab_s_commands_are_highlighted() -> Result<()> {
+    with_site("/pyle/dev/", "", async |page: &Page, _| {
+        let commands = page.locator(format!("{DEPLOY_PANEL} > .pyle-token-function"));
+        // Reading the tokens does not wait for them, and this does.
+        expect(commands.clone())
+            .to_have_count(2)
+            .await
+            .context("the panel holds the two commands as tokens")?;
+        let commands = commands
+            .all_text_contents()
+            .await
+            .context("read the panel's commands")?;
+        ensure!(
+            commands == ["cargo", "pyle"],
+            "the panel's commands are {commands:?}"
+        );
+        Ok(())
+    })
+    .await
+}
+
+#[tokio::test]
+#[ignore = "needs the built site and Chromium; run with --run-ignored all after ./scripts/site.sh"]
+async fn picking_a_highlighted_tab_builds_its_tokens() -> Result<()> {
     with_site("/pyle/dev/", "", async |page: &Page, _| {
         pick_the_second_tab(page).await?;
         let keys = page.locator(DEPLOY_KEYS);
@@ -420,19 +445,6 @@ async fn picking_the_first_tab_again_shows_its_code_again() -> Result<()> {
             .to_contain_text("pyle add dist --as 0.15.0")
             .await
             .context("the panel holds the shell commands")
-    })
-    .await
-}
-
-#[tokio::test]
-#[ignore = "needs the built site and Chromium; run with --run-ignored all after ./scripts/site.sh"]
-async fn picking_a_plain_tab_after_a_highlighted_one_leaves_no_token_behind() -> Result<()> {
-    with_site("/pyle/dev/", "", async |page: &Page, _| {
-        pick_the_first_tab_again(page).await?;
-        expect(page.locator(format!("{DEPLOY_PANEL} *")))
-            .to_have_count(0)
-            .await
-            .context("the panel holds text and no element")
     })
     .await
 }
