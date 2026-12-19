@@ -261,8 +261,8 @@ async fn a_page_the_browser_brings_back_shows_its_own_build_again() -> Result<()
     .await
 }
 
-/// The Install section's line is plain text with `<sha>` in it, which the
-/// browser would build as an element if the page set it as HTML.
+/// The Install section's line has `<sha>` in it, which the browser would
+/// build as an element if the site's build left it unescaped.
 #[tokio::test]
 #[ignore = "needs the built site and Chromium; run with --run-ignored all after ./scripts/site.sh"]
 async fn the_install_line_is_drawn_as_written() -> Result<()> {
@@ -283,10 +283,35 @@ async fn the_install_line_s_angle_brackets_build_no_element() -> Result<()> {
             .to_be_visible()
             .await
             .context("the code block is drawn")?;
-        expect(page.locator("#install pre *"))
+        expect(page.locator("#install pre :not([class^='pyle-token-'])"))
             .to_have_count(0)
             .await
-            .context("the code block holds text and no element")
+            .context("the code block holds tokens, text, and no other element")
+    })
+    .await
+}
+
+/// The site's build highlights the `Cargo.toml` line: its table's name and
+/// its keys.
+#[tokio::test]
+#[ignore = "needs the built site and Chromium; run with --run-ignored all after ./scripts/site.sh"]
+async fn the_install_line_is_highlighted() -> Result<()> {
+    with_site("/pyle/dev/", "", async |page: &Page, _| {
+        let keys = page.locator("#install pre > .pyle-token-keyword");
+        // Reading the tokens does not wait for them, and this does.
+        expect(keys.clone())
+            .to_have_count(4)
+            .await
+            .context("the line holds its four keys as tokens")?;
+        let keys = keys.all_text_contents().await.context("read the keys")?;
+        ensure!(
+            keys == ["pyle", "version", "git", "rev"],
+            "the line's keys are {keys:?}"
+        );
+        expect(page.locator("#install pre > .pyle-token-type-name"))
+            .to_have_text("dependencies")
+            .await
+            .context("the table's name is a type name")
     })
     .await
 }

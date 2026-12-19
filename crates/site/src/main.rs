@@ -20,11 +20,8 @@ const REPOSITORY: &str = "https://github.com/padamson/pyle";
 /// The roadmap this build is made with, which `build.rs` checked.
 const ROADMAP: &str = include_str!("../roadmap.json");
 
-/// The line a site's `Cargo.toml` takes pyle with.
-const INSTALL_TOML: &str = r#"[dependencies]
-pyle = { version = "0.1", git = "https://github.com/padamson/pyle", rev = "<sha>" }"#;
-
-/// The code in `snippets/`, highlighted by `build.rs`: `DEPLOY_SH`, a
+/// The code in `snippets/`, highlighted by `build.rs`: `INSTALL_TOML`, the
+/// line a site's `Cargo.toml` takes pyle with, `DEPLOY_SH`, a
 /// deploy of one release with the `pyle` binary, `DEPLOY_YML`, the same
 /// deploy as a step of a GitHub workflow, and `VERSIONS_JSON`, the
 /// `versions.json` that deploy writes.
@@ -50,7 +47,7 @@ fn App() -> impl IntoView {
             </Hero>
             <Section id="install" title="Install" narrow=true>
                 <Prose>"pyle is not on crates.io. A site takes it from git, pinned to a commit."</Prose>
-                <CodeBlock code=INSTALL_TOML caption="Cargo.toml" />
+                <CodeBlock code=Code::html(snippets::INSTALL_TOML) caption="Cargo.toml" />
                 <Prose note=true>
                     "The "
                     <a href="https://github.com/padamson/pyle#readme">"README"</a>

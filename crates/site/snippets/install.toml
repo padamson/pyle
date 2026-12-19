@@ -1,0 +1,2 @@
+[dependencies]
+pyle = { version = "0.1", git = "https://github.com/padamson/pyle", rev = "<sha>" }

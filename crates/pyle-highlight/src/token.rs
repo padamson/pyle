@@ -10,8 +10,8 @@ use syntect::parsing::Scope;
 pub enum Token {
     /// A word of the language (`fn`, `let`, `return`), a modifier
     /// (`pub`), an operator written as a word (`and`, `as`), a type Rust's
-    /// syntax counts among its words (`u32`, `str`), or a key in a YAML map.
-    /// A JSON key is a string.
+    /// syntax counts among its words (`u32`, `str`), or a key in a YAML map
+    /// or a TOML table. A JSON key is a string.
     Keyword,
     /// A string, its quotes included.
     String,
@@ -24,7 +24,8 @@ pub enum Token {
     /// command in a shell.
     Function,
     /// The name of a type, where it is defined or used, but for the types
-    /// a syntax counts among its words (Rust's `u32`).
+    /// a syntax counts among its words (Rust's `u32`), and a TOML table's
+    /// name (`[dependencies]`).
     TypeName,
 }
 
@@ -104,6 +105,7 @@ static RULES: LazyLock<Vec<(Scope, Rule)>> = LazyLock::new(|| {
         ("entity.name.class", Rule::Is(Token::TypeName)),
         ("entity.name.struct", Rule::Is(Token::TypeName)),
         ("entity.name.enum", Rule::Is(Token::TypeName)),
+        ("entity.name.table", Rule::Is(Token::TypeName)),
         ("entity.name.trait", Rule::Is(Token::TypeName)),
         ("entity.other.inherited-class", Rule::Is(Token::TypeName)),
         ("support.type", Rule::Is(Token::TypeName)),
@@ -171,6 +173,18 @@ mod tests {
                 "entity.name.tag.yaml"
             ]),
             Some(Token::Keyword)
+        );
+    }
+
+    #[test]
+    fn a_table_s_name_is_a_type_name() {
+        assert_eq!(
+            token_of(&[
+                "source.toml",
+                "meta.tag.table.toml",
+                "entity.name.table.toml"
+            ]),
+            Some(Token::TypeName)
         );
     }
 

@@ -48,13 +48,14 @@ mod token;
 pub use token::Token;
 use token::token;
 
-/// syntect's own syntaxes, read once.
-static SYNTAXES: LazyLock<SyntaxSet> = LazyLock::new(SyntaxSet::load_defaults_newlines);
+/// bat's syntaxes, through two-face, read once: syntect's own and more,
+/// TOML among them.
+static SYNTAXES: LazyLock<SyntaxSet> = LazyLock::new(two_face::syntax::extra_newlines);
 
 /// `code` as the HTML inside a code block: each token in a span of its
 /// kind's class, and the rest as text, escaped, with its line endings made
 /// `\n`. `extension` names the language as a file's extension does (`rs`,
-/// `sh`, `yaml`); a language syntect has no syntax for (TOML, Turtle) comes
+/// `sh`, `toml`, `yaml`); a language with no syntax here (Turtle) comes
 /// back as escaped text.
 pub fn highlight(code: &str, extension: &str) -> String {
     let syntaxes = &*SYNTAXES;

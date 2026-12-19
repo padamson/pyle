@@ -126,8 +126,9 @@ of intent, and the mistake a first use makes.
   `OUT_DIR` and `include!`; `pyle_highlight::highlight(code, "rs")` does
   one string. Each token is a span of its kind's class
   (`pyle-token-keyword`, `pyle-token-type-name`), colored from
-  `Palette.syntax`; the language is the file's extension, and one syntect
-  has no syntax for (TOML, Turtle) comes out as escaped text.
+  `Palette.syntax`; the language is the file's extension, from bat's
+  syntaxes (TOML among them), and one with no syntax there (Turtle) comes
+  out as escaped text.
 - First-use mistake: HTML from another highlighter, or from syntect's own
   `html` module, in `Code::html`. Its spans carry that theme's colors
   inline, which ignore the site's `Theme`. Highlight with `pyle-highlight`

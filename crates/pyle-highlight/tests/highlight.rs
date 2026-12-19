@@ -30,8 +30,24 @@ fn the_code_s_text_is_escaped() {
 #[test]
 fn code_in_a_language_with_no_syntax_is_escaped_text() {
     assert_eq!(
+        highlight("<#pyle> a <#Library> .", "ttl"),
+        "&lt;#pyle&gt; a &lt;#Library&gt; ."
+    );
+}
+
+#[test]
+fn a_toml_key_is_a_keyword_and_its_value_a_string() {
+    assert_eq!(
         highlight("pyle = { rev = \"<sha>\" }", "toml"),
-        "pyle = { rev = \"&lt;sha&gt;\" }"
+        r#"<span class="pyle-token-keyword">pyle</span> = { <span class="pyle-token-keyword">rev</span> = <span class="pyle-token-string">"&lt;sha&gt;"</span> }"#
+    );
+}
+
+#[test]
+fn a_toml_table_s_name_is_a_type_name() {
+    assert_eq!(
+        highlight("[dependencies]", "toml"),
+        r#"[<span class="pyle-token-type-name">dependencies</span>]"#
     );
 }
 

@@ -170,8 +170,8 @@ fn main() {
 Each constant is named for its file (`install-dev.sh` is
 `INSTALL_DEV_SH`), and the site includes them with
 `include!(concat!(env!("OUT_DIR"), "/snippets.rs"))`. The language comes
-from the file's extension, from syntect's own syntaxes; a file in one it
-has no syntax for (TOML, Turtle) comes out as plain text, escaped.
+from the file's extension, from bat's syntaxes (TOML among them); a file
+in one with no syntax there (Turtle) comes out as plain text, escaped.
 
 A row of features, rules, or files to download goes in a `CardGrid` of
 `Card`s: two cards to a row on a wide window unless `columns` says three

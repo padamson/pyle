@@ -221,8 +221,8 @@ mod tests {
     }
 
     // What Copy names is what a site's build declares, holding what the
-    // playground drew. A TOML file is one syntect has no syntax for, and
-    // the newline at the code's end is one the build takes off.
+    // playground drew. The newline at the code's end is one the build
+    // takes off.
     #[test]
     fn a_file_copies_as_the_constant_a_site_s_build_makes_of_the_code_drawn() {
         let code = "echo \"hi\" # <x>\n";
