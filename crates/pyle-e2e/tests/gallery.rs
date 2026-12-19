@@ -379,7 +379,10 @@ async fn an_edit_to_the_theme_writes_the_stylesheet_again_and_redraws_nothing_el
             .fill("#ff0000", None)
             .await
             .context("make the accent red")?;
+        // Playwright's text match reads a <style> as empty; its innerText,
+        // since it is never rendered, is its text.
         expect(page.locator(".theoria-stage #pyle-styles"))
+            .use_inner_text(true)
             .to_contain_text("#ff0000")
             .await
             .context("the stylesheet is written again with the new accent")?;
