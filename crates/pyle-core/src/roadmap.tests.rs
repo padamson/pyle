@@ -266,6 +266,13 @@ fn a_test_outside_the_repository_is_not_a_location() {
 }
 
 #[test]
+fn a_path_with_a_dot_part_is_not_a_location() {
+    for test in ["./tests/a.rs::f", "tests/./a.rs::f"] {
+        assert_eq!(criterion(test, false).test_location(), None, "{test}");
+    }
+}
+
+#[test]
 fn a_test_named_by_module_path_is_not_a_location() {
     // `docs::tests::name` names no file to look in.
     assert_eq!(criterion("docs::tests::name", false).test_location(), None);
@@ -498,4 +505,61 @@ fn a_file_s_other_problems_follow_its_not_being_as_written() {
 #[test]
 fn checking_text_that_is_not_a_roadmap_is_an_error() {
     assert!(matches!(check("[]"), Err(NotARoadmap(_))));
+}
+
+// Saying what is wrong.
+
+#[test]
+fn a_problem_with_an_item_names_the_item() {
+    for problem in [
+        Problem::DuplicateId("roadmap-now-a".into()),
+        Problem::OutsideItsColumn("roadmap-now-a".into()),
+        Problem::NotASlug("roadmap-now-a".into()),
+        Problem::StartedOutsideNow("roadmap-now-a".into()),
+        Problem::NoCriteria("roadmap-now-a".into()),
+    ] {
+        let said = problem.to_string();
+        assert!(said.starts_with("roadmap-now-a: "), "{problem:?}: {said}");
+    }
+}
+
+#[test]
+fn a_test_that_is_no_location_is_named_with_its_item() {
+    let said = Problem::NotATestLocation {
+        item: "roadmap-now-a".into(),
+        test: "tests::works".into(),
+    }
+    .to_string();
+    assert!(said.starts_with("roadmap-now-a: tests::works "), "{said}");
+}
+
+#[test]
+fn a_criterion_left_open_is_named_with_its_item() {
+    let said = Problem::OpenOnADoneItem {
+        item: "roadmap-now-a".into(),
+        criterion: "It works".into(),
+    }
+    .to_string();
+    assert!(
+        said.starts_with("roadmap-now-a: ") && said.contains("\"It works\""),
+        "{said}"
+    );
+}
+
+#[test]
+fn reading_a_file_gives_the_roadmap_with_its_problems() {
+    let misspelt = SMALL.replace("\"blurb\"", "\"blrub\": \"\", \"blurb\"");
+    let read = read(&misspelt).map(|(r, problems)| (r.milestone, problems));
+    assert!(
+        matches!(&read, Ok((milestone, problems)) if milestone == "0.4.0" && problems[..] == [Problem::NotAsWritten]),
+        "{read:?}"
+    );
+}
+
+#[test]
+fn an_item_outside_its_column_is_told_each_column_s_prefix() {
+    let said = Problem::OutsideItsColumn("roadmap-now-x".into()).to_string();
+    for prefix in ["roadmap-now-", "roadmap-next-", "roadmap-later-"] {
+        assert!(said.contains(prefix), "{prefix}: {said}");
+    }
 }

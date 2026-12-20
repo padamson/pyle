@@ -149,15 +149,21 @@ impl Roadmap {
 /// first among them [`Problem::NotAsWritten`] when the text holds a key or
 /// a value the types drop.
 pub fn check(text: &str) -> Result<Vec<Problem>, NotARoadmap> {
+    read(text).map(|(_, problems)| problems)
+}
+
+/// [`check`], with the roadmap it read.
+pub fn read(text: &str) -> Result<(Roadmap, Vec<Problem>), NotARoadmap> {
     let not_one = |e: serde_json::Error| NotARoadmap(e.to_string());
     let file: serde_json::Value = serde_json::from_str(text).map_err(not_one)?;
     let roadmap = Roadmap::deserialize(&file).map_err(not_one)?;
     let as_written = serde_json::to_value(&roadmap).ok() == Some(file);
-    Ok((!as_written)
+    let problems = (!as_written)
         .then_some(Problem::NotAsWritten)
         .into_iter()
         .chain(roadmap.problems())
-        .collect())
+        .collect();
+    Ok((roadmap, problems))
 }
 
 /// Text that is not a roadmap, with the reason the reader gave.
@@ -207,6 +213,37 @@ pub enum Problem {
         /// The criterion's words.
         criterion: String,
     },
+}
+
+impl fmt::Display for Problem {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::NotAsWritten => f.write_str(
+                "the file holds a key or a value pyle drops: a misspelling, an unknown \
+                 status or column, or a default written out (leave those out)",
+            ),
+            Self::DuplicateId(id) => write!(f, "{id}: a second item has this id"),
+            Self::OutsideItsColumn(id) => write!(
+                f,
+                "{id}: an item's id starts with its column's: roadmap-now-, roadmap-next-, or roadmap-later-"
+            ),
+            Self::NotASlug(id) => write!(
+                f,
+                "{id}: an id is lowercase letters, digits, and hyphens, and does not end in -criteria"
+            ),
+            Self::StartedOutsideNow(id) => {
+                write!(f, "{id}: only a Now item is in progress or done")
+            }
+            Self::NoCriteria(id) => write!(f, "{id}: a Now or Next item needs criteria"),
+            Self::NotATestLocation { item, test } => write!(
+                f,
+                "{item}: {test} is not <path>.rs::<function> inside the repository"
+            ),
+            Self::OpenOnADoneItem { item, criterion } => {
+                write!(f, "{item}: done, but \"{criterion}\" is not ticked")
+            }
+        }
+    }
 }
 
 /// How many of a set are done: the Now column's items, or an item's
@@ -349,7 +386,7 @@ fn is_false(done: &bool) -> bool {
 
 impl Criterion {
     /// The test's file and function, or `None` when `test` is not of the
-    /// form `<path>.rs::<function>` with a path inside the repository.
+    /// form `<path>.rs::<function>` with a plain path inside the repository.
     pub fn test_location(&self) -> Option<(&str, &str)> {
         let (path, function) = self.test.rsplit_once("::")?;
         let is_ident = function
@@ -361,7 +398,9 @@ impl Criterion {
                 .all(|c| c.is_ascii_alphanumeric() || c == '_');
         let file = path.rsplit('/').next()?.strip_suffix(".rs")?;
         let in_repo = !path.contains([':', '\\'])
-            && path.split('/').all(|part| !part.is_empty() && part != "..");
+            && path
+                .split('/')
+                .all(|part| !part.is_empty() && part != ".." && part != ".");
         (!file.is_empty() && is_ident && in_repo).then_some((path, function))
     }
 }

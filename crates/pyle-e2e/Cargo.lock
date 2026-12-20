@@ -2021,9 +2021,11 @@ dependencies = [
  "clap",
  "harfrust",
  "html-escape",
+ "proc-macro2",
  "pyle-core",
  "serde",
  "serde_json",
+ "syn 3.0.10",
  "toml",
 ]
 

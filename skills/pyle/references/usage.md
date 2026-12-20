@@ -292,6 +292,37 @@ of intent, and the mistake a first use makes.
   what is wrong with the site's own file, empty when it is right. Run it
   in the site's `build.rs` (pyle's own site does) or a test. It reads no
   other file, so it cannot see whether a ticked criterion's test exists.
+  `pyle::roadmap::read(text)` is the same check, and gives the roadmap it
+  read with the problems.
+- `pyle roadmap check <roadmap.json> [--root DIR] [--lane DIR]...
+  [--skip DIR]...`: the shape check, plus the repository, from `--root`
+  (default `.`).
+  - A ticked criterion's test must be a test function in the file it
+    names: one with an attribute whose last name holds `test` (`test`,
+    `tokio::test`, `wasm_bindgen_test`, `rstest`, `test_case`), directly
+    or under a `cfg_attr`, or one written that way inside a macro call
+    (`proptest! { #[test] fn ... }`). `quickcheck` and other names
+    without `test` are not seen.
+  - It must not be `#[ignore]`d (a `cfg_attr` ignore counts, whatever its
+    condition) unless it is in a lane: a folder whose ignored tests a
+    workflow step in `.github/workflows` runs. A step runs a lane when
+    one of its lines holds `--run-ignored` (with any value but
+    `default`), `--include-ignored`, or `--ignored`, and either names the
+    folder or a file directly in it (`--manifest-path
+    crates/site-e2e/Cargo.toml`), or the step's `working-directory` or a
+    `cd` in it is the folder. A `-p <package>`, a name filter, a script,
+    or a reusable workflow does not name one, and neither does a folder
+    above the one the step runs, or the root.
+  - A `--lane` no workflow runs is a problem, and so is an ignored test
+    outside every lane with no `#[ignore = "reason"]`.
+  - It reads every `.rs` file except under a `--skip` folder (vendored
+    crates, a submodule), a hidden folder, or cargo's build folder (a
+    `target` beside a `Cargo.toml`), and follows no symlink. A file that
+    does not parse, or is not UTF-8, holds no test: it is a problem only
+    when a ticked criterion names it.
+  - It exits 1 with each problem on stderr, and 1 when it cannot read a
+    file. Run it in a test or a CI step; passing plus green CI means
+    every ticked test passed.
 - The section keeps the ids and attributes the sites' tests read:
   `roadmap-now`, `roadmap-next`, `roadmap-later`, each item's `id`,
   `roadmap-progress`, `roadmap-current`, `data-status`,

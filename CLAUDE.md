@@ -35,8 +35,10 @@ The workspace has one crate per job:
   dev-dependency, to test that every class it gives has a rule.
 - `crates/pyle-cli`: the `pyle` binary, which copies a build into a
   static site one folder per version and writes `versions.json` and the
-  root redirect, and draws a brand's files from its `brand.toml`. Checking out and pushing the site stay in each site's
-  workflow.
+  root redirect, draws a brand's files from its `brand.toml`, and checks a
+  roadmap against the tests it names (`pyle roadmap check`, which a test in
+  `tests/cli.rs` runs over pyle's own). Checking out and pushing the site
+  stay in each site's workflow.
 - `crates/site`: pyle's own landing page, built with Trunk from pyle's
   components and nothing else, its highlighted code from `snippets/`
   through `pyle-highlight` in its `build.rs`, and its roadmap from

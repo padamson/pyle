@@ -116,7 +116,8 @@
         },
         {
           "criterion": "pyle roadmap check names a met criterion whose test is missing",
-          "test": "crates/pyle-cli/tests/cli.rs::roadmap_check_names_a_met_criterion_whose_test_is_missing"
+          "test": "crates/pyle-cli/tests/cli.rs::roadmap_check_names_a_met_criterion_whose_test_is_missing",
+          "done": true
         }
       ]
     },

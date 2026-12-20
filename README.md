@@ -377,6 +377,26 @@ every criterion ticked on a done item, and nothing the types would drop.
 A site runs it in its `build.rs` or a test, so a problem fails there and
 not in a visitor's browser.
 
+`pyle roadmap check` holds the file to the repository too, from its root:
+
+```sh
+pyle roadmap check crates/site/roadmap.json --lane crates/site-e2e
+```
+
+Each ticked criterion's test must be a test in the file it names, and
+not `#[ignore]`d unless it is in a lane: a folder, named with `--lane`,
+that a step of a workflow under `.github/workflows` runs ignored tests
+in (with `--run-ignored all` or `only`, `--include-ignored`, or
+`--ignored`, naming the folder, its `Cargo.toml`, or running there by
+`working-directory` or `cd`). Every lane must be one a workflow runs,
+and every ignored test outside a lane must say why, as
+`#[ignore = "reason"]`. `--skip DIR` leaves a folder unread, such as
+vendored crates. The check reads source, not results, so the check
+passing and CI green together mean every ticked criterion's test has
+passed. It exits 1 and names each
+problem on stderr. pyle runs it over its own roadmap in a test
+(`pyle_s_own_roadmap_passes_its_check` in `crates/pyle-cli/tests/cli.rs`).
+
 ## Choosing a theme
 
 A site's look is a `Theme`: a palette (the page's color among them, and

@@ -8,16 +8,21 @@
 //!
 //! [`brand()`] draws a brand's `mark.svg`, `favicon.svg`, and
 //! `lockup-light.svg` and `lockup-dark.svg` from its `brand.toml`.
+//!
+//! [`roadmap::check`] holds a site's `roadmap.json` against the tests in
+//! its repository.
 
 use std::fmt;
 use std::fs;
 use std::io;
 use std::path::{Path, PathBuf};
 
+use pyle_core::roadmap::NotARoadmap;
 use pyle_core::{MANIFEST_FILE, Manifest, Prefix, Snapshot, Version};
 
 mod brand;
 pub use brand::{FontProblem, Refused, SpecError, brand};
+pub mod roadmap;
 
 /// The file name of the root redirect, and of the page a build must have
 /// for the redirect to land on.
@@ -58,6 +63,8 @@ pub enum Error {
     /// The font at `path`, which a part of the brand's wordmark names, is
     /// refused.
     Font { path: PathBuf, problem: FontProblem },
+    /// The file at `path` is not a roadmap.
+    Roadmap { path: PathBuf, source: NotARoadmap },
 }
 
 impl fmt::Display for Error {
@@ -99,6 +106,7 @@ impl fmt::Display for Error {
             ),
             Self::Spec { path, source } => write!(f, "{}: {source}", path.display()),
             Self::Font { path, problem } => write!(f, "{} {problem}", path.display()),
+            Self::Roadmap { path, source } => write!(f, "{}: {source}", path.display()),
         }
     }
 }
@@ -299,7 +307,7 @@ pub(crate) mod tests {
     use super::*;
     use tempfile::TempDir;
 
-    fn touch(path: &Path, contents: &str) {
+    pub(crate) fn touch(path: &Path, contents: &str) {
         fs::create_dir_all(path.parent().unwrap()).unwrap();
         fs::write(path, contents).unwrap();
     }
@@ -909,6 +917,10 @@ pub(crate) mod tests {
             },
             Error::Font {
                 problem: FontProblem::NoGlyph('z'),
+                path: path.clone(),
+            },
+            Error::Roadmap {
+                source: NotARoadmap("e".into()),
                 path,
             },
         ];

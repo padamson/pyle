@@ -300,6 +300,117 @@ fn a_brand_spec_that_does_not_parse_fails() {
     assert_eq!(out.status.code(), Some(1), "{}", report(&out));
 }
 
+/// A repository with a `roadmap.json` at its root whose one Now item has a
+/// met criterion, `tests/a.rs::works`.
+struct Repo(TempDir);
+
+impl Repo {
+    fn with_tests(source: &str) -> Self {
+        let dir = TempDir::new().unwrap();
+        let roadmap = r#"{
+  "milestone": "0.1.0",
+  "next_milestone": "0.2.0",
+  "items": [
+    {
+      "id": "roadmap-now-a",
+      "title": "A",
+      "blurb": "",
+      "horizon": "now",
+      "status": "in-progress",
+      "acceptance": [
+        {"criterion": "It works", "test": "tests/a.rs::works", "done": true}
+      ]
+    }
+  ]
+}
+"#;
+        fs::write(dir.path().join("roadmap.json"), roadmap).unwrap();
+        fs::create_dir(dir.path().join("tests")).unwrap();
+        fs::write(dir.path().join("tests/a.rs"), source).unwrap();
+        Self(dir)
+    }
+
+    /// Runs `pyle roadmap check roadmap.json` and `args` in the repository.
+    fn check(&self, args: &[&str]) -> Output {
+        run(pyle()
+            .args(["roadmap", "check", "roadmap.json"])
+            .args(args)
+            .current_dir(self.0.path()))
+    }
+
+    /// Writes `text` as a workflow at `.github/workflows/test.yml`.
+    fn with_workflow(self, text: &str) -> Self {
+        let dir = self.0.path().join(".github/workflows");
+        fs::create_dir_all(&dir).unwrap();
+        fs::write(dir.join("test.yml"), text).unwrap();
+        self
+    }
+}
+
+#[test]
+fn roadmap_check_names_a_met_criterion_whose_test_is_missing() {
+    let repo = Repo::with_tests("#[test]\nfn fails() {}\n");
+    let out = repo.check(&[]);
+    assert_eq!(out.status.code(), Some(1), "{}", report(&out));
+    assert!(
+        String::from_utf8_lossy(&out.stderr).contains("tests/a.rs::works"),
+        "{}",
+        report(&out)
+    );
+}
+
+#[test]
+fn roadmap_check_passes_a_met_criterion_whose_test_is_there() {
+    let repo = Repo::with_tests("#[test]\nfn works() {}\n");
+    ok(repo.check(&[]));
+}
+
+const IGNORED: &str = "#[test]\n#[ignore]\nfn works() {}\n";
+
+#[test]
+fn roadmap_check_from_another_folder_takes_the_root_and_the_lanes_given() {
+    let repo = Repo::with_tests(IGNORED).with_workflow(
+        "      - run: cargo nextest run --manifest-path tests/Cargo.toml --run-ignored all\n",
+    );
+    let elsewhere = TempDir::new().unwrap();
+    ok(run(pyle()
+        .args(["roadmap", "check"])
+        .arg(repo.0.path().join("roadmap.json"))
+        .arg("--root")
+        .arg(repo.0.path())
+        .args(["--lane", "tests"])
+        .current_dir(elsewhere.path())));
+}
+
+#[test]
+fn roadmap_check_names_a_lane_no_workflow_runs() {
+    let repo = Repo::with_tests(IGNORED).with_workflow("      - run: cargo nextest run\n");
+    let out = repo.check(&["--lane", "tests"]);
+    assert_eq!(out.status.code(), Some(1), "{}", report(&out));
+    assert!(
+        String::from_utf8_lossy(&out.stderr).contains("lane tests:"),
+        "{}",
+        report(&out)
+    );
+}
+
+#[test]
+fn roadmap_check_reads_no_skipped_folder() {
+    let repo = Repo::with_tests("#[test]\nfn works() {}\n");
+    fs::create_dir(repo.0.path().join("vendor")).unwrap();
+    fs::write(repo.0.path().join("vendor/lib.rs"), IGNORED).unwrap();
+    ok(repo.check(&["--skip", "vendor"]));
+}
+
+#[test]
+fn pyle_s_own_roadmap_passes_its_check() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    ok(run(pyle()
+        .args(["roadmap", "check", "crates/site/roadmap.json"])
+        .args(["--lane", "crates/pyle-e2e"])
+        .current_dir(root)));
+}
+
 #[test]
 fn a_brand_spec_that_does_not_parse_writes_nothing() {
     let brand = misspelled();

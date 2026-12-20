@@ -39,6 +39,33 @@ enum Command {
         /// The brand's spec, such as `brand/brand.toml`
         spec: PathBuf,
     },
+    /// Check a site's roadmap.json against the repository it describes
+    Roadmap {
+        #[command(subcommand)]
+        command: RoadmapCommand,
+    },
+}
+
+#[derive(Subcommand)]
+enum RoadmapCommand {
+    /// Check the roadmap's shape, that each met criterion's test is in the
+    /// tree and runs, and that every ignored test runs in a lane or says
+    /// why it does not
+    Check {
+        /// The roadmap, such as `crates/site/roadmap.json`
+        roadmap: PathBuf,
+        /// The repository's root, which a criterion's test path starts from
+        #[arg(long, default_value = ".")]
+        root: PathBuf,
+        /// A folder, from the root, whose ignored tests a workflow runs,
+        /// such as a browser-test crate; repeat for each
+        #[arg(long = "lane", value_name = "DIR")]
+        lanes: Vec<PathBuf>,
+        /// A folder, from the root, not to read, such as vendored crates;
+        /// repeat for each
+        #[arg(long, value_name = "DIR")]
+        skip: Vec<PathBuf>,
+    },
 }
 
 #[derive(Args)]
@@ -57,7 +84,7 @@ struct Site {
 
 fn main() -> ExitCode {
     match run(Cli::parse().command) {
-        Ok(()) => ExitCode::SUCCESS,
+        Ok(code) => code,
         Err(err) => {
             eprintln!("pyle: {err}");
             ExitCode::FAILURE
@@ -65,8 +92,29 @@ fn main() -> ExitCode {
     }
 }
 
-fn run(command: Command) -> Result<(), Error> {
+/// Runs the command; a roadmap with problems exits 1 without an error.
+fn run(command: Command) -> Result<ExitCode, Error> {
     match command {
+        Command::Roadmap {
+            command:
+                RoadmapCommand::Check {
+                    roadmap,
+                    root,
+                    lanes,
+                    skip,
+                },
+        } => {
+            let problems = pyle_cli::roadmap::check(&roadmap, &root, &lanes, &skip)?;
+            for problem in &problems {
+                eprintln!("pyle: {}: {problem}", roadmap.display());
+            }
+            if problems.is_empty() {
+                println!("{} has no problems", roadmap.display());
+                Ok(ExitCode::SUCCESS)
+            } else {
+                Ok(ExitCode::FAILURE)
+            }
+        }
         Command::Add {
             build,
             snapshot,
@@ -79,14 +127,18 @@ fn run(command: Command) -> Result<(), Error> {
             } else {
                 println!("copied {build} to {dest}");
             }
-            update(&site)
+            update(&site)?;
+            Ok(ExitCode::SUCCESS)
         }
-        Command::Manifest { site } => update(&site),
+        Command::Manifest { site } => {
+            update(&site)?;
+            Ok(ExitCode::SUCCESS)
+        }
         Command::Brand { spec } => {
             for written in pyle_cli::brand(&spec)? {
                 println!("wrote {}", written.display());
             }
-            Ok(())
+            Ok(ExitCode::SUCCESS)
         }
     }
 }
