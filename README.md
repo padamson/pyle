@@ -597,7 +597,7 @@ it here.
 
 ## Development
 
-See [CLAUDE.md](CLAUDE.md) for development commands.
+See [AGENTS.md](AGENTS.md) for development commands.
 
 ### Prerequisites
 
@@ -619,7 +619,7 @@ CLI in the workspace (`tools/gallery`), from the theoria commit
 `theoria.toml` is. The gallery also needs the `wasm32-unknown-unknown`
 target and [Trunk](https://trunkrs.dev). The browser tests in
 `crates/pyle-e2e` drive the gallery and pyle's own landing page in
-Chromium, each built first; [CLAUDE.md](CLAUDE.md) has the commands.
+Chromium, each built first; [AGENTS.md](AGENTS.md) has the commands.
 
 ## License
 
