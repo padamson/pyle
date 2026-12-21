@@ -59,8 +59,8 @@ the site's sections in the order it wants them:
 ```rust
 use leptos::prelude::*;
 use pyle::{
-    ButtonLink, Hero, HeroTagline, LandingPage, Prefix, Prose, PyleStyles, Section, Snapshot,
-    Theme, VersionSwitcher,
+    ButtonLink, Hero, HeroTagline, Install, LandingPage, Package, Prefix, Prose, PyleStyles,
+    Releases, Section, Snapshot, Theme, VersionSwitcher,
 };
 
 #[component]
@@ -77,7 +77,15 @@ fn App() -> impl IntoView {
                 </ButtonLink>
             </Hero>
             <Section id="install" title="Install" narrow=true>
-                <Prose>"Add " <code>"cqa-grader"</code> " to your dependencies."</Prose>
+                <Prose>"One binary, with nothing else to install."</Prose>
+                <Install
+                    repository="https://github.com/padamson/cqa-grader"
+                    packages=vec![Package::Tool {
+                        name: "cqa-grader",
+                        releases: Releases::CratesIo,
+                        binstall: false,
+                    }]
+                />
             </Section>
         </LandingPage>
     }
@@ -89,7 +97,7 @@ sections; each section sets its own width. It also takes over the
 `<body>` that holds it: no margin, and the page's color behind the page.
 `current` is the build the page is (`dev` or a release, from the site's
 `SITE_VERSION`), and the sections read it from the page: the hero draws
-the badges for that build.
+the badges for that build, and `Install` the line that installs it.
 pyle's own landing page (`crates/site`) is built this way and nothing
 else.
 
@@ -141,6 +149,82 @@ takes highlighted HTML (token spans, with no `<pre>` around them) and puts
 it in the page as written. A line too long for the box scrolls inside it.
 Each tab carries its label as `data-lang`, for a site's tests to find it
 by.
+
+`Install` draws the line a visitor installs each of the project's
+packages with, for the build the page is. A `Package` is a library (its
+`Cargo.toml` line), a tool (`cargo install`), or a GitHub Action (the step
+that uses it), and a library or a tool says where its releases come from,
+`Releases::CratesIo` or `Releases::GitTags`. Main's build installs from
+the repository's main, under the caption "Unreleased: installs from
+main", and a release installs its own version, from crates.io or from
+its tag (`v0.1.0`). One package is drawn as a `CodeBlock`, and several
+as `CodeTabs`, a tab each. Each line is colored from the theme's
+`syntax`, as `pyle-highlight` colors a site's snippets. `Install` draws no
+heading, so a site puts it in its `Section` with the words around it:
+
+```rust
+view! {
+    <Section id="install" title="Install" narrow=true>
+        <Install
+            repository="https://github.com/padamson/asbuilt"
+            packages=vec![
+                Package::Tool { name: "asbuilt", releases: Releases::CratesIo, binstall: true },
+                Package::Action { path: "" },
+            ]
+        />
+    </Section>
+}
+```
+
+`binstall` adds a `cargo binstall` line under a crates.io release that
+ships prebuilt binaries, and an Action's `path` is the folder that holds
+its `action.yml`, empty for the repository's root. A library's `version`
+is the crate's version on main (`env!("CARGO_PKG_VERSION")` in its own
+workspace), which main's line names beside its `git`, as a tag's line
+names the release's, so cargo deny does not read either as a wildcard.
+Empty leaves it out. More kinds of package
+(a reusable workflow, an agent skill, a template) are on the roadmap, so
+`Package` is `#[non_exhaustive]`.
+
+A site that gives `Install` the commit its build is made from
+(`commit`, a `Commit`) gets main's lines pinned to it: `rev = "…"` for a
+library, `--rev …` for a tool, and `@…` for an Action. Left out, main's
+lines install from main as it is when the visitor installs. A release's
+lines are pinned by their tag either way. A site's `build.rs` finds the
+commit with `pyle_core::Commit::of_build`: `SITE_COMMIT` where set and
+not empty, or else the checkout's `HEAD` (pyle's own `crates/site/build.rs`
+reads it, and watches the files a commit changes).
+
+The same line can go in a site's own `CodeBlock` or `CodeTabs`, with an
+example of the package in use after it, as an `InstallLine`. pyle's
+Deploy section is two of these, the CLI with the command that deploys
+and the Action with the step's inputs:
+
+```rust
+let cli = Package::Tool { name: "pyle-cli", releases: Releases::GitTags, binstall: false };
+let action = Package::Action { path: "deploy" };
+let tabs = vec![
+    (
+        cli.label(),
+        InstallLine::new(REPOSITORY, cli)
+            .at(commit.clone())
+            .then(Code::html(snippets::DEPLOY_SH))
+            .into(),
+    ),
+    (
+        action.label(),
+        InstallLine::new(REPOSITORY, action)
+            .at(commit)
+            .then(Code::html(snippets::DEPLOY_YML))
+            .into(),
+    ),
+];
+view! { <CodeTabs tabs /> }
+```
+
+The example is the site's own snippet, highlighted in its build like
+any other, in the line's language (`sh` after a tool, `yaml` after an
+Action). Line and example are colored as the whole block would be.
 
 The highlighted HTML comes from `pyle-highlight`, at build time, so the
 site's page gets none of the highlighter. It wraps each token in a class of
@@ -488,10 +572,12 @@ The design terms pyle's docs use, each linked to the type that draws it.
 | highlighted code | Code drawn with each token in its own color, set by the site's build before the page loads ([`Syntax`](crates/pyle/src/theme.rs)) |
 | hero | The opening section of a landing page: the brand, the name, what it does, its badges, and the main links ([`Hero`](crates/pyle/src/components/hero.rs)) |
 | icon | A glyph drawn in the color of the text around it ([`Icon`](crates/pyle/src/components/icon.rs)) |
+| install line | The line a visitor installs a package with, for the build the page is: main's from the repository's main, at the build's commit where the site gives it, and a release its own version ([`Install`](crates/pyle/src/components/install.rs), [`InstallLine`](crates/pyle/src/components/install.rs)) |
 | lockup | A brand's mark and wordmark side by side, as one image ([`Lockup`](crates/pyle/src/components/brand.rs)); `pyle brand` draws it as SVG ([`brand`](crates/pyle-cli/src/brand.rs)) |
 | mark | A brand's glyph, drawn alone or beside its wordmark ([`Mark`](crates/pyle/src/components/brand.rs)) |
 | milestone | The release a roadmap column is building toward: Now's, then Next's ([`Roadmap::milestone`](crates/pyle-core/src/roadmap.rs)) |
 | note | A paragraph of prose that adds a detail to the part above it, set smaller and fainter ([`Prose`](crates/pyle/src/components/prose.rs)) |
+| package | One thing a project ships for a visitor to install: a library, a tool, or a GitHub Action ([`Package`](crates/pyle/src/components/install.rs)) |
 | palette | The named colors a theme gives a site: `page`, `surface`, `accent`, and the rest ([`Palette`](crates/pyle/src/theme.rs)) |
 | pill | A word or two in a small label with round ends, such as Unreleased ([`Pill`](crates/pyle/src/components/pill.rs)) |
 | popover | A box drawn over the page, which Escape, a click outside it, or its close button closes; a roadmap item's criteria open in one ([`RoadmapBoard`](crates/pyle/src/components/roadmap.rs)) |

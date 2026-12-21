@@ -8,8 +8,8 @@
 //! ```
 //! use leptos::prelude::*;
 //! use pyle::{
-//!     ButtonLink, CodeBlock, Hero, HeroTagline, LandingPage, Prefix, Prose, PyleStyles, Section,
-//!     Snapshot, Theme, VersionSwitcher,
+//!     ButtonLink, Hero, HeroTagline, Install, LandingPage, Package, Prefix, Prose, PyleStyles,
+//!     Releases, Section, Snapshot, Theme, VersionSwitcher,
 //! };
 //!
 //! #[component]
@@ -26,8 +26,15 @@
 //!                 </ButtonLink>
 //!             </Hero>
 //!             <Section id="install" title="Install" narrow=true>
-//!                 <Prose>"Add " <code>"cqa-grader"</code> " to your dependencies."</Prose>
-//!                 <CodeBlock code="cargo add cqa-grader" />
+//!                 <Prose>"One binary, with nothing else to install."</Prose>
+//!                 <Install
+//!                     repository="https://github.com/padamson/cqa-grader"
+//!                     packages=vec![Package::Tool {
+//!                         name: "cqa-grader",
+//!                         releases: Releases::CratesIo,
+//!                         binstall: false,
+//!                     }]
+//!                 />
 //!             </Section>
 //!         </LandingPage>
 //!     }
@@ -48,11 +55,11 @@ mod versions;
 
 pub use components::{
     Badge, Brand, ButtonLink, Card, CardFoot, CardGrid, Code, CodeBlock, CodeTabs, Columns,
-    DEFAULT_DEV_NOTICE, Hero, HeroNote, HeroTagline, Icon, LandingPage, Lockup, Mark, Pill, Prose,
-    Roadmap, RoadmapBoard, Section, Shows, VersionBar, VersionSwitcher, Wordmark, WordmarkPart,
-    icons,
+    DEFAULT_DEV_NOTICE, Hero, HeroNote, HeroTagline, Icon, Install, InstallLine, LandingPage,
+    Lockup, Mark, Package, Pill, Prose, Releases, Roadmap, RoadmapBoard, Section, Shows,
+    VersionBar, VersionSwitcher, Wordmark, WordmarkPart, icons,
 };
-pub use pyle_core::{Manifest, Prefix, Snapshot, Version, roadmap};
+pub use pyle_core::{Commit, Manifest, Prefix, Snapshot, Version, roadmap};
 pub use theme::{Palette, PyleStyles, Syntax, Theme, stylesheet};
 pub use versions::{Notice, VersionOption, notice, version_options};
 

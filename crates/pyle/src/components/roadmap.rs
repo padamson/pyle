@@ -8,7 +8,7 @@ use pyle_core::{Prefix, Snapshot};
 
 use super::icon::{Icon, icons};
 use super::landing_page::current_snapshot;
-use super::{CardGrid, Columns, Prose, Section, fetch_json};
+use super::{CardGrid, Columns, Prose, Section, fetch_json, repo};
 
 /// The roadmap's rules, which [`crate::stylesheet`] puts in `@layer pyle`.
 pub(crate) const CSS: &str = include_str!("roadmap.css");
@@ -427,11 +427,6 @@ pub(crate) fn test_href(repository: &str, criterion: &Criterion) -> Option<Strin
 /// Where an item's issue is.
 pub(crate) fn issue_href(repository: &str, number: u32) -> String {
     format!("{}/issues/{number}", repo(repository))
-}
-
-/// The repository's address, without a trailing slash.
-fn repo(repository: &str) -> &str {
-    repository.trim_end_matches('/')
 }
 
 #[cfg(test)]

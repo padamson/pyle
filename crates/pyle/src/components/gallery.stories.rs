@@ -9,8 +9,8 @@ use theoria::Stories;
 use super::{
     Brand, Code, CodeBlock, DEFAULT_DEV_NOTICE, Hero, HeroTagline, LandingPage, Prose, Section,
     brand_stories, button_link_stories, card_grid_stories, card_stories, code_block_stories,
-    code_tabs_stories, hero_stories, icon_stories, landing_page_stories, pill_stories,
-    prose_stories, roadmap_stories, section_stories, version_bar_stories,
+    code_tabs_stories, hero_stories, icon_stories, install_stories, landing_page_stories,
+    pill_stories, prose_stories, roadmap_stories, section_stories, version_bar_stories,
 };
 use crate::{Palette, PyleStyles, Theme};
 
@@ -147,7 +147,7 @@ pub(crate) fn sample_sections(site: StorySite) -> impl IntoView {
                     "Add " <code>"project-name"</code> " to your dependencies, as the "
                     <a href="#readme">"README"</a> " shows."
                 </Prose>
-                <CodeBlock code=code_block_stories::SAMPLE_TEXT caption="Cargo.toml" />
+                {install_stories::sample()}
                 <CodeBlock
                     code=Code::html(code_block_stories::sample_html())
                     caption="src/main.rs"
@@ -173,6 +173,7 @@ pub fn stories() -> Stories {
         .chain(prose_stories::stories())
         .chain(code_block_stories::stories())
         .chain(code_tabs_stories::stories())
+        .chain(install_stories::stories())
         .chain(button_link_stories::stories())
         .chain(card_stories::stories())
         .chain(card_grid_stories::stories())
@@ -207,6 +208,7 @@ pub fn stories() -> Stories {
 /// #     "Prose/",
 /// #     "Code block/",
 /// #     "Code tabs/",
+/// #     "Install/",
 /// #     "Button link/",
 /// #     "Card/",
 /// #     "Card grid/",
@@ -218,7 +220,7 @@ pub fn stories() -> Stories {
 /// # let under = groups.map(|group| names.iter().filter(|name| name.starts_with(group)).count());
 /// # assert_eq!(
 /// #     (under, names.len()),
-/// #     ([1, 5, 3, 2, 2, 2, 2, 1, 2, 3, 1, 2, 1, 4], 31),
+/// #     ([1, 5, 3, 2, 2, 2, 2, 7, 1, 2, 3, 1, 2, 1, 4], 38),
 /// #     "{names:?}"
 /// # );
 /// ```
@@ -234,6 +236,7 @@ pub fn stories_for(site: StorySite) -> Stories {
         .chain(prose_stories::for_site(site))
         .chain(code_block_stories::for_site(site))
         .chain(code_tabs_stories::for_site(site))
+        .chain(install_stories::for_site(site))
         .chain(button_link_stories::for_site(site))
         .chain(card_stories::for_site(site))
         .chain(card_grid_stories::for_site(site))
@@ -261,6 +264,16 @@ mod tests {
             })
         });
         assert_eq!(stylesheets(&dom), [styles_of(&ONE_LOOK)], "{dom}");
+    }
+
+    #[test]
+    fn the_page_story_installs_the_release_it_shows() {
+        let dom = leptotes::dom(|| sample_page(StorySite::default()));
+        assert_eq!(
+            dom.find("#install figure:first-of-type pre").text_content(),
+            "[dependencies]\nproject-name = \"0.14.0\"",
+            "{dom}"
+        );
     }
 
     #[test]

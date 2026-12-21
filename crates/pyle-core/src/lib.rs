@@ -142,13 +142,67 @@ impl fmt::Display for Snapshot {
     }
 }
 
-/// A string that is not a version, a snapshot, or a prefix. Each variant
+/// A commit, by the 40 lowercase hex digits `git rev-parse` prints: what
+/// a page built from main names its build by.
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
+pub struct Commit(String);
+
+impl Commit {
+    pub fn as_str(&self) -> &str {
+        &self.0
+    }
+
+    /// The commit a site's build is made from: `set` (its `SITE_COMMIT`)
+    /// where given and not empty, or else `head()`, the checkout's `HEAD`,
+    /// which is `None` outside git.
+    ///
+    /// ```
+    /// use pyle_core::Commit;
+    ///
+    /// let head = || Some("39daf445b0f5c2e1a7d3c9b8e6f4a2d1c0b9e8f7".to_string());
+    /// assert_eq!(Commit::of_build(Some(""), head)?.unwrap().as_str(), head().unwrap());
+    /// # Ok::<(), pyle_core::ParseError>(())
+    /// ```
+    pub fn of_build(
+        set: Option<&str>,
+        head: impl FnOnce() -> Option<String>,
+    ) -> Result<Option<Self>, ParseError> {
+        match set.filter(|set| !set.is_empty()) {
+            Some(set) => set.parse().map(Some),
+            None => head().map(|head| head.parse()).transpose(),
+        }
+    }
+}
+
+/// Parses a commit's full name. An abbreviation, a branch, or a tag is an
+/// error, since only the full name says which commit it is.
+impl FromStr for Commit {
+    type Err = ParseError;
+
+    fn from_str(s: &str) -> Result<Self, Self::Err> {
+        let hex = |s: &str| s.bytes().all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f'));
+        if s.len() == 40 && hex(s) {
+            Ok(Self(s.to_string()))
+        } else {
+            Err(ParseError::NotACommit(s.to_string()))
+        }
+    }
+}
+
+impl fmt::Display for Commit {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(&self.0)
+    }
+}
+
+/// A string that is not a version, a snapshot, a prefix, or a commit. Each variant
 /// carries the input, so the caller can say which one.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum ParseError {
     NotAVersion(String),
     NotASnapshot(String),
     NotAPrefix(String),
+    NotACommit(String),
 }
 
 impl fmt::Display for ParseError {
@@ -165,6 +219,10 @@ impl fmt::Display for ParseError {
             ParseError::NotAPrefix(s) => write!(
                 f,
                 "`{s}` is not a URL path: expected segments of letters, digits, and - . _ ~ separated by /"
+            ),
+            ParseError::NotACommit(s) => write!(
+                f,
+                "`{s}` is not a commit: expected the 40 lowercase hex digits `git rev-parse HEAD` prints"
             ),
         }
     }
@@ -654,5 +712,76 @@ mod tests {
     fn reading_a_manifest_with_missing_fields_gives_no_releases() {
         let m: Manifest = serde_json::from_value(json!({})).unwrap();
         assert_eq!(m, Manifest::default());
+    }
+
+    /// A commit as `git rev-parse HEAD` prints it.
+    const HEAD: &str = "39daf445b0f5c2e1a7d3c9b8e6f4a2d1c0b9e8f7";
+
+    #[test]
+    fn a_commit_reads_back_as_it_was_written() {
+        let commit: Commit = HEAD.parse().unwrap();
+        assert_eq!(commit.to_string(), HEAD);
+    }
+
+    #[test]
+    fn a_commit_that_is_not_forty_lowercase_hex_digits_is_refused() {
+        for bad in [
+            "",
+            "39daf44",
+            "39daf445b0f5c2e1a7d3c9b8e6f4a2d1c0b9e8f",
+            "39daf445b0f5c2e1a7d3c9b8e6f4a2d1c0b9e8f70",
+            "39DAF445B0F5C2E1A7D3C9B8E6F4A2D1C0B9E8F7",
+            "39daf445b0f5c2e1a7d3c9b8e6f4a2d1c0b9e8fg",
+            "main",
+        ] {
+            assert_eq!(
+                bad.parse::<Commit>(),
+                Err(ParseError::NotACommit(bad.to_string())),
+                "{bad:?}"
+            );
+        }
+    }
+
+    /// A `HEAD` the test does not expect to be read.
+    fn unread() -> Option<String> {
+        panic!("HEAD was read")
+    }
+
+    #[test]
+    fn a_build_s_commit_is_the_one_set_without_reading_head() {
+        assert_eq!(
+            Commit::of_build(Some(HEAD), unread),
+            Ok(Some(HEAD.parse().unwrap()))
+        );
+    }
+
+    #[test]
+    fn a_build_with_no_commit_set_is_made_from_head() {
+        let other = "0123456789abcdef0123456789abcdef01234567";
+        assert_eq!(
+            Commit::of_build(None, || Some(other.to_string())),
+            Ok(Some(other.parse().unwrap()))
+        );
+    }
+
+    #[test]
+    fn an_empty_commit_set_counts_as_none() {
+        assert_eq!(
+            Commit::of_build(Some(""), || Some(HEAD.to_string())),
+            Ok(Some(HEAD.parse().unwrap()))
+        );
+    }
+
+    #[test]
+    fn a_build_outside_git_with_no_commit_set_has_none() {
+        assert_eq!(Commit::of_build(None, || None), Ok(None));
+    }
+
+    #[test]
+    fn a_commit_set_that_is_not_a_commit_is_refused() {
+        assert_eq!(
+            Commit::of_build(Some("39daf44"), unread),
+            Err(ParseError::NotACommit("39daf44".to_string()))
+        );
     }
 }

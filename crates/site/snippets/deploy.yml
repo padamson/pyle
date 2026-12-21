@@ -1,4 +1,3 @@
-- uses: padamson/pyle/deploy@<sha>
   with:
     build: crates/site/dist
     snapshot: 0.15.0

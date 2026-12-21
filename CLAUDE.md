@@ -43,7 +43,9 @@ The workspace has one crate per job:
   components and nothing else, its highlighted code from `snippets/`
   through `pyle-highlight` in its `build.rs`, and its roadmap from
   `roadmap.json`, which `build.rs` checks. `SITE_VERSION` at build time names the
-  snapshot it is (`dev` when unset), checked when it builds. Its `csr`
+  snapshot it is (`dev` when unset), checked when it builds, and
+  `SITE_COMMIT` (else `git rev-parse HEAD`) the commit main's install
+  lines pin. Its `csr`
   feature is on in Trunk's build and off in a plain workspace build, so
   `cargo nextest run` tests pyle with no Leptos runtime turned on.
 - `tools/gallery`: the theoria CLI, built in the workspace so it comes

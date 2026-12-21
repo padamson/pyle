@@ -12,6 +12,7 @@ mod code_block;
 mod code_tabs;
 mod hero;
 mod icon;
+mod install;
 mod landing_page;
 mod pill;
 mod prose;
@@ -27,6 +28,7 @@ pub use code_block::{Code, CodeBlock};
 pub use code_tabs::CodeTabs;
 pub use hero::{Badge, Hero, HeroNote, HeroTagline, Shows};
 pub use icon::{Icon, icons};
+pub use install::{Install, InstallLine, Package, Releases};
 pub use landing_page::LandingPage;
 pub use pill::Pill;
 pub use prose::Prose;
@@ -70,6 +72,11 @@ fn classes(own: &str, extra: &str) -> String {
         .filter(|class| !class.is_empty())
         .collect::<Vec<_>>()
         .join(" ")
+}
+
+/// A repository's address, without a trailing slash.
+fn repo(repository: &str) -> &str {
+    repository.trim_end_matches('/')
 }
 
 /// A length a site gave, or `None` when it gave none or a blank one.
@@ -245,6 +252,10 @@ mod code_block_stories;
 #[cfg(any(test, feature = "stories"))]
 #[path = "code_tabs.stories.rs"]
 mod code_tabs_stories;
+
+#[cfg(any(test, feature = "stories"))]
+#[path = "install.stories.rs"]
+mod install_stories;
 
 #[cfg(any(test, feature = "stories"))]
 #[path = "brand.stories.rs"]

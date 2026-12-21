@@ -261,38 +261,99 @@ async fn a_page_the_browser_brings_back_shows_its_own_build_again() -> Result<()
     .await
 }
 
-/// The Install section's line has `<sha>` in it, which the browser would
-/// build as an element if the site's build left it unescaped.
+/// The commit `scripts/site.sh` built the snapshots from: the checkout's
+/// `HEAD`, as the site's `build.rs` reads it.
+fn head() -> Result<String> {
+    let output = std::process::Command::new("git")
+        .args(["rev-parse", "HEAD"])
+        .output()
+        .context("run git rev-parse HEAD")?;
+    ensure!(
+        output.status.success(),
+        "git rev-parse HEAD failed: {output:?}"
+    );
+    Ok(String::from_utf8(output.stdout)?.trim().to_string())
+}
+
 #[tokio::test]
 #[ignore = "needs the built site and Chromium; run with --run-ignored all after ./scripts/site.sh"]
-async fn the_install_line_is_drawn_as_written() -> Result<()> {
+async fn main_s_install_line_pins_the_commit_it_was_built_from() -> Result<()> {
+    let head = head()?;
     with_site("/pyle/dev/", "", async |page: &Page, _| {
         expect(page.locator("#install pre"))
-            .to_contain_text("rev = \"<sha>\"")
+            .to_contain_text(&format!("rev = \"{head}\""))
             .await
-            .context("the code block holds the pin, angle brackets and all")
+            .context("main's line pins the commit; rebuild with ./scripts/site.sh after a commit")
     })
     .await
 }
 
 #[tokio::test]
 #[ignore = "needs the built site and Chromium; run with --run-ignored all after ./scripts/site.sh"]
-async fn the_install_line_s_angle_brackets_build_no_element() -> Result<()> {
+async fn main_s_deploy_installs_the_cli_at_the_commit_it_was_built_from() -> Result<()> {
+    let head = head()?;
     with_site("/pyle/dev/", "", async |page: &Page, _| {
-        expect(page.locator("#install pre"))
-            .to_be_visible()
+        expect(page.locator(DEPLOY_PANEL))
+            .to_contain_text(&format!("--rev {head} pyle-cli"))
             .await
-            .context("the code block is drawn")?;
-        expect(page.locator("#install pre :not([class^='pyle-token-'])"))
-            .to_have_count(0)
-            .await
-            .context("the code block holds tokens, text, and no other element")
+            .context("main's deploy installs the CLI at the commit")
     })
     .await
 }
 
-/// The site's build highlights the `Cargo.toml` line: its table's name and
-/// its keys.
+#[tokio::test]
+#[ignore = "needs the built site and Chromium; run with --run-ignored all after ./scripts/site.sh"]
+async fn main_s_deploy_step_uses_the_action_at_the_commit_it_was_built_from() -> Result<()> {
+    let head = head()?;
+    with_site("/pyle/dev/", "", async |page: &Page, _| {
+        pick_the_second_tab(page).await?;
+        expect(page.locator(DEPLOY_PANEL))
+            .to_contain_text(&format!("padamson/pyle/deploy@{head}"))
+            .await
+            .context("main's step uses the Action at the commit")
+    })
+    .await
+}
+
+#[tokio::test]
+#[ignore = "needs the built site and Chromium; run with --run-ignored all after ./scripts/site.sh"]
+async fn a_release_s_install_line_depends_on_its_tag() -> Result<()> {
+    with_site("/pyle/v0.1.0/", "", async |page: &Page, _| {
+        expect(page.locator("#install pre"))
+            .to_contain_text("tag = \"v0.1.0\"")
+            .await
+            .context("a release's line depends on its tag")
+    })
+    .await
+}
+
+#[tokio::test]
+#[ignore = "needs the built site and Chromium; run with --run-ignored all after ./scripts/site.sh"]
+async fn a_release_s_deploy_installs_the_cli_from_its_tag() -> Result<()> {
+    with_site("/pyle/v0.1.0/", "", async |page: &Page, _| {
+        expect(page.locator(DEPLOY_PANEL))
+            .to_contain_text("--tag v0.1.0 pyle-cli")
+            .await
+            .context("a release's deploy installs the CLI from its tag")
+    })
+    .await
+}
+
+#[tokio::test]
+#[ignore = "needs the built site and Chromium; run with --run-ignored all after ./scripts/site.sh"]
+async fn a_release_s_deploy_step_uses_the_action_at_its_tag() -> Result<()> {
+    with_site("/pyle/v0.1.0/", "", async |page: &Page, _| {
+        pick_the_second_tab(page).await?;
+        expect(page.locator(DEPLOY_PANEL))
+            .to_contain_text("padamson/pyle/deploy@v0.1.0")
+            .await
+            .context("a release's step uses the Action at its tag")
+    })
+    .await
+}
+
+/// pyle draws the Install section's `Cargo.toml` line with its tokens: its
+/// table's name and its keys, main's version and the commit among them.
 #[tokio::test]
 #[ignore = "needs the built site and Chromium; run with --run-ignored all after ./scripts/site.sh"]
 async fn the_install_line_is_highlighted() -> Result<()> {
@@ -346,7 +407,7 @@ async fn pick_the_second_tab(page: &Page) -> Result<()> {
 async fn pick_the_first_tab_again(page: &Page) -> Result<()> {
     pick_the_second_tab(page).await?;
     expect(page.locator(DEPLOY_PANEL))
-        .to_contain_text("padamson/pyle/deploy@<sha>")
+        .to_contain_text("padamson/pyle/deploy@")
         .await
         .context("the panel holds the workflow step")?;
     page.locator(FIRST_TAB)
@@ -373,7 +434,7 @@ async fn picking_a_tab_shows_its_code() -> Result<()> {
     with_site("/pyle/dev/", "", async |page: &Page, _| {
         pick_the_second_tab(page).await?;
         expect(page.locator(DEPLOY_PANEL))
-            .to_contain_text("padamson/pyle/deploy@<sha>")
+            .to_contain_text("padamson/pyle/deploy@")
             .await
             .context("the panel holds the workflow step")
     })
@@ -539,7 +600,7 @@ async fn a_tab_picked_after_another_was_scrolled_opens_at_the_start_of_its_lines
         .context("narrow the window")?;
         pick_the_second_tab(page).await?;
         expect(page.locator(DEPLOY_PANEL))
-            .to_contain_text("padamson/pyle/deploy@<sha>")
+            .to_contain_text("padamson/pyle/deploy@")
             .await
             .context("the panel holds the workflow step")?;
         page.locator(DEPLOY_PANEL)

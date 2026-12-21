@@ -126,22 +126,56 @@
       "title": "Install for any kind of project",
       "blurb": "An install section that shows the line for what the project is (a library to depend on, a tool to install, a GitHub Action to use) and where its releases come from (crates.io or a git tag). Main's build shows the line for main, and a release shows its own version.",
       "horizon": "now",
+      "status": "done",
       "acceptance": [
         {
           "criterion": "Main's build installs from the repository's main",
-          "test": "crates/pyle/src/components/install.tests.rs::main_s_build_installs_from_main"
+          "test": "crates/pyle/src/components/install.tests.rs::main_s_build_installs_from_main",
+          "done": true
         },
         {
           "criterion": "A release installs its own version",
-          "test": "crates/pyle/src/components/install.tests.rs::a_release_installs_its_own_version"
+          "test": "crates/pyle/src/components/install.tests.rs::a_release_installs_its_own_version",
+          "done": true
         },
         {
           "criterion": "A release from a git tag installs from its tag",
-          "test": "crates/pyle/src/components/install.tests.rs::a_release_from_a_git_tag_installs_from_its_tag"
+          "test": "crates/pyle/src/components/install.tests.rs::a_release_from_a_git_tag_installs_from_its_tag",
+          "done": true
         },
         {
           "criterion": "Each kind shows its own line: a library its dependency, a tool its install command, an Action its step",
-          "test": "crates/pyle/src/components/install.tests.rs::each_kind_of_project_shows_its_own_line"
+          "test": "crates/pyle/src/components/install.tests.rs::each_kind_of_project_shows_its_own_line",
+          "done": true
+        }
+      ]
+    },
+    {
+      "id": "roadmap-now-pinned-commands",
+      "title": "Commands pinned to the build",
+      "blurb": "A deploy section's commands, each a package's install line and an example of it in use. Main's build pins the commit it was built from, and a release pins its tag.",
+      "horizon": "now",
+      "status": "done",
+      "acceptance": [
+        {
+          "criterion": "Main's install line pins the commit it was built from",
+          "test": "crates/pyle-e2e/tests/site.rs::main_s_install_line_pins_the_commit_it_was_built_from",
+          "done": true
+        },
+        {
+          "criterion": "Main's deploy installs the CLI at the commit it was built from",
+          "test": "crates/pyle-e2e/tests/site.rs::main_s_deploy_installs_the_cli_at_the_commit_it_was_built_from",
+          "done": true
+        },
+        {
+          "criterion": "A release's deploy uses the Action at its tag",
+          "test": "crates/pyle-e2e/tests/site.rs::a_release_s_deploy_step_uses_the_action_at_its_tag",
+          "done": true
+        },
+        {
+          "criterion": "An example after a line is colored as one block with it",
+          "test": "crates/pyle/src/components/install.tests.rs::a_line_and_its_highlighted_example_are_colored_as_one_block",
+          "done": true
         }
       ]
     },
@@ -242,6 +276,26 @@
       ]
     },
     {
+      "id": "roadmap-next-more-packages",
+      "title": "Install a workflow, a skill, or a template",
+      "blurb": "Install lines for a reusable GitHub workflow, an agent skill, and a template a repository is created from, beside a library, a tool, and an Action.",
+      "horizon": "next",
+      "acceptance": [
+        {
+          "criterion": "A reusable workflow shows the job that calls it",
+          "test": "crates/pyle/src/components/install.tests.rs::a_reusable_workflow_shows_the_job_that_calls_it"
+        },
+        {
+          "criterion": "An agent skill shows the command that adds it",
+          "test": "crates/pyle/src/components/install.tests.rs::an_agent_skill_shows_the_command_that_adds_it"
+        },
+        {
+          "criterion": "A template is created from main on every build",
+          "test": "crates/pyle/src/components/install.tests.rs::a_template_is_created_from_main_on_every_build"
+        }
+      ]
+    },
+    {
       "id": "roadmap-later-screenshots",
       "title": "Screenshots of every story",
       "blurb": "A baseline image per story, so a change to how a component looks shows in review.",
@@ -257,6 +311,12 @@
       "id": "roadmap-later-registries",
       "title": "More registries and installers",
       "blurb": "Install lines for PyPI and npm, a Homebrew tap, and an install script, for projects released somewhere other than crates.io.",
+      "horizon": "later"
+    },
+    {
+      "id": "roadmap-later-more-than-software",
+      "title": "Pages for what is not installed",
+      "blurb": "What a page offers in place of an install line when the project is not software to install: a schema's namespace to use as a prefix and the line that pins its release in another schema, and a physical product's ways to get one (buy, preorder, or join a waitlist) and the files to build one, by hardware revision.",
       "horizon": "later"
     },
     {

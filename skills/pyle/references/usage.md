@@ -117,6 +117,38 @@ of intent, and the mistake a first use makes.
   draws the markup as text. Wrap it in `Code::html`. The reverse, text
   from anywhere but the site's own build in `Code::html`, puts that text
   in the page as markup.
+- `<Install repository packages=vec![Package::Library { name, releases, version }] />`:
+  the line a visitor installs each package with, for the page's build:
+  main's from the repository's main, under the caption "Unreleased:
+  installs from main", and a release its own version, from crates.io
+  (`Releases::CratesIo`) or from its tag (`Releases::GitTags`, `v0.1.0`).
+  `Package` is `Library { name, releases, version }` (a `Cargo.toml`
+  line, which from a tag carries the release's `version` too, so cargo
+  deny does not read it as a wildcard; `version` is the crate's version on
+  main, `env!("CARGO_PKG_VERSION")` in its own workspace, which main's
+  line names the same way, or `""` to leave it out), `Tool { name, releases, binstall }` (`cargo install
+  --locked`; `binstall` adds a `cargo binstall` line on a crates.io
+  release), or `Action { path }` (the step that uses it; `path` is the
+  folder of its `action.yml`, empty for the repository's root). It is
+  `#[non_exhaustive]`: a `match` on one needs an arm for the rest. One
+  package is drawn as a `CodeBlock`, several as `CodeTabs` labelled
+  `Cargo.toml`, `Shell`, and `GitHub Actions`. Each line is highlighted
+  as `pyle-highlight` highlights a snippet, in the theme's `syntax` colors.
+  It draws no heading, so it goes in a `Section` (`#install pre` finds
+  it). Optional: `commit`, a `Commit` (in the site's `build.rs`,
+  `pyle_core::Commit::of_build(env::var("SITE_COMMIT").ok().as_deref(),
+  head)`, with `head` the checkout's `git rev-parse HEAD`), which main's
+  lines then pin (`rev`,
+  `--rev`, `@<commit>`); left out, they install from main. A release's
+  lines pin their tag whatever the commit. And `class`.
+- `InstallLine::new(repository, package).at(commit).then(example)`, then
+  `.into()` a `Code`: the same line in a site's own `CodeBlock` or
+  `CodeTabs` tab, for the page's build, with an example after it (a
+  command after a tool, a step's `with:` inputs after an Action) that the
+  site highlights in its build in the line's language. `at` and `then`
+  are optional, and `package.label()` names the tab as `Install` would.
+- First-use mistake: an `Install` outside the `LandingPage`, which knows
+  no build, so every snapshot shows main's line.
 - `pyle-highlight`, a site's build-dependency at the same commit as
   `pyle`: `pyle_highlight::snippets("snippets") -> Result<String, Error>` in
   `build.rs` turns each file in the folder into a constant of highlighted
@@ -413,6 +445,10 @@ and here.
 - **highlighted code**: code drawn with each token in its own color, set
   by the site's build before the page loads (`Syntax`).
 - **icon**: a glyph drawn in the color of the text around it (`Icon`).
+- **install line**: the line a visitor installs a package with, for the
+  build the page is: main's from main, at the build's commit where the
+  site gives it, and a release its own version (`Install`,
+  `InstallLine`).
 - **lockup**: a brand's mark and wordmark side by side, as one image
   (`Lockup`; `pyle brand` draws it as SVG).
 - **mark**: a brand's glyph, drawn alone or beside its wordmark (`Mark`).
@@ -420,6 +456,8 @@ and here.
   (`roadmap::Roadmap::milestone`).
 - **note**: a paragraph of prose that adds a detail to the part above it
   (`Prose`, with `note`).
+- **package**: one thing a project ships for a visitor to install: a
+  library, a tool, or a GitHub Action (`Package`).
 - **palette**: the named colors a theme gives a site (`Palette`).
 - **pill**: a word or two in a small label with round ends (`Pill`).
 - **popover**: a box drawn over the page, which Escape, a click outside
