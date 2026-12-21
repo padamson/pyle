@@ -111,10 +111,12 @@ The `supply-chain /` and `mutation /` prefixes are the calling jobs in
 `semver-preview / Semver preview` stays off the list. It is the early
 warning for the release's semver gate, and on 0.x a deliberate breaking change turns it
 red until the release that bumps the version, which would block every
-merge in between. `dependabot-auto-merge.yml`'s two jobs, `Hold a PR that
-edits this workflow` and `Enable auto-merge`, stay off too: they are the
-merge machinery, not checks on the change, and the hold's red is what
-marks a PR you merge by hand (Dependabot auto-merge, below).
+merge in between. `dependabot-auto-merge.yml`'s three jobs, `Hold a PR
+that edits this workflow`, `Turn off auto-merge on a held PR`, and `Enable
+auto-merge`, stay off too: they run only on PRs, so they never report on
+`main`'s HEAD, which the script waits on (below). The hold's red, or the
+turn-off's, is what marks a PR you merge by hand (Dependabot auto-merge,
+below).
 
 **"Require branches to be up to date" stays off** (`strict: false`).
 With it on, the second green Dependabot PR of the week is stale the moment
@@ -190,7 +192,17 @@ reminder, not a block. A Dependabot PR that edits
 `dependabot-auto-merge.yml` itself shows a red **Hold a PR that edits this
 workflow** check instead, and **Enable auto-merge** is skipped: a bump of
 the token action would otherwise run with the App's key before review.
-Read the bump and merge it by hand. `dependabot.yml` keeps that action out
+The same check goes red on a pre-commit bump of any hook but
+cargo-lockpatrol's and rust-ci-workflows': a hook runs on your machine,
+outside the Claude Code sandbox, so only a publisher whose release tags
+only an admin can push is trusted to merge on its own. To trust another,
+add its URL to the `hooks` group's patterns in `dependabot.yml` and to the
+list in the hold job's `case`, in one commit.
+If an earlier push had already armed the PR, **Turn off auto-merge on a
+held PR** turns auto-merge off, since GitHub keeps it on across pushes.
+It does the same after a push you make to a Dependabot PR. Neither check
+is required (Branch protection, above), so read the bump and merge it by
+hand. `dependabot.yml` keeps that action out
 of the weekly actions group, so its bump arrives as a PR of its own and
 the rest of the week's action bumps still merge on their own.
 
