@@ -133,6 +133,13 @@ user-id = 6743
 user-login = "epage"
 user-name = "Ed Page"
 
+[[publisher.const_str_slice_concat]]
+version = "0.1.0"
+when = "2024-04-27"
+user-id = 130155
+user-login = "gbj"
+user-name = "Greg Johnston"
+
 [[publisher.displaydoc]]
 version = "0.2.7"
 when = "2026-07-28"
@@ -153,6 +160,13 @@ when = "2026-10-06"
 user-id = 539
 user-login = "cuviper"
 user-name = "Josh Stone"
+
+[[publisher.either_of]]
+version = "0.1.9"
+when = "2026-04-16"
+user-id = 130155
+user-login = "gbj"
+user-name = "Greg Johnston"
 
 [[publisher.equivalent]]
 version = "1.0.3"
@@ -216,6 +230,13 @@ when = "2026-07-29"
 user-id = 359
 user-login = "seanmonstar"
 user-name = "Sean McArthur"
+
+[[publisher.hydration_context]]
+version = "0.3.2"
+when = "2026-10-05"
+user-id = 130155
+user-login = "gbj"
+user-name = "Greg Johnston"
 
 [[publisher.icu_collections]]
 version = "2.4.0"
@@ -294,6 +315,53 @@ user-id = 3618
 user-login = "dtolnay"
 user-name = "David Tolnay"
 
+[[publisher.js-sys]]
+version = "0.3.107"
+when = "2026-10-30"
+trusted-publisher = "github:wasm-bindgen/wasm-bindgen"
+
+[[publisher.leptos]]
+version = "0.8.23"
+when = "2026-10-31"
+user-id = 130155
+user-login = "gbj"
+user-name = "Greg Johnston"
+
+[[publisher.leptos_config]]
+version = "0.8.10"
+when = "2026-04-16"
+user-id = 130155
+user-login = "gbj"
+user-name = "Greg Johnston"
+
+[[publisher.leptos_dom]]
+version = "0.8.8"
+when = "2026-02-16"
+user-id = 130155
+user-login = "gbj"
+user-name = "Greg Johnston"
+
+[[publisher.leptos_hot_reload]]
+version = "0.8.7"
+when = "2026-10-05"
+user-id = 130155
+user-login = "gbj"
+user-name = "Greg Johnston"
+
+[[publisher.leptos_macro]]
+version = "0.8.20"
+when = "2026-10-31"
+user-id = 130155
+user-login = "gbj"
+user-name = "Greg Johnston"
+
+[[publisher.leptos_server]]
+version = "0.8.8"
+when = "2026-09-26"
+user-id = 130155
+user-login = "gbj"
+user-name = "Greg Johnston"
+
 [[publisher.libc]]
 version = "0.2.189"
 when = "2026-07-21"
@@ -314,6 +382,11 @@ user-id = 2915
 user-login = "Amanieu"
 user-name = "Amanieu d'Antras"
 
+[[publisher.log]]
+version = "0.4.35"
+when = "2026-10-30"
+trusted-publisher = "github:rust-lang/log"
+
 [[publisher.memchr]]
 version = "2.8.3"
 when = "2026-07-08"
@@ -328,12 +401,33 @@ user-id = 2017
 user-login = "mbrubeck"
 user-name = "Matt Brubeck"
 
+[[publisher.next_tuple]]
+version = "0.1.0"
+when = "2024-11-30"
+user-id = 130155
+user-login = "gbj"
+user-name = "Greg Johnston"
+
+[[publisher.oco_ref]]
+version = "0.2.1"
+when = "2025-07-20"
+user-id = 130155
+user-login = "gbj"
+user-name = "Greg Johnston"
+
 [[publisher.once_cell_polyfill]]
 version = "1.70.2"
 when = "2025-10-21"
 user-id = 6743
 user-login = "epage"
 user-name = "Ed Page"
+
+[[publisher.or_poisoned]]
+version = "0.1.0"
+when = "2024-04-27"
+user-id = 130155
+user-login = "gbj"
+user-name = "Greg Johnston"
 
 [[publisher.parking_lot]]
 version = "0.12.5"
@@ -363,6 +457,56 @@ user-id = 1139
 user-login = "Manishearth"
 user-name = "Manish Goregaokar"
 
+[[publisher.phf]]
+version = "0.14.0"
+when = "2026-06-21"
+user-id = 51017
+user-login = "JohnTitor"
+user-name = "Yuki Okushi"
+
+[[publisher.phf_codegen]]
+version = "0.14.0"
+when = "2026-06-21"
+user-id = 51017
+user-login = "JohnTitor"
+user-name = "Yuki Okushi"
+
+[[publisher.phf_generator]]
+version = "0.14.0"
+when = "2026-06-21"
+user-id = 51017
+user-login = "JohnTitor"
+user-name = "Yuki Okushi"
+
+[[publisher.phf_macros]]
+version = "0.14.0"
+when = "2026-06-21"
+user-id = 51017
+user-login = "JohnTitor"
+user-name = "Yuki Okushi"
+
+[[publisher.phf_shared]]
+version = "0.14.0"
+when = "2026-06-21"
+user-id = 51017
+user-login = "JohnTitor"
+user-name = "Yuki Okushi"
+
+[[publisher.pin-project]]
+version = "1.1.13"
+when = "2026-05-13"
+trusted-publisher = "github:taiki-e/pin-project"
+
+[[publisher.pin-project-internal]]
+version = "1.1.13"
+when = "2026-05-13"
+trusted-publisher = "github:taiki-e/pin-project"
+
+[[publisher.pin-project-lite]]
+version = "0.2.17"
+when = "2026-02-27"
+trusted-publisher = "github:taiki-e/pin-project-lite"
+
 [[publisher.prettyplease]]
 version = "0.3.0"
 when = "2026-07-18"
@@ -376,6 +520,27 @@ when = "2026-07-19"
 user-id = 3618
 user-login = "dtolnay"
 user-name = "David Tolnay"
+
+[[publisher.reactive_graph]]
+version = "0.2.16"
+when = "2026-10-14"
+user-id = 130155
+user-login = "gbj"
+user-name = "Greg Johnston"
+
+[[publisher.reactive_stores]]
+version = "0.4.4"
+when = "2026-09-26"
+user-id = 130155
+user-login = "gbj"
+user-name = "Greg Johnston"
+
+[[publisher.reactive_stores_macro]]
+version = "0.4.4"
+when = "2026-09-26"
+user-id = 130155
+user-login = "gbj"
+user-name = "Greg Johnston"
 
 [[publisher.regex]]
 version = "1.13.1"
@@ -454,6 +619,27 @@ user-id = 6743
 user-login = "epage"
 user-name = "Ed Page"
 
+[[publisher.server_fn]]
+version = "0.8.13"
+when = "2026-06-25"
+user-id = 130155
+user-login = "gbj"
+user-name = "Greg Johnston"
+
+[[publisher.server_fn_macro]]
+version = "0.8.12"
+when = "2026-10-05"
+user-id = 130155
+user-login = "gbj"
+user-name = "Greg Johnston"
+
+[[publisher.server_fn_macro_default]]
+version = "0.8.6"
+when = "2026-10-05"
+user-id = 130155
+user-login = "gbj"
+user-name = "Greg Johnston"
+
 [[publisher.slab]]
 version = "0.4.12"
 when = "2026-01-31"
@@ -475,6 +661,13 @@ user-id = 3618
 user-login = "dtolnay"
 user-name = "David Tolnay"
 
+[[publisher.tachys]]
+version = "0.2.19"
+when = "2026-09-26"
+user-id = 130155
+user-login = "gbj"
+user-name = "Greg Johnston"
+
 [[publisher.thiserror]]
 version = "2.0.21"
 when = "2026-09-23"
@@ -488,6 +681,13 @@ when = "2026-09-23"
 user-id = 3618
 user-login = "dtolnay"
 user-name = "David Tolnay"
+
+[[publisher.throw_error]]
+version = "0.3.1"
+when = "2025-10-24"
+user-id = 130155
+user-login = "gbj"
+user-name = "Greg Johnston"
 
 [[publisher.tinystr]]
 version = "0.8.5"
@@ -593,6 +793,36 @@ when = "2024-03-01"
 user-id = 189
 user-login = "BurntSushi"
 user-name = "Andrew Gallant"
+
+[[publisher.wasm-bindgen]]
+version = "0.2.130"
+when = "2026-10-30"
+trusted-publisher = "github:wasm-bindgen/wasm-bindgen"
+
+[[publisher.wasm-bindgen-futures]]
+version = "0.4.80"
+when = "2026-10-30"
+trusted-publisher = "github:wasm-bindgen/wasm-bindgen"
+
+[[publisher.wasm-bindgen-macro]]
+version = "0.2.130"
+when = "2026-10-30"
+trusted-publisher = "github:wasm-bindgen/wasm-bindgen"
+
+[[publisher.wasm-bindgen-macro-support]]
+version = "0.2.130"
+when = "2026-10-30"
+trusted-publisher = "github:wasm-bindgen/wasm-bindgen"
+
+[[publisher.wasm-bindgen-shared]]
+version = "0.2.130"
+when = "2026-10-30"
+trusted-publisher = "github:wasm-bindgen/wasm-bindgen"
+
+[[publisher.web-sys]]
+version = "0.3.107"
+when = "2026-10-30"
+trusted-publisher = "github:wasm-bindgen/wasm-bindgen"
 
 [[publisher.winapi-util]]
 version = "0.1.11"
@@ -1080,12 +1310,6 @@ https://source.chromium.org/chromium/chromium/src/+/28841c33c77833cc30b286f9ae24
 """
 aggregated-from = "https://chromium.googlesource.com/chromium/src/+/main/third_party/rust/chromium_crates_io/supply-chain/audits.toml?format=TEXT"
 
-[[audits.google.audits.once_cell]]
-who = "Ying Hsu <yinghsu@chromium.org>"
-criteria = "safe-to-run"
-version = "1.19.0"
-aggregated-from = "https://chromium.googlesource.com/chromiumos/third_party/rust_crates/+/refs/heads/main/cargo-vet/audits.toml?format=TEXT"
-
 [[audits.google.audits.quote]]
 who = "Lukasz Anforowicz <lukasza@chromium.org>"
 criteria = "safe-to-deploy"
@@ -1202,23 +1426,6 @@ aggregated-from = "https://chromium.googlesource.com/chromiumos/third_party/rust
 who = "David Cook <dcook@divviup.org>"
 criteria = "safe-to-deploy"
 version = "0.9.0"
-
-[[audits.isrg.audits.once_cell]]
-who = "David Cook <dcook@divviup.org>"
-criteria = "safe-to-deploy"
-delta = "1.19.0 -> 1.20.1"
-
-[[audits.isrg.audits.once_cell]]
-who = "J.C. Jones <jc@insufficient.coffee>"
-criteria = "safe-to-deploy"
-delta = "1.21.1 -> 1.21.3"
-notes = "The unsafe code has moved from `compare_exchange` to a new `init` function, which makes it easier to reason about."
-
-[[audits.isrg.audits.once_cell]]
-who = "J.C. Jones <jc@divviup.org>"
-criteria = "safe-to-deploy"
-delta = "1.21.3 -> 1.21.4"
-notes = "The addition is a safe while loop around prior behavior. I don't see any way for that to become malicious."
 
 [[audits.isrg.audits.sha2]]
 who = "David Cook <dcook@divviup.org>"
@@ -1569,25 +1776,6 @@ aggregated-from = "https://raw.githubusercontent.com/mozilla-firefox/firefox/mai
 who = "edgul <ed.guloien@gmail.com>"
 criteria = "safe-to-deploy"
 delta = "1.0.3 -> 1.1.0"
-aggregated-from = "https://raw.githubusercontent.com/mozilla-firefox/firefox/main/supply-chain/audits.toml"
-
-[[audits.mozilla.audits.once_cell]]
-who = "Erich Gubler <erichdongubler@gmail.com>"
-criteria = "safe-to-deploy"
-delta = "1.20.1 -> 1.20.2"
-notes = "This update works around a Cargo bug that forces the addition of `portable-atomic` into a lockfile, which we have never needed to use."
-aggregated-from = "https://raw.githubusercontent.com/mozilla-firefox/firefox/main/supply-chain/audits.toml"
-
-[[audits.mozilla.audits.once_cell]]
-who = "Erich Gubler <erichdongubler@gmail.com>"
-criteria = "safe-to-deploy"
-delta = "1.20.2 -> 1.20.3"
-aggregated-from = "https://raw.githubusercontent.com/mozilla-firefox/firefox/main/supply-chain/audits.toml"
-
-[[audits.mozilla.audits.once_cell]]
-who = "Erich Gubler <erichdongubler@gmail.com>"
-criteria = "safe-to-deploy"
-delta = "1.20.3 -> 1.21.1"
 aggregated-from = "https://raw.githubusercontent.com/mozilla-firefox/firefox/main/supply-chain/audits.toml"
 
 [[audits.mozilla.audits.percent-encoding]]
