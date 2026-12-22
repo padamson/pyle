@@ -4,7 +4,8 @@
 use leptos::prelude::*;
 use theoria::{Choice, Story, story};
 
-use super::card_stories::feature_card;
+use super::code_block_stories::HIGHLIGHTED;
+use super::feature_card_stories::feature;
 use super::gallery_stories::{StorySite, framed};
 use super::{Card, CardFoot, CardGrid, Columns, Prose, Section};
 
@@ -13,26 +14,30 @@ use super::{Card, CardFoot, CardGrid, Columns, Prose, Section};
 pub(crate) fn features() -> impl IntoView {
     view! {
         <CardGrid>
-            {feature_card(
+            {feature(
                 "A drift check, not a diagram",
                 "check surveys in memory and diffs against the committed model. Exit 1 is a \
                  stale model, with the diff and a line for each element or relation that \
                  changed.",
-                "$ asbuilt check\n- container pyle_core\n+ container pyle_cli",
+                "check.sh",
+                "asbuilt check\n# exit 1: survey, then commit the model\nasbuilt survey",
             )}
-            {feature_card(
+            {feature(
                 "Re-exports resolved",
                 "A pub use chain lands on the module that defines the item.",
+                "lib.rs",
                 "pub use crate::model::Model;",
             )}
-            {feature_card(
+            {feature(
                 "Externals from config",
                 "Processes, browsers, and services the code talks to are declared once.",
+                "asbuilt.toml",
                 "[externals]\nchromium = \"playwright-rs\"",
             )}
-            {feature_card(
+            {feature(
                 "A long line scrolls",
                 "A line longer than the card scrolls inside it, and the card keeps its column.",
+                "Cargo.toml",
                 "pyle = { git = \"https://github.com/padamson/pyle\", rev = \"0123456789abcdef0123456789abcdef01234567\" }",
             )}
         </CardGrid>
@@ -105,7 +110,8 @@ pub fn for_site(site: StorySite) -> Vec<Story> {
                 site.theme,
                 view! { <Section id="features" title="What you get">{features()}</Section> },
             )
-        }),
+        })
+        .with_description(HIGHLIGHTED),
         Story::new("Card grid/Three columns", move || {
             framed(
                 site.theme,
@@ -173,6 +179,17 @@ pub fn stories() -> Vec<Story> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn every_feature_in_two_columns_shows_its_code_highlighted() {
+        let story = for_site(StorySite::default()).remove(0);
+        let dom = leptotes::dom(move || story.view());
+        assert_eq!(
+            dom.count(".pyle-card-foot pre.pyle-code > span:first-child"),
+            4,
+            "{dom}"
+        );
+    }
 
     #[test]
     fn the_playground_starts_on_three_columns() {

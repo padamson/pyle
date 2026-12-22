@@ -77,7 +77,7 @@ pub enum Shows {
 impl Shows {
     /// Whether a badge that shows here is drawn on `current`, the page's
     /// build, or `None` for a hero outside a page.
-    fn on(self, current: Option<Snapshot>) -> bool {
+    pub(super) fn on(self, current: Option<Snapshot>) -> bool {
         matches!(
             (self, current),
             (Shows::Always, _)

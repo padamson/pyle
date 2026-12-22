@@ -4,9 +4,9 @@
 
 use leptos::prelude::*;
 use pyle::{
-    ButtonLink, Code, CodeTabs, Commit, Hero, HeroTagline, Icon, Install, InstallLine, LandingPage,
-    Package, Prefix, Prose, PyleStyles, Releases, Roadmap, Section, Snapshot, VersionSwitcher,
-    icons, roadmap,
+    ButtonLink, CardFoot, CardGrid, Code, CodeBlock, CodeTabs, Commit, FeatureCard, FeatureLinks,
+    Hero, HeroTagline, Icon, Install, InstallLine, LandingPage, Package, Prefix, Prose, PyleStyles,
+    Releases, Roadmap, Section, Snapshot, VersionSwitcher, icons, roadmap,
 };
 
 /// The snapshot this build is, from `SITE_VERSION` at build time.
@@ -42,7 +42,8 @@ const ROADMAP: &str = include_str!("../roadmap.json");
 /// The code in `snippets/`, highlighted by `build.rs`: `DEPLOY_SH`, a
 /// deploy of one release with the `pyle` binary once it is installed,
 /// `DEPLOY_YML`, the inputs of the same deploy as a step of a GitHub
-/// workflow, and `VERSIONS_JSON`, the `versions.json` that deploy writes.
+/// workflow, and `VERSIONS_JSON`, the `versions.json` that deploy writes;
+/// and the code of each feature card.
 mod snippets {
     include!(concat!(env!("OUT_DIR"), "/snippets.rs"));
 }
@@ -100,6 +101,72 @@ fn App() -> impl IntoView {
                     " the version switcher reads. In a GitHub workflow, pyle's action runs it and pushes."
                 </Prose>
                 <CodeTabs tabs=deploy />
+            </Section>
+            <Section id="features" title="What you get">
+                <CardGrid>
+                    <FeatureCard title="A switcher for every version" attr:id="feature-switcher">
+                        <Prose>
+                            "Each release is a folder of its own, and the bar lists every one, "
+                            "newest first, with main's build marked as unreleased."
+                        </Prose>
+                        <FeatureLinks slot>
+                            <a href="#deploy">"Deploy a version"</a>
+                        </FeatureLinks>
+                        <CardFoot slot>
+                            <CodeBlock code=Code::html(snippets::SWITCHER_RS) />
+                        </CardFoot>
+                    </FeatureCard>
+                    <FeatureCard title="One theme, every section" attr:id="feature-theme">
+                        <Prose>
+                            "A theme is the site's palettes, a corner radius, and a font. pyle's "
+                            "rules sit in the cascade layer " <code>"pyle"</code>
+                            ", so a site's own stylesheet wins."
+                        </Prose>
+                        <CardFoot slot>
+                            <CodeBlock code=Code::html(snippets::THEME_RS) />
+                        </CardFoot>
+                    </FeatureCard>
+                    <FeatureCard title="Code highlighted in the build" attr:id="feature-highlight">
+                        <Prose>
+                            <code>"pyle-highlight"</code>
+                            " colors a site's snippets in its " <code>"build.rs"</code>
+                            ", so the page ships no highlighter, and the theme colors the tokens."
+                        </Prose>
+                        <CardFoot slot>
+                            <CodeBlock code=Code::html(snippets::HIGHLIGHT_RS) caption="build.rs" />
+                        </CardFoot>
+                    </FeatureCard>
+                    <FeatureCard title="A roadmap that names its tests" attr:id="feature-roadmap">
+                        <Prose>
+                            "Each ticked criterion names the test that proves it, and the check "
+                            "fails when that test is missing or never runs in CI."
+                        </Prose>
+                        <FeatureLinks slot>
+                            <a href="#roadmap">"pyle's roadmap"</a>
+                        </FeatureLinks>
+                        <CardFoot slot>
+                            <CodeBlock code=Code::html(snippets::ROADMAP_CHECK_SH) />
+                        </CardFoot>
+                    </FeatureCard>
+                    <FeatureCard title="Your theme in a gallery" attr:id="feature-gallery">
+                        <Prose>
+                            "A site's theoria gallery shows every component of pyle under the "
+                            "site's own theme and brand."
+                        </Prose>
+                        <CardFoot slot>
+                            <CodeBlock code=Code::html(snippets::GALLERY_RS) />
+                        </CardFoot>
+                    </FeatureCard>
+                    <FeatureCard title="A brand from one file" attr:id="feature-brand">
+                        <Prose>
+                            "The favicon and the lockups are drawn as SVG from the site's "
+                            <code>"brand.toml"</code> ": its mark, its wordmark's fonts, and its colors."
+                        </Prose>
+                        <CardFoot slot>
+                            <CodeBlock code=Code::html(snippets::BRAND_SH) />
+                        </CardFoot>
+                    </FeatureCard>
+                </CardGrid>
             </Section>
             <Roadmap
                 built=roadmap::Roadmap::from_json(ROADMAP).expect("build.rs checked roadmap.json")

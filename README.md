@@ -257,21 +257,21 @@ Each constant is named for its file (`install-dev.sh` is
 from the file's extension, from bat's syntaxes (TOML among them); a file
 in one with no syntax there (Turtle) comes out as plain text, escaped.
 
-A row of features, rules, or files to download goes in a `CardGrid` of
-`Card`s: two cards to a row on a wide window unless `columns` says three
-or four, and one to a row on a narrow one (the window's width, not the
-section's). A card is a box on the
-`surface` with a heading and the parts under it in smaller text. A
-`<CardFoot slot>` among them is drawn at the card's bottom, so the feet
-of a row end on one line however long the words above them are:
+A row of rules or files to download goes in a `CardGrid` of `Card`s: two
+cards to a row on a wide window unless `columns` says three or four, and
+one to a row on a narrow one (the window's width, not the section's). A
+card is a box on the `surface` with a heading and the parts under it in
+smaller text. A `<CardFoot slot>` among them is drawn at the card's
+bottom, so the feet of a row end on one line however long the words above
+them are:
 
 ```rust
 view! {
     <CardGrid>
-        <Card title="Re-exports resolved" attr:id="feature-reexports">
-            <Prose>"A pub use chain lands on the module that defines the item."</Prose>
+        <Card title="The trace" attr:id="download-trace">
+            <Prose>"Every request the run made, step by step."</Prose>
             <CardFoot slot>
-                <CodeBlock code=Code::html(snippets::REEXPORT_RS) />
+                <Prose><a href="trace.zip">"Download trace.zip"</a></Prose>
             </CardFoot>
         </Card>
     </CardGrid>
@@ -280,6 +280,35 @@ view! {
 
 A `Pill` is a word or two in a small rounded label in the `accent`, such
 as "Unreleased" beside a heading.
+
+A feature goes in a `FeatureCard`: a card with a larger title, its code in
+the foot, and a `<FeatureLinks slot>` row of links under the words, where
+to read more. A feature on main's build and in no release yet is
+`unreleased=true`. Its title then carries an Unreleased pill, and a
+release's page leaves the card out, so a release shows only what it
+ships. A site's features section is a `Section` around a `CardGrid` of
+them:
+
+```rust
+view! {
+    <Section id="features" title="What you get">
+        <CardGrid>
+            <FeatureCard title="Serve your app from the test" attr:id="feature-serve">
+                <Prose>"An axum router answers the browser, with no socket."</Prose>
+                <FeatureLinks slot>
+                    <a href="#serve-walkthrough">"Step through it"</a>
+                </FeatureLinks>
+                <CardFoot slot>
+                    <CodeBlock code=Code::html(snippets::SERVE_RS) />
+                </CardFoot>
+            </FeatureCard>
+            <FeatureCard title="WebAuthn passkeys" unreleased=true attr:id="feature-passkeys">
+                <Prose>"A virtual authenticator signs in without a key."</Prose>
+            </FeatureCard>
+        </CardGrid>
+    </Section>
+}
+```
 
 A site's brand is a `Brand` `const`: its mark (SVG path data on a
 24-unit square), its wordmark as parts (each a run of letters with the
@@ -561,12 +590,13 @@ The design terms pyle's docs use, each linked to the type that draws it.
 | button link | A link drawn as a button, outlined, or filled for the call to action ([`ButtonLink`](crates/pyle/src/components/button_link.rs)) |
 | call to action | The one link on a page a visitor should follow first, drawn as a filled button ([`ButtonLink`](crates/pyle/src/components/button_link.rs), with `filled`) |
 | caption | A short label above a block of code that says what the code is, such as the file it goes in ([`CodeBlock`](crates/pyle/src/components/code_block.rs)) |
-| card | One item of a grid, such as a feature or a rule, in a box set off from the page ([`Card`](crates/pyle/src/components/card.rs)) |
+| card | One item of a grid, such as a rule or a file to download, in a box set off from the page ([`Card`](crates/pyle/src/components/card.rs)) |
 | card grid | Cards in rows, a set number to a row once the window is wide enough ([`CardGrid`](crates/pyle/src/components/card_grid.rs)) |
 | chevron | A V-shaped arrow; pyle's points down, for a menu that opens ([`icons::CHEVRON_DOWN`](crates/pyle/src/components/icon.rs)) |
 | code block | Lines of code set apart from the words around them, in a box and a monospace font ([`CodeBlock`](crates/pyle/src/components/code_block.rs)) |
 | column | One of a roadmap's three lists: Now, what the next release holds; Next, the one after; and Later, what is under consideration ([`Horizon`](crates/pyle-core/src/roadmap.rs)) |
 | favicon | The small image a browser shows for a site in its tab and its bookmarks: the brand's mark, drawn by `pyle brand` ([`brand`](crates/pyle-cli/src/brand.rs)) |
+| feature card | One feature of a project in a card, with its code, marked when it is unreleased ([`FeatureCard`](crates/pyle/src/components/feature_card.rs)) |
 | foot | What a card holds at its bottom, ending on one line with the feet of the cards beside it ([`CardFoot`](crates/pyle/src/components/card.rs)) |
 | glyph | A small drawn symbol, such as an arrow or a project's logo |
 | highlighted code | Code drawn with each token in its own color, set by the site's build before the page loads ([`Syntax`](crates/pyle/src/theme.rs)) |
@@ -590,6 +620,7 @@ The design terms pyle's docs use, each linked to the type that draws it.
 | tagline | What a project does, in a sentence or two under the hero's title ([`HeroTagline`](crates/pyle/src/components/hero.rs)) |
 | theme | A site's whole look: its palettes, corner radius, and font ([`Theme`](crates/pyle/src/theme.rs)). In a roadmap, a milestone's theme is instead the few words on what that release is about ([`Roadmap::themes`](crates/pyle-core/src/roadmap.rs)) |
 | token | One piece of highlighted code that takes a color of its own: a keyword, a string, a comment, a constant, or a function's or a type's name ([`Syntax`](crates/pyle/src/theme.rs)) |
+| unreleased | On main's build and in no release yet; a release's page leaves an unreleased feature out ([`FeatureCard`](crates/pyle/src/components/feature_card.rs)) |
 | wordmark | A project's name set in its brand's faces, in parts, each in the `accent` or in `text` ([`Wordmark`](crates/pyle/src/components/brand.rs)) |
 
 A component that brings in a new term defines it in its rustdoc and adds

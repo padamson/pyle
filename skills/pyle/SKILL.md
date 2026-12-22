@@ -3,7 +3,7 @@ name: pyle
 description: Use when a Leptos landing-page site depends on the pyle crate (a `pyle` git dependency in its `Cargo.toml`), when adding or changing a landing-page component such as the version switcher, a hero, code tabs, or the roadmap, when a site needs a section pyle does not have yet, or when deploying such a site's versions or writing its Pages workflow.
 license: MIT OR Apache-2.0
 metadata:
-  version: "0.20.0"
+  version: "0.21.0"
   internal: true
 ---
 
@@ -36,7 +36,8 @@ the page), `Prose` (its paragraphs), `CodeBlock` (code in a box),
 `CodeTabs` (several blocks behind a row of tabs), `Install` (the line
 each package installs with, for the page's build; `InstallLine` puts it
 and an example in a site's own code block or tab), `ButtonLink` (a link
-drawn as a button), `Card` and `CardGrid` (items in a box, in rows), and
+drawn as a button), `Card` and `CardGrid` (items in a box, in rows),
+`FeatureCard` (a feature in a card, marked when it is unreleased), and
 `Pill` (a small rounded label), `Mark`, `Wordmark`, and `Lockup` (a
 site's `Brand`, drawn), and `Roadmap` (Now, Next, and Later from a
 `roadmap.json`) are in pyle so far, with `pyle-highlight`,

@@ -184,10 +184,12 @@
       "title": "Features, walkthroughs, and receipts",
       "blurb": "Feature cards, a step-by-step walkthrough, a figure, a callout with the receipts of the page's own tests, and a footer.",
       "horizon": "now",
+      "status": "in-progress",
       "acceptance": [
         {
           "criterion": "A feature card marks a feature that is in no release yet",
-          "test": "crates/pyle/src/components/feature_card.tests.rs::an_unreleased_feature_carries_a_pill"
+          "test": "crates/pyle/src/components/feature_card.tests.rs::an_unreleased_feature_carries_a_pill",
+          "done": true
         },
         {
           "criterion": "A walkthrough shows each step's code beside what that step saw",

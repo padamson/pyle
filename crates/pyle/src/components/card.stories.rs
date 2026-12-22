@@ -4,48 +4,37 @@
 use leptos::prelude::*;
 use theoria::{Story, story};
 
-use super::code_block_stories::Snippet;
+use super::code_block_stories::{HIGHLIGHTED, Snippet};
 use super::gallery_stories::{StorySite, framed, in_a_column};
 use super::{Card, CardFoot, CodeBlock, Prose};
 
 /// `children` as wide as one card of a two-column grid in a wide section:
 /// the room a story gives a card on its own.
-fn as_wide_as_a_card(children: impl IntoView) -> impl IntoView {
+pub(crate) fn as_wide_as_a_card(children: impl IntoView) -> impl IntoView {
     in_a_column(view! { <div style="max-width: 32rem">{children}</div> })
 }
 
-/// A card as a feature is shown: a line about it, then its code in the
-/// foot.
-pub(crate) fn feature_card(
-    title: &'static str,
-    words: &'static str,
-    code: &'static str,
-) -> impl IntoView {
-    view! {
-        <Card title>
-            <Prose>{words}</Prose>
-            <CardFoot slot>
-                <CodeBlock code />
-            </CardFoot>
-        </Card>
-    }
-}
-
-/// The card as `site` shows it: a feature, with its code in the foot, and a
-/// rule, a title and a paragraph.
+/// The card as `site` shows it: one with code in its foot, and a rule, a
+/// title and a paragraph.
 pub fn for_site(site: StorySite) -> Vec<Story> {
     vec![
         Story::new("Card/With a foot", move || {
             framed(
                 site.theme,
-                as_wide_as_a_card(feature_card(
-                    "Re-exports resolved",
-                    "A pub use chain lands on the module that defines the item, so the edge \
-                     points where the code lives.",
-                    "pub use crate::model::Model;",
-                )),
+                as_wide_as_a_card(view! {
+                    <Card title="Re-exports resolved">
+                        <Prose>
+                            "A pub use chain lands on the module that defines the item, so the \
+                             edge points where the code lives."
+                        </Prose>
+                        <CardFoot slot>
+                            <CodeBlock code=Snippet::in_file("lib.rs", "pub use crate::model::Model;").to_code() />
+                        </CardFoot>
+                    </Card>
+                }),
             )
-        }),
+        })
+        .with_description(HIGHLIGHTED),
         Story::new("Card/Title and words", move || {
             framed(
                 site.theme,
@@ -67,7 +56,9 @@ pub fn for_site(site: StorySite) -> Vec<Story> {
 /// - `title`: the card's heading.
 /// - `words`: the paragraph under the heading.
 /// - `foot`: the code in the card's foot, in a code block, and the file
-///   in `snippets/` that holds it. It starts with no file, as plain text.
+///   in `snippets/` that holds it. It starts as TOML in `asbuilt.toml`,
+///   highlighted. Empty the file, and the foot draws the same code as
+///   written.
 ///
 /// A site's build highlights a foot's code with `pyle-highlight` and hands
 /// the block the result; the gallery runs that step here, in the browser.
@@ -77,7 +68,7 @@ pub fn for_site(site: StorySite) -> Vec<Story> {
     name = "Card/Playground",
     title = "Externals from config",
     words = "Processes, browsers, and services the code talks to are declared once.",
-    foot = Snippet::text("[externals]\nchromium = \"playwright-rs\"")
+    foot = Snippet::in_file("asbuilt.toml", "[externals]\nchromium = \"playwright-rs\"")
 )]
 fn playground(
     title: Signal<String>,
@@ -107,6 +98,27 @@ pub fn stories() -> Vec<Story> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_card_with_a_foot_shows_its_code_highlighted() {
+        let story = for_site(StorySite::default()).remove(0);
+        let dom = leptotes::dom(move || story.view());
+        assert_eq!(
+            dom.texts(".pyle-card-foot pre.pyle-code > span"),
+            ["pub", "use", "crate"],
+            "{dom}"
+        );
+    }
+
+    #[test]
+    fn the_playground_starts_on_toml_highlighted() {
+        let dom = leptotes::dom(|| playground().view());
+        assert_eq!(
+            dom.texts(".pyle-card-foot pre.pyle-code > span"),
+            ["externals", "chromium", "\"playwright-rs\""],
+            "{dom}"
+        );
+    }
 
     #[test]
     fn a_title_edited_in_the_playground_is_the_heading_drawn() {

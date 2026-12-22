@@ -96,12 +96,12 @@ fn a_site_s_classes_follow_pyle_s_on_the_card() {
 fn an_attribute_a_site_spreads_lands_on_the_card() {
     let dom = leptotes::dom(|| {
         view! {
-            <Card title="Re-exports resolved" attr:id="feature-reexports">
+            <Card title="Re-exports resolved" attr:id="card-reexports">
                 <p>"A pub use chain lands on the module that defines the item."</p>
             </Card>
         }
     });
-    assert_eq!(dom.root().attr("id"), Some("feature-reexports"), "{dom}");
+    assert_eq!(dom.root().attr("id"), Some("card-reexports"), "{dom}");
 }
 
 #[test]

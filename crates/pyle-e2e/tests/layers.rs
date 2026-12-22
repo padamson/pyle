@@ -25,9 +25,9 @@ use leptos::prelude::*;
 use playwright_rs::expect;
 use playwright_rs::protocol::{Page, Viewport};
 use pyle::{
-    Brand, ButtonLink, Card, CardFoot, CardGrid, CodeBlock, CodeTabs, Columns, Hero, HeroNote,
-    HeroTagline, Icon, Lockup, Pill, Prefix, Prose, RoadmapBoard, Section, Snapshot, Theme,
-    Version, VersionBar, WordmarkPart, icons, roadmap,
+    Brand, ButtonLink, Card, CardFoot, CardGrid, CodeBlock, CodeTabs, Columns, FeatureCard,
+    FeatureLinks, Hero, HeroNote, HeroTagline, Icon, Lockup, Pill, Prefix, Prose, RoadmapBoard,
+    Section, Snapshot, Theme, Version, VersionBar, WordmarkPart, icons, roadmap,
 };
 
 /// The site's utility on the bar, in Tailwind's arbitrary-value form so
@@ -130,6 +130,25 @@ const FOUR_GRID: &str = "#cards #four";
 const FEATURES_TITLE: &str = "#features .pyle-section-title";
 const FIRST_GRID: &str = "#features .pyle-card-grid";
 
+/// The unreleased feature card first in the features section's grid: its
+/// title and the pill beside it, then its words, and the two links under
+/// them.
+const FEATURE_TITLE: &str = "#feature-card .pyle-card-title";
+const FEATURE_PILL: &str = "#feature-card .pyle-pill";
+const FEATURE_WORDS: &str = "#feature-card > .pyle-prose";
+const FEATURE_LINK: &str = "#feature-card .pyle-feature-card-links a:first-child";
+const FEATURE_SECOND_LINK: &str = "#feature-card .pyle-feature-card-links a:nth-child(2)";
+
+/// The unreleased feature card third in that grid, of [`LONG_TITLE`], with
+/// four links too long for one row of it.
+const LONG_FEATURE_TITLE: &str = "#long-feature .pyle-card-title";
+const LONG_FEATURE_PILL: &str = "#long-feature .pyle-pill";
+const LONG_FEATURE_LINKS: &str = "#long-feature .pyle-feature-card-links";
+
+/// A feature's name longer than one line of its card.
+const LONG_TITLE: &str = "A feature whose name runs on for longer than one line of the card \
+     that holds it has room for";
+
 /// The pill in a line of text.
 const PILL: &str = "#pill-line .pyle-pill";
 
@@ -194,7 +213,9 @@ const TAGLINE: &str = "What the project does, in more words than fit on one line
 /// [`LONG_LINE`] and `#tabs-grid` holding six tabs, the first of
 /// [`LONG_LINE`]), the wide section `#cards` (a paragraph, then the grids
 /// [`TWO_GRID`], [`THREE_GRID`], and [`FOUR_GRID`]), the wide section
-/// `#features` (only [`FIRST_GRID`]), a paragraph holding
+/// `#features` (only [`FIRST_GRID`], whose first card is the unreleased
+/// feature of [`FEATURE_TITLE`] and whose third is the one of
+/// [`LONG_FEATURE_TITLE`]), a paragraph holding
 /// [`INLINE_ICON`], one holding [`INLINE_BUTTON`], one holding [`PILL`],
 /// one in the site's [`UTILITY`] color holding a lockup of [`BRAND`], and
 /// last the roadmap [`ROADMAP`].
@@ -273,7 +294,25 @@ fn page_with(site_css: &str, class: &'static str) -> String {
                 <CardGrid columns=Columns::Four attr:id="four">{cards(5)}</CardGrid>
             </Section>
             <Section id="features" title="Features">
-                <CardGrid>{cards(2)}</CardGrid>
+                <CardGrid>
+                    <FeatureCard title="Passkeys" unreleased=true attr:id="feature-card">
+                        <Prose>"A line."</Prose>
+                        <FeatureLinks slot>
+                            <a href="#more">"Read more"</a>
+                            <a href="#reference">"Reference"</a>
+                        </FeatureLinks>
+                    </FeatureCard>
+                    {cards(1)}
+                    <FeatureCard title=LONG_TITLE unreleased=true attr:id="long-feature">
+                        <Prose>"A line."</Prose>
+                        <FeatureLinks slot>
+                            <a href="#walkthrough">"Step through the walkthrough"</a>
+                            <a href="#reference">"Read it in the reference"</a>
+                            <a href="#example">"See the example that ships"</a>
+                            <a href="#tests">"Find the tests that hold it"</a>
+                        </FeatureLinks>
+                    </FeatureCard>
+                </CardGrid>
             </Section>
             <p id="line">"Done " <Icon path=icons::TICK /></p>
             <p id="button-line">"Or " <ButtonLink href="#go">"go"</ButtonLink></p>
@@ -1023,8 +1062,8 @@ async fn gap_between(page: &Page, upper: &str, lower: &str) -> Result<f64> {
     Ok(drawn_edge(page, lower, "top").await? - drawn_edge(page, upper, "bottom").await?)
 }
 
-/// Where the `edge` (`top` or `bottom`) of the element `selector` finds is
-/// drawn, in CSS pixels from the top of the page.
+/// Where the `edge` (`top`, `bottom`, `left`, or `right`) of the element
+/// `selector` finds is drawn, in CSS pixels from the page's top or left.
 async fn drawn_edge(page: &Page, selector: &str, edge: &str) -> Result<f64> {
     page.locator(selector)
         .evaluate(&format!("(el) => el.getBoundingClientRect().{edge}"), ())
@@ -2384,6 +2423,227 @@ async fn a_grid_of_four_puts_one_card_in_a_row_under_40rem() -> Result<()> {
     let row = first_row_on_a_window(600, FOUR_GRID).await?;
     ensure!(row == 1, "{row} cards in the first row");
     Ok(())
+}
+
+#[tokio::test]
+#[ignore = "needs Chromium; run with --run-ignored all"]
+async fn a_feature_card_s_title_is_1_125rem() -> Result<()> {
+    on(page_with("", ""), async |page: &Page| {
+        expect(page.locator(FEATURE_TITLE))
+            .to_have_css("font-size", "18px")
+            .await
+            .context("a feature's title is 1.125rem (18px), larger than a card's 1rem")
+    })
+    .await
+}
+
+/// The browser gives an `<h3>` 1em above it.
+#[tokio::test]
+#[ignore = "needs Chromium; run with --run-ignored all"]
+async fn a_feature_card_s_title_has_no_margin_above_it_on_a_site_with_no_reset() -> Result<()> {
+    on(page_with("", ""), async |page: &Page| {
+        expect(page.locator(FEATURE_TITLE))
+            .to_have_css("margin-top", "0px")
+            .await
+            .context("the title has pyle's margin and not the browser's 1em")
+    })
+    .await
+}
+
+#[tokio::test]
+#[ignore = "needs Chromium; run with --run-ignored all"]
+async fn a_feature_card_s_title_lines_are_1_75rem_apart() -> Result<()> {
+    on(page_with("", ""), async |page: &Page| {
+        expect(page.locator(FEATURE_TITLE))
+            .to_have_css("line-height", "28px")
+            .await
+            .context("a feature's title lines are 1.75rem (28px) apart")
+    })
+    .await
+}
+
+#[tokio::test]
+#[ignore = "needs Chromium; run with --run-ignored all"]
+async fn a_feature_card_s_words_sit_0_25rem_under_its_title() -> Result<()> {
+    on(page_with("", ""), async |page: &Page| {
+        let gap = gap_between(page, FEATURE_TITLE, FEATURE_WORDS).await?;
+        ensure!(
+            (gap - 4.0).abs() < 0.5,
+            "the words are {gap} under the title"
+        );
+        Ok(())
+    })
+    .await
+}
+
+/// Beside a title that fills the row the pill would squeeze the title
+/// into a narrower column, so it goes under the title, at the row's start.
+#[tokio::test]
+#[ignore = "needs Chromium; run with --run-ignored all"]
+async fn a_pill_with_no_room_beside_a_long_title_goes_under_it() -> Result<()> {
+    on(page_with("", ""), async |page: &Page| {
+        let under = gap_between(page, LONG_FEATURE_TITLE, LONG_FEATURE_PILL).await?;
+        let indent = drawn_edge(page, LONG_FEATURE_PILL, "left").await?
+            - drawn_edge(page, LONG_FEATURE_TITLE, "left").await?;
+        ensure!(
+            under >= 0.0 && indent.abs() < 0.5,
+            "the pill starts {under}px under the title's last line and {indent}px after its start"
+        );
+        Ok(())
+    })
+    .await
+}
+
+#[tokio::test]
+#[ignore = "needs Chromium; run with --run-ignored all"]
+async fn a_feature_s_links_too_many_for_one_row_go_on_to_the_next() -> Result<()> {
+    on(page_with("", ""), async |page: &Page| {
+        let (rows, past): (usize, f64) = page
+            .locator(LONG_FEATURE_LINKS)
+            .evaluate(
+                "(row) => { \
+                     const boxes = [...row.children].map((a) => a.getBoundingClientRect()); \
+                     return [ \
+                         new Set(boxes.map((box) => Math.round(box.top))).size, \
+                         Math.max(...boxes.map((box) => box.right)) \
+                             - row.getBoundingClientRect().right, \
+                     ]; \
+                 }",
+                (),
+            )
+            .await
+            .context("measure the links against their row")?;
+        ensure!(
+            rows > 1 && past < 0.5,
+            "the links are in {rows} row(s), and one ends {past}px past the right end"
+        );
+        Ok(())
+    })
+    .await
+}
+
+#[tokio::test]
+#[ignore = "needs Chromium; run with --run-ignored all"]
+async fn an_unreleased_feature_s_pill_starts_0_5rem_after_its_title() -> Result<()> {
+    on(page_with("", ""), async |page: &Page| {
+        let gap = drawn_edge(page, FEATURE_PILL, "left").await?
+            - drawn_edge(page, FEATURE_TITLE, "right").await?;
+        ensure!(
+            (gap - 8.0).abs() < 0.5,
+            "the pill starts {gap}px after the title, not 0.5rem (8px)"
+        );
+        Ok(())
+    })
+    .await
+}
+
+#[tokio::test]
+#[ignore = "needs Chromium; run with --run-ignored all"]
+async fn a_feature_s_links_are_1rem_apart() -> Result<()> {
+    on(page_with("", ""), async |page: &Page| {
+        let gap = drawn_edge(page, FEATURE_SECOND_LINK, "left").await?
+            - drawn_edge(page, FEATURE_LINK, "right").await?;
+        ensure!(
+            (gap - 16.0).abs() < 0.5,
+            "the second link starts {gap}px after the first, not 1rem (16px)"
+        );
+        Ok(())
+    })
+    .await
+}
+
+#[tokio::test]
+#[ignore = "needs Chromium; run with --run-ignored all"]
+async fn tailwind_s_reset_leaves_a_feature_s_links_the_link_color() -> Result<()> {
+    let html = page_with(&tailwind("tailwind-ordered")?, "");
+    on(html, async |page: &Page| {
+        expect(page.locator(FEATURE_LINK))
+            .to_have_css("color", PYLE_LINK)
+            .await
+            .context("the link keeps the theme's link color")
+    })
+    .await
+}
+
+#[tokio::test]
+#[ignore = "needs Chromium; run with --run-ignored all"]
+async fn an_unreleased_feature_s_pill_sits_on_its_title_s_baseline() -> Result<()> {
+    on(page_with("", ""), async |page: &Page| {
+        let title = baseline(page, FEATURE_TITLE).await?;
+        let pill = baseline(page, FEATURE_PILL).await?;
+        ensure!(
+            (pill - title).abs() < 0.5,
+            "the pill's words are {} below the title's",
+            pill - title
+        );
+        Ok(())
+    })
+    .await
+}
+
+#[tokio::test]
+#[ignore = "needs Chromium; run with --run-ignored all"]
+async fn a_feature_s_links_are_0_75rem() -> Result<()> {
+    on(page_with("", ""), async |page: &Page| {
+        expect(page.locator(FEATURE_LINK))
+            .to_have_css("font-size", "12px")
+            .await
+            .context("a feature's links are 0.75rem (12px)")
+    })
+    .await
+}
+
+#[tokio::test]
+#[ignore = "needs Chromium; run with --run-ignored all"]
+async fn a_feature_s_links_are_semibold() -> Result<()> {
+    on(page_with("", ""), async |page: &Page| {
+        expect(page.locator(FEATURE_LINK))
+            .to_have_css("font-weight", "600")
+            .await
+            .context("a feature's links are semibold")
+    })
+    .await
+}
+
+#[tokio::test]
+#[ignore = "needs Chromium; run with --run-ignored all"]
+async fn a_feature_s_links_are_in_the_link_color() -> Result<()> {
+    on(page_with("", ""), async |page: &Page| {
+        expect(page.locator(FEATURE_LINK))
+            .to_have_css("color", PYLE_LINK)
+            .await
+            .context("a feature's links are the palette's link color")
+    })
+    .await
+}
+
+#[tokio::test]
+#[ignore = "needs Chromium; run with --run-ignored all"]
+async fn a_feature_s_link_turns_the_theme_s_text_under_the_pointer() -> Result<()> {
+    on(page_with("", ""), async |page: &Page| {
+        page.locator(FEATURE_LINK)
+            .hover(None)
+            .await
+            .context("point at the link")?;
+        expect(page.locator(FEATURE_LINK))
+            .to_have_css("color", PYLE_TEXT)
+            .await
+            .context("the link under the pointer is in text")
+    })
+    .await
+}
+
+#[tokio::test]
+#[ignore = "needs Chromium; run with --run-ignored all"]
+async fn tailwind_s_reset_leaves_a_feature_s_links_underlined() -> Result<()> {
+    let html = page_with(&tailwind("tailwind-ordered")?, "");
+    on(html, async |page: &Page| {
+        expect(page.locator(FEATURE_LINK))
+            .to_have_css("text-decoration-line", "underline")
+            .await
+            .context("the link keeps its underline")
+    })
+    .await
 }
 
 #[tokio::test]

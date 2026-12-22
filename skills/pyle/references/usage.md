@@ -186,6 +186,17 @@ of intent, and the mistake a first use makes.
 - First-use mistake: passing a signal to a foot without a closure.
   Leptos calls a slot's children in the card's untracked body, as it does
   a component's children, so the foot reads `{move || ..}` to follow it.
+- `<FeatureCard title>{words}</FeatureCard>`: one feature, in a `Card`'s
+  box with a 1.125rem title. The words (`Prose`) come first, then
+  `<FeatureLinks slot>{links}</FeatureLinks>`, a row of `<a>`s in 0.75rem
+  semibold in the palette's `link`, then a `<CardFoot slot>` with the
+  feature's code. `unreleased=true` marks a feature on main's build and
+  in no release yet: an Unreleased `Pill` (`data-unreleased-badge`) on
+  the title's baseline, and a release's page (the `LandingPage`'s
+  `current`) leaves the card out; main's page and a card outside a page
+  draw it. Optional: `class`, and `attr:id="feature-..."` for a site's
+  tests. A features section is `<Section id="features" title="What you
+  get">` around a `CardGrid` of them, with no component of its own.
 - `<Pill>{words}</Pill>`: a word or two in a `<span>` with round ends, in
   capitals in the `accent` on the accent at 10%, inside a border of it at
   50%, sitting in the line of text around it. Its ends follow the theme's
@@ -438,6 +449,8 @@ and here.
   (`roadmap::Horizon`).
 - **favicon**: the small image a browser shows for a site in its tab
   and its bookmarks: the brand's mark, drawn by `pyle brand`.
+- **feature card**: one feature of a project in a card, with its code,
+  marked when it is unreleased (`FeatureCard`).
 - **foot**: what a card holds at its bottom, ending on one line with the
   feet of the cards beside it (`CardFoot`).
 - **glyph**: a small drawn symbol, such as an arrow or a project's logo.
@@ -480,5 +493,7 @@ and here.
 - **token**: one piece of highlighted code that takes a color of its own:
   a keyword, a string, a comment, a constant, or a function's or a type's
   name (`Syntax`).
+- **unreleased**: on main's build and in no release yet; a release's page
+  leaves an unreleased feature out (`FeatureCard`).
 - **wordmark**: a project's name set in its brand's faces, in parts, each
   in the `accent` or in `text` (`Wordmark`).
