@@ -1907,7 +1907,7 @@ checksum = "f6b464fbc74e149a392436b17d523f769e057cb6877f6a5c4618bc6f11800548"
 [[package]]
 name = "playwright-rs"
 version = "0.22.0"
-source = "git+https://github.com/padamson/playwright-rust?branch=main#fd2fdf218bec461b25a3b809627327618bf6d758"
+source = "git+https://github.com/padamson/playwright-rust?branch=main#d9d582f5d90644f15a34b10ee5420123f32fae5a"
 dependencies = [
  "async-trait",
  "base64 0.23.1",
@@ -1940,7 +1940,7 @@ dependencies = [
 [[package]]
 name = "playwright-rs-macros"
 version = "0.1.2"
-source = "git+https://github.com/padamson/playwright-rust?branch=main#fd2fdf218bec461b25a3b809627327618bf6d758"
+source = "git+https://github.com/padamson/playwright-rust?branch=main#d9d582f5d90644f15a34b10ee5420123f32fae5a"
 dependencies = [
  "proc-macro2",
  "quote",
