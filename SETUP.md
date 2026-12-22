@@ -441,9 +441,9 @@ Decide now:
   echo '!/.claude/skills/<name>' >> .gitignore
   ```
 
-- [ ] **Don't ship one.** Delete `skills/`,
-  `scripts/check-skill-version-bumped.sh`, the `skill-version-bumped`
-  hook in `.pre-commit-config.yaml`, the `skill-version` job in
+- [ ] **Don't ship one.** Delete `skills/`, the `skill-version-bumped`
+  hook in `.pre-commit-config.yaml` (keep its `rust-ci-workflows` entry,
+  which also runs `sibling-reqs`), the `skill-version` job in
   `test.yml`, and the "Agent skill" block in `README.md`, then rerun
   `./scripts/github-settings.sh --apply` to drop `Skill version guard`
   from the required checks.
