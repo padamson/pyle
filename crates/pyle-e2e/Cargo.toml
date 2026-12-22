@@ -19,10 +19,6 @@ playwright-rs = { git = "https://github.com/padamson/playwright-rust", branch = 
 pyle-cli = { path = "../pyle-cli" }
 # The stylesheet and the bar the layer tests put on a static page.
 pyle = { path = "../pyle" }
-# What a site's build hands over, against what the gallery highlights.
-pyle-highlight = { path = "../pyle-highlight" }
-# Reads both Cargo.locks, to hold the highlighter on the same crates in each.
-toml = { version = "1", default-features = false, features = ["std", "parse", "serde"] }
 leptos = { version = "0.8", default-features = false }
 leptotes = { git = "https://github.com/padamson/leptotes", branch = "main" }
 tokio = { version = "1", features = ["full"] }

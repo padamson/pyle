@@ -1,0 +1,7 @@
+<span class="pyle-token-comment">// The page, mounted on the body.</span>
+<span class="pyle-token-keyword">struct</span> <span class="pyle-token-type-name">Page</span>;
+
+<span class="pyle-token-keyword">fn</span> <span class="pyle-token-function">main</span>() {
+    <span class="pyle-token-keyword">let</span> title = <span class="pyle-token-string">"pyle"</span>;
+    leptos::mount::mount_to_body(<span class="pyle-token-keyword">move</span> || title.<span class="pyle-token-function">len</span>() + <span class="pyle-token-constant">1</span>);
+}

@@ -173,6 +173,20 @@ mod tests {
         assert_eq!(missing, []);
     }
 
+    // The browser tests in crates/pyle-e2e hold what the gallery draws to
+    // this file, so the markup they expect is built from the workspace's
+    // lock, as the gallery's is. The file ends in a newline, as the
+    // whitespace hooks keep every text file.
+    #[test]
+    fn the_browser_tests_expect_the_sample_as_a_site_s_build_hands_it_over() {
+        let expected = include_str!("code_block.sample.html");
+        let actual = format!("{}\n", sample_html());
+        assert_eq!(
+            expected, actual,
+            "code_block.sample.html should read:\n{actual}"
+        );
+    }
+
     #[test]
     fn the_playground_starts_on_a_line_of_rust_highlighted() {
         let dom = leptotes::dom(|| playground().view());

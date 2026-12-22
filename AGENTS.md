@@ -59,8 +59,9 @@ tests the cascade between a site's stylesheet and pyle's on static pages
 (two of them built by Tailwind and committed under `tests/fixtures/`), and
 `gallery.rs` checks that every story renders with pyle's styles, that
 the code the gallery highlights is what a site's build would hand over
-(against a highlighter built from this crate's lock, which a test holds
-to the workspace's on every crate it builds with), that
+(against pyle's `code_block.sample.html`, which a test in
+`code_block.stories.rs` holds to `pyle-highlight` on every OS, so both
+come from the workspace's lock), that
 the version bar's stories stub its navigation (they say where a visitor
 would land and stay in the gallery), that a pick between a plain code tab
 and a highlighted one builds or clears the tokens, and, for each playground whose edit
