@@ -1182,7 +1182,7 @@ dependencies = [
 [[package]]
 name = "leptotes"
 version = "0.1.0"
-source = "git+https://github.com/padamson/leptotes?branch=main#c549ae3e4b987fea5dd1b6fe6bfd267a066c0b52"
+source = "git+https://github.com/padamson/leptotes?branch=main#7e33acd587717b215343f5cac1724ae602d3d766"
 dependencies = [
  "cssparser",
  "html5ever",
@@ -2143,7 +2143,7 @@ dependencies = [
 [[package]]
 name = "theoria"
 version = "0.1.0"
-source = "git+https://github.com/padamson/theoria?branch=main#ef42639990c67d62f3b800486a96712c6262c329"
+source = "git+https://github.com/padamson/theoria?branch=main#8c71edf617d53c99269c18a47057df46c83d0d5f"
 dependencies = [
  "form_urlencoded",
  "js-sys",
@@ -2157,7 +2157,7 @@ dependencies = [
 [[package]]
 name = "theoria-cli"
 version = "0.1.0"
-source = "git+https://github.com/padamson/theoria?branch=main#ef42639990c67d62f3b800486a96712c6262c329"
+source = "git+https://github.com/padamson/theoria?branch=main#8c71edf617d53c99269c18a47057df46c83d0d5f"
 dependencies = [
  "anyhow",
  "clap",
@@ -2168,7 +2168,7 @@ dependencies = [
 [[package]]
 name = "theoria-macros"
 version = "0.1.0"
-source = "git+https://github.com/padamson/theoria?branch=main#ef42639990c67d62f3b800486a96712c6262c329"
+source = "git+https://github.com/padamson/theoria?branch=main#8c71edf617d53c99269c18a47057df46c83d0d5f"
 dependencies = [
  "proc-macro2",
  "quote",
