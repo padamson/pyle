@@ -15,12 +15,20 @@
 
 mod common;
 
+use std::time::Duration;
+
 use anyhow::{Context, Result, ensure};
 use axum::Router;
 use playwright_rs::protocol::{Locator, Page};
 use playwright_rs::{expect, expect_page};
 use pyle::icons::TICK;
 use tower_http::services::ServeDir;
+
+/// How long the gallery may take to mount. The browser compiles its wasm
+/// first, some 50 MB in the debug build `cargo theoria build` makes, and a
+/// test for each core does so at once: 4 seconds on a 14-core laptop, too
+/// near the 5 an assertion waits by default.
+const MOUNT: Duration = Duration::from_secs(30);
 
 /// Runs `body` on a page showing the gallery, which `body` is given the
 /// origin of. Fails when the gallery is not built.
@@ -37,6 +45,7 @@ async fn with_gallery(body: impl AsyncFnOnce(&Page, &str) -> Result<()>) -> Resu
         // `goto` returns at `load`, which does not wait for the gallery to
         // mount, and a count of the sidebar's entries does not retry.
         expect(page.locator(".theoria-nav a").first())
+            .with_timeout(MOUNT)
             .to_be_visible()
             .await
             .context("the gallery mounts its sidebar")?;
