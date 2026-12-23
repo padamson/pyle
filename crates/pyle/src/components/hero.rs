@@ -61,12 +61,12 @@ pub struct Badge {
     pub shows: Shows,
 }
 
-/// On which builds of a site a [`Badge`] shows: every build, main's
-/// (`dev`), or a release. The build is the [`crate::LandingPage`]'s
-/// `current`.
+/// On which builds of a site a [`Badge`] or a [`crate::FooterLink`] shows:
+/// every build, main's (`dev`), or a release. The build is the
+/// [`crate::LandingPage`]'s `current`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Shows {
-    /// On every build, and in a hero outside a page, which knows no build.
+    /// On every build, and outside a page, where no build is known.
     Always,
     /// On main's build only.
     OnDev,
@@ -75,8 +75,8 @@ pub enum Shows {
 }
 
 impl Shows {
-    /// Whether a badge that shows here is drawn on `current`, the page's
-    /// build, or `None` for a hero outside a page.
+    /// Whether what shows here is drawn on `current`, the page's build, or
+    /// `None` outside a page.
     pub(super) fn on(self, current: Option<Snapshot>) -> bool {
         matches!(
             (self, current),

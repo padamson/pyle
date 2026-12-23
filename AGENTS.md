@@ -277,7 +277,9 @@ after the first render) is a test in `crates/pyle-e2e`: against pyle's own site 
 real deploy shows it, against a static page for the cascade, and against
 a story for what the gallery itself does and for a state pyle's page no
 longer shows (a plain code tab beside a highlighted one). Every design decision about the components gets
-its test here, not in a site. A site's theme is the
+its test here, not in a site. A test that only restates a CSS value is
+not one: test what the browser decides (the cascade, wrapping, alignment,
+hover), and judge sizes and spacing in the gallery. A site's theme is the
 site's decision, so no story here copies one: the gallery shows the
 default theme and the theme playground, and a site shows the components
 under its own theme with `pyle::stories_for`.

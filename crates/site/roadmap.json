@@ -205,7 +205,8 @@
         },
         {
           "criterion": "The footer names the project's license",
-          "test": "crates/pyle/src/components/footer.tests.rs::the_footer_names_the_license"
+          "test": "crates/pyle/src/components/footer.tests.rs::the_footer_names_the_license",
+          "done": true
         }
       ]
     },

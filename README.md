@@ -6,8 +6,8 @@ components and nothing else.
 
 **Status:** the `pyle` binary that deploys a site's versions and draws
 its brand, a GitHub Action that runs it, and the components for a page's
-version switcher, hero, sections, code, cards, brand, and roadmap are in
-place. It is not on crates.io.
+version switcher, hero, sections, code, cards, brand, roadmap, and footer
+are in place. It is not on crates.io.
 
 ## What goes here
 
@@ -97,7 +97,8 @@ sections; each section sets its own width. It also takes over the
 `<body>` that holds it: no margin, and the page's color behind the page.
 `current` is the build the page is (`dev` or a release, from the site's
 `SITE_VERSION`), and the sections read it from the page: the hero draws
-the badges for that build, and `Install` the line that installs it.
+the badges for that build, the footer the links for it, and `Install` the
+line that installs it.
 pyle's own landing page (`crates/site`) is built this way and nothing
 else.
 
@@ -510,6 +511,28 @@ passed. It exits 1 and names each
 problem on stderr. pyle runs it over its own roadmap in a test
 (`pyle_s_own_roadmap_passes_its_check` in `crates/pyle-cli/tests/cli.rs`).
 
+## Ending the page
+
+`Footer` is the page's `<footer>`: a row of links, what the site says
+about itself (credits or a disclaimer, as `Prose`), and a line naming the
+project's license. Only `license` is required:
+
+```rust
+const LINKS: &[FooterLink] = &[
+    FooterLink { label: "GitHub", href: "https://github.com/padamson/my-site", shows: Shows::Always },
+    FooterLink { label: "crates.io", href: "https://crates.io/crates/my-site", shows: Shows::OnRelease },
+];
+
+view! {
+    <Footer license="MIT or Apache-2.0" links=LINKS>
+        <Prose attr:id="credits">"Built with Leptos and Trunk."</Prose>
+    </Footer>
+}
+```
+
+A `FooterLink` says on which builds it shows, as a `Badge` does, so a
+link to a crate's page can wait for the release that puts it there.
+
 ## Choosing a theme
 
 A site's look is a `Theme`: a palette (the page's color among them, and
@@ -598,6 +621,7 @@ The design terms pyle's docs use, each linked to the type that draws it.
 | favicon | The small image a browser shows for a site in its tab and its bookmarks: the brand's mark, drawn by `pyle brand` ([`brand`](crates/pyle-cli/src/brand.rs)) |
 | feature card | One feature of a project in a card, with its code, marked when it is unreleased ([`FeatureCard`](crates/pyle/src/components/feature_card.rs)) |
 | foot | What a card holds at its bottom, ending on one line with the feet of the cards beside it ([`CardFoot`](crates/pyle/src/components/card.rs)) |
+| footer | The last part of a landing page: links, what the site says about itself, and the project's license ([`Footer`](crates/pyle/src/components/footer.rs)) |
 | glyph | A small drawn symbol, such as an arrow or a project's logo |
 | highlighted code | Code drawn with each token in its own color, set by the site's build before the page loads ([`Syntax`](crates/pyle/src/theme.rs)) |
 | hero | The opening section of a landing page: the brand, the name, what it does, its badges, and the main links ([`Hero`](crates/pyle/src/components/hero.rs)) |

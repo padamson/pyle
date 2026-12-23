@@ -28,12 +28,12 @@ pub struct Palette {
     /// Lines around and between things.
     pub border: &'static str,
     /// Text: the hero's title, the bar's words, plain code in a block, an
-    /// outlined [`crate::ButtonLink`]'s words, and a link in prose or a tab
-    /// under the pointer.
+    /// outlined [`crate::ButtonLink`]'s words, and a link in prose or in the
+    /// footer's row, or a tab, under the pointer.
     pub text: &'static str,
     /// Text set back from a heading: a label, a tagline, a paragraph of
-    /// [`crate::Prose`], a tab that is not the one shown, the scroll bar
-    /// of a code block, and, faded, a note.
+    /// [`crate::Prose`], a tab that is not the one shown, a link in the
+    /// footer's row, the scroll bar of a code block, and, faded, a note.
     pub text_muted: &'static str,
     /// The accent: the one color used for emphasis, such as a notice and
     /// its link, the hero's links, a section's heading, code in prose, a
@@ -375,8 +375,8 @@ mod tests {
 
     // pyle styles its own elements and no others. The exceptions are the
     // root and the body that hold a `LandingPage`, whose page pyle draws,
-    // and the margins of the parts a site puts in a `Section`, which the
-    // section spaces (`.pyle-section-inner > *`). A pyle class in `:where()`
+    // and the margins of the parts a site puts in a `Section` or a
+    // `Footer`, which each spaces (`.pyle-section-inner > *`, say). A pyle class in `:where()`
     // is one whose rule gives way to any other.
     #[test]
     fn every_rule_is_a_pyle_class_or_the_root() {

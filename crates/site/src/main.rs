@@ -5,8 +5,9 @@
 use leptos::prelude::*;
 use pyle::{
     ButtonLink, CardFoot, CardGrid, Code, CodeBlock, CodeTabs, Commit, FeatureCard, FeatureLinks,
-    Hero, HeroTagline, Icon, Install, InstallLine, LandingPage, Package, Prefix, Prose, PyleStyles,
-    Releases, Roadmap, Section, Snapshot, VersionSwitcher, icons, roadmap,
+    Footer, FooterLink, Hero, HeroTagline, Icon, Install, InstallLine, LandingPage, Package,
+    Prefix, Prose, PyleStyles, Releases, Roadmap, Section, Shows, Snapshot, VersionSwitcher, icons,
+    roadmap,
 };
 
 /// The snapshot this build is, from `SITE_VERSION` at build time.
@@ -35,6 +36,26 @@ const PREFIX: &str = "/pyle";
 /// pyle's repository, which a site installs pyle from and the roadmap links
 /// issues and tests into.
 const REPOSITORY: &str = "https://github.com/padamson/pyle";
+
+/// Where the footer's links go, on every build: pyle is in no registry, so
+/// a release has no page of its own to link.
+const FOOTER_LINKS: &[FooterLink] = &[
+    FooterLink {
+        label: "GitHub",
+        href: REPOSITORY,
+        shows: Shows::Always,
+    },
+    FooterLink {
+        label: "README",
+        href: "https://github.com/padamson/pyle#readme",
+        shows: Shows::Always,
+    },
+    FooterLink {
+        label: "Roadmap",
+        href: "#roadmap",
+        shows: Shows::Always,
+    },
+];
 
 /// The roadmap this build is made with, which `build.rs` checked.
 const ROADMAP: &str = include_str!("../roadmap.json");
@@ -173,6 +194,17 @@ fn App() -> impl IntoView {
                 prefix=Prefix::new(PREFIX)
                 repository=REPOSITORY
             />
+            <Footer license="MIT or Apache-2.0" links=FOOTER_LINKS>
+                <Prose attr:id="credits">
+                    "Built with Leptos and Trunk. The components are tested with "
+                    <a href="https://github.com/padamson/leptotes">"leptotes"</a>
+                    " and "
+                    <a href="https://playwright-rust.dev">"playwright-rs"</a>
+                    ", and shown in a "
+                    <a href="https://github.com/padamson/theoria">"theoria"</a>
+                    " gallery."
+                </Prose>
+            </Footer>
         </LandingPage>
     }
 }

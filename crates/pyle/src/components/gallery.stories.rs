@@ -9,9 +9,9 @@ use theoria::Stories;
 use super::{
     Brand, Code, CodeBlock, DEFAULT_DEV_NOTICE, Hero, HeroTagline, LandingPage, Prose, Section,
     brand_stories, button_link_stories, card_grid_stories, card_stories, code_block_stories,
-    code_tabs_stories, feature_card_stories, hero_stories, icon_stories, install_stories,
-    landing_page_stories, pill_stories, prose_stories, roadmap_stories, section_stories,
-    version_bar_stories,
+    code_tabs_stories, feature_card_stories, footer_stories, hero_stories, icon_stories,
+    install_stories, landing_page_stories, pill_stories, prose_stories, roadmap_stories,
+    section_stories, version_bar_stories,
 };
 use crate::{Palette, PyleStyles, Theme};
 
@@ -158,6 +158,7 @@ pub(crate) fn sample_sections(site: StorySite) -> impl IntoView {
                 {card_grid_stories::features()}
             </Section>
             {roadmap_stories::sample_board(true)}
+            {footer_stories::sample_footer()}
         </LandingPage>
     }
     // Erased, as the bar's own stories are, for rustc's query depth limit.
@@ -181,6 +182,7 @@ pub fn stories() -> Stories {
         .chain(card_grid_stories::stories())
         .chain(pill_stories::stories())
         .chain(roadmap_stories::stories())
+        .chain(footer_stories::stories())
         .chain(icon_stories::stories())
         .chain(brand_stories::stories())
         .chain(crate::theme::stories::stories())
@@ -217,13 +219,14 @@ pub fn stories() -> Stories {
 /// #     "Card grid/",
 /// #     "Pill/",
 /// #     "Roadmap/",
+/// #     "Footer/",
 /// #     "Icon/",
 /// #     "Brand/",
 /// # ];
 /// # let under = groups.map(|group| names.iter().filter(|name| name.starts_with(group)).count());
 /// # assert_eq!(
 /// #     (under, names.len()),
-/// #     ([1, 5, 3, 2, 2, 2, 2, 7, 1, 2, 2, 3, 1, 2, 1, 4], 40),
+/// #     ([1, 5, 3, 2, 2, 2, 2, 7, 1, 2, 2, 3, 1, 2, 3, 1, 4], 43),
 /// #     "{names:?}"
 /// # );
 /// ```
@@ -246,6 +249,7 @@ pub fn stories_for(site: StorySite) -> Stories {
         .chain(card_grid_stories::for_site(site))
         .chain(pill_stories::for_site(site))
         .chain(roadmap_stories::for_site(site))
+        .chain(footer_stories::for_site(site))
         .chain(icon_stories::for_site(site))
         .chain(brand_stories::for_site(site))
         .collect()

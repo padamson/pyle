@@ -22,7 +22,8 @@ pub(crate) const CSS: &str = include_str!("landing_page.css");
 ///
 /// `current` is the build the page is, main's or a release, as the site's
 /// `SITE_VERSION` names it. The sections take it from the page: a
-/// [`crate::Hero`] draws the [`crate::Badge`]s that show on it.
+/// [`crate::Hero`] draws the [`crate::Badge`]s that show on it, and a
+/// [`crate::Footer`] its links.
 ///
 /// It lays out nothing inside a section. Each section sets its own width
 /// and spacing, so a section can run the full width of the page (the

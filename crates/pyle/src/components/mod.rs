@@ -11,6 +11,7 @@ mod card_grid;
 mod code_block;
 mod code_tabs;
 mod feature_card;
+mod footer;
 mod hero;
 mod icon;
 mod install;
@@ -28,6 +29,7 @@ pub use card_grid::{CardGrid, Columns};
 pub use code_block::{Code, CodeBlock};
 pub use code_tabs::CodeTabs;
 pub use feature_card::{FeatureCard, FeatureLinks};
+pub use footer::{Footer, FooterLink};
 pub use hero::{Badge, Hero, HeroNote, HeroTagline, Shows};
 pub use icon::{Icon, icons};
 pub use install::{Install, InstallLine, Package, Releases};
@@ -54,6 +56,7 @@ pub(crate) const CSS: &[&str] = &[
     card_grid::CSS,
     pill::CSS,
     roadmap::CSS,
+    footer::CSS,
     brand::CSS,
 ];
 
@@ -239,6 +242,10 @@ mod card_stories;
 #[cfg(any(test, feature = "stories"))]
 #[path = "feature_card.stories.rs"]
 mod feature_card_stories;
+
+#[cfg(any(test, feature = "stories"))]
+#[path = "footer.stories.rs"]
+mod footer_stories;
 
 #[cfg(any(test, feature = "stories"))]
 #[path = "card_grid.stories.rs"]

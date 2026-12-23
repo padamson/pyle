@@ -6,7 +6,7 @@
 //! narrow section, a section of code (a block and tabs, then a block and
 //! tabs in a grid narrower than their longest line), a section of card
 //! grids, an icon, a button link, and a pill in lines of text, a lockup
-//! in a line of another color, and a roadmap.
+//! in a line of another color, a roadmap, and a footer.
 //!
 //! The Tailwind cases read stylesheets built by Tailwind 4.3.5, the release
 //! the sites use, and committed beside this file
@@ -26,8 +26,9 @@ use playwright_rs::expect;
 use playwright_rs::protocol::{Page, Viewport};
 use pyle::{
     Brand, ButtonLink, Card, CardFoot, CardGrid, CodeBlock, CodeTabs, Columns, FeatureCard,
-    FeatureLinks, Hero, HeroNote, HeroTagline, Icon, Lockup, Pill, Prefix, Prose, RoadmapBoard,
-    Section, Snapshot, Theme, Version, VersionBar, WordmarkPart, icons, roadmap,
+    FeatureLinks, Footer, FooterLink, Hero, HeroNote, HeroTagline, Icon, LandingPage, Lockup, Pill,
+    Prefix, Prose, RoadmapBoard, Section, Shows, Snapshot, Theme, Version, VersionBar,
+    WordmarkPart, icons, roadmap,
 };
 
 /// The site's utility on the bar, in Tailwind's arbitrary-value form so
@@ -217,8 +218,9 @@ const TAGLINE: &str = "What the project does, in more words than fit on one line
 /// feature of [`FEATURE_TITLE`] and whose third is the one of
 /// [`LONG_FEATURE_TITLE`]), a paragraph holding
 /// [`INLINE_ICON`], one holding [`INLINE_BUTTON`], one holding [`PILL`],
-/// one in the site's [`UTILITY`] color holding a lockup of [`BRAND`], and
-/// last the roadmap [`ROADMAP`].
+/// one in the site's [`UTILITY`] color holding a lockup of [`BRAND`], the
+/// roadmap [`ROADMAP`], and last the footer [`FOOTER`], with two links and
+/// a paragraph.
 fn page_with(site_css: &str, class: &'static str) -> String {
     let sections = leptotes::render(move || {
         view! {
@@ -322,6 +324,9 @@ fn page_with(site_css: &str, class: &'static str) -> String {
                 roadmap=Signal::stored(Some(roadmap::Roadmap::from_json(ROADMAP).expect("ROADMAP is a roadmap")))
                 repository="https://github.com/padamson/pyle"
             />
+            <Footer license="Apache-2.0" links=FOOTER_ROW>
+                <Prose attr:id="footer-words">"Unofficial."</Prose>
+            </Footer>
         }
     });
     format!(
@@ -679,6 +684,7 @@ async fn a_section_s_column_holds_its_padding_on_a_site_with_no_reset() -> Resul
             ".pyle-version-bar-inner",
             ".pyle-hero-inner",
             "#wide .pyle-section-inner",
+            FOOTER_COLUMN,
         ] {
             let width = drawn_width(page, column).await?;
             ensure!(
@@ -3281,6 +3287,174 @@ async fn a_status_s_words_sit_on_its_title_s_baseline() -> Result<()> {
             (status - title).abs() < 0.5,
             "the status's words are {} below the title's",
             status - title
+        );
+        Ok(())
+    })
+    .await
+}
+
+/// The links in the row of [`FOOTER`].
+const FOOTER_ROW: [FooterLink; 2] = [
+    FooterLink {
+        label: "The source on GitHub",
+        href: "#source",
+        shows: Shows::Always,
+    },
+    FooterLink {
+        label: "The reference",
+        href: "#reference",
+        shows: Shows::Always,
+    },
+];
+
+/// The footer's parts, on the page [`page_with`] draws.
+const FOOTER: &str = "#footer";
+const FOOTER_COLUMN: &str = "#footer > .pyle-footer-inner";
+const FOOTER_LINKS: &str = "#footer-links";
+const FOOTER_LINK: &str = "#footer-links a:first-child";
+const FOOTER_SECOND_LINK: &str = "#footer-links a:nth-child(2)";
+const FOOTER_WORDS: &str = "#footer-words";
+const FOOTER_LICENSE: &str = "#footer-license";
+
+/// The default theme's light `border` color, as a computed style.
+const PYLE_BORDER: &str = "rgb(208, 212, 217)";
+
+// Tailwind's reset takes every element's border away.
+#[tokio::test]
+#[ignore = "needs Chromium; run with --run-ignored all"]
+async fn tailwind_s_reset_leaves_the_footer_its_line_above() -> Result<()> {
+    let html = page_with(&tailwind("tailwind-ordered")?, "");
+    on(html, async |page: &Page| {
+        expect(page.locator(FOOTER))
+            .to_have_css("border-top", &format!("1px solid {PYLE_BORDER}"))
+            .await
+            .context("the footer is set off by a line in the theme's border color")
+    })
+    .await
+}
+
+#[tokio::test]
+#[ignore = "needs Chromium; run with --run-ignored all"]
+async fn a_footer_s_words_start_where_a_wide_section_s_do() -> Result<()> {
+    on(page_with("", ""), async |page: &Page| {
+        let indent = drawn_edge(page, FOOTER_WORDS, "left").await?
+            - drawn_edge(page, SECTION_TITLE, "left").await?;
+        ensure!(
+            indent.abs() < 0.5,
+            "the footer's words start {indent}px after the section's title"
+        );
+        Ok(())
+    })
+    .await
+}
+
+/// A browser gives a paragraph a margin of its own, which would add to the
+/// column's gap.
+#[tokio::test]
+#[ignore = "needs Chromium; run with --run-ignored all"]
+async fn a_footer_s_parts_are_1rem_apart_on_a_site_with_no_reset() -> Result<()> {
+    on(page_with("", ""), async |page: &Page| {
+        let gaps = [
+            gap_between(page, FOOTER_LINKS, FOOTER_WORDS).await?,
+            gap_between(page, FOOTER_WORDS, FOOTER_LICENSE).await?,
+        ];
+        ensure!(
+            gaps.iter().all(|gap| (gap - 16.0).abs() < 0.5),
+            "the parts are {gaps:?}px apart, not 1rem (16px)"
+        );
+        Ok(())
+    })
+    .await
+}
+
+#[tokio::test]
+#[ignore = "needs Chromium; run with --run-ignored all"]
+async fn a_footer_s_links_too_many_for_one_row_go_on_0_5rem_under_it() -> Result<()> {
+    on(page_with("", ""), async |page: &Page| {
+        page.set_viewport_size(Viewport {
+            width: 160,
+            height: 800,
+        })
+        .await
+        .context("narrow the window")?;
+        let under = gap_between(page, FOOTER_LINK, FOOTER_SECOND_LINK).await?;
+        ensure!(
+            (under - 8.0).abs() < 0.5,
+            "the second link starts {under}px under the first, not 0.5rem (8px)"
+        );
+        Ok(())
+    })
+    .await
+}
+
+/// A browser draws a link in its own blue.
+#[tokio::test]
+#[ignore = "needs Chromium; run with --run-ignored all"]
+async fn a_footer_s_link_is_in_the_theme_s_muted_text_on_a_site_with_no_reset() -> Result<()> {
+    on(page_with("", ""), async |page: &Page| {
+        expect(page.locator(FOOTER_LINK))
+            .to_have_css("color", PYLE_TEXT_MUTED)
+            .await
+            .context("the link is in the footer's text color")
+    })
+    .await
+}
+
+#[tokio::test]
+#[ignore = "needs Chromium; run with --run-ignored all"]
+async fn a_footer_s_link_is_not_underlined_on_a_site_with_no_reset() -> Result<()> {
+    on(page_with("", ""), async |page: &Page| {
+        expect(page.locator(FOOTER_LINK))
+            .to_have_css("text-decoration-line", "none")
+            .await
+            .context("a link in the row has no underline")
+    })
+    .await
+}
+
+#[tokio::test]
+#[ignore = "needs Chromium; run with --run-ignored all"]
+async fn a_footer_s_link_turns_the_theme_s_text_under_the_pointer() -> Result<()> {
+    on(page_with("", ""), async |page: &Page| {
+        page.locator(FOOTER_LINK)
+            .hover(None)
+            .await
+            .context("point at the link")?;
+        expect(page.locator(FOOTER_LINK))
+            .to_have_css("color", PYLE_TEXT)
+            .await
+            .context("the link under the pointer is in text")
+    })
+    .await
+}
+
+#[tokio::test]
+#[ignore = "needs Chromium; run with --run-ignored all"]
+async fn a_footer_on_a_page_shorter_than_the_window_sits_at_the_window_s_bottom() -> Result<()> {
+    let page = leptotes::render(|| {
+        view! {
+            <LandingPage current=Snapshot::Dev>
+                <Section id="only" title="Only"><Prose>"One line."</Prose></Section>
+                <Footer license="Apache-2.0" />
+            </LandingPage>
+        }
+    });
+    let html = format!(
+        "<!doctype html><style>{}</style>{page}",
+        pyle::stylesheet(&Theme::default())
+    );
+    on(html, async |page: &Page| {
+        let under: f64 = page
+            .locator(FOOTER)
+            .evaluate(
+                "(el) => window.innerHeight - el.getBoundingClientRect().bottom",
+                (),
+            )
+            .await
+            .context("measure the footer against the window")?;
+        ensure!(
+            under.abs() < 0.5,
+            "the footer ends {under}px above the window's bottom"
         );
         Ok(())
     })

@@ -273,13 +273,14 @@ of intent, and the mistake a first use makes.
   hero's lockup (mark and accented wordmark parts in `accent`, the rest
   in `text`), title (`text`), tagline (`text_muted`), note (`text_muted`
   at 60%), and links (`accent`) on it; `surface` behind a bar, `surface_strong` behind a control on it,
-  `border` around both, `text` and `text_muted` (labels) on `surface`,
-  `text_muted` for prose and (at 80%) for a note,
+  `border` around both and above the footer, `text` and `text_muted` (labels) on `surface`,
+  `text_muted` for prose, the footer's links, and (at 80%) a note,
   `accent` for a notice and its link, a section's heading, code in
   prose, and a filled button (faded, an outlined one's border),
   `accent_hover` for a notice's or the hero's link and a filled button
   under the pointer, `on_accent` for a filled button's words, `link`
-  for a link in prose, which turns `text` under the pointer, and `code`
+  for a link in prose, which turns `text` under the pointer (as a link in
+  the footer's row does), and `code`
   behind a code block, whose plain text is in `text`, with its border
   (faded), its caption, and the tab shown in `accent`, and the other tabs
   and the box's scroll bar in `text_muted`. Highlighted code's tokens are
@@ -304,6 +305,24 @@ of intent, and the mistake a first use makes.
   theme's palettes side by side.
 - First-use mistake: copying the site's palette into a second `Theme` for
   the gallery. Make it one `const` and use it in both.
+
+## Footer
+
+- `<Footer license links>{words}</Footer>`: the page's `<footer>`, last in
+  a `LandingPage`. In order: the links in a row (a `<nav>`), the children
+  (`Prose`: credits, or a disclaimer), and "Licensed under {license}.",
+  so `license` takes no period. Only `license` is required; a part not
+  given is not drawn. It adds nothing else to the license's line: a site
+  that says what it is built with says so in its words. Also takes `id`
+  (default `footer`; the parts are `<id>-links` and `<id>-license`) and
+  `class`. On a page shorter than the window it sits at the window's
+  bottom. The links are in `text_muted` with no underline, and in `text`
+  under the pointer.
+- `FooterLink { label, href, shows }`: one link, drawn on the builds
+  `shows` names, as a `Badge` is, and outside a `LandingPage` only when
+  it is `Shows::Always`. A site writes them as a `const &[FooterLink]`.
+- First-use mistake: checking `SITE_VERSION` to leave out a link to
+  crates.io or docs.rs. Give the link `Shows::OnRelease`.
 
 ## Roadmap
 
@@ -453,6 +472,8 @@ and here.
   marked when it is unreleased (`FeatureCard`).
 - **foot**: what a card holds at its bottom, ending on one line with the
   feet of the cards beside it (`CardFoot`).
+- **footer**: the last part of a landing page: links, what the site says
+  about itself, and the project's license (`Footer`).
 - **glyph**: a small drawn symbol, such as an arrow or a project's logo.
 - **hero**: the opening section of a landing page (`Hero`).
 - **highlighted code**: code drawn with each token in its own color, set
