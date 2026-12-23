@@ -197,7 +197,8 @@
         },
         {
           "criterion": "A figure is named by its caption",
-          "test": "crates/pyle/src/components/figure.tests.rs::a_figure_is_named_by_its_caption"
+          "test": "crates/pyle/src/components/figure.tests.rs::a_figure_is_named_by_its_caption",
+          "done": true
         },
         {
           "criterion": "A callout links each receipt",

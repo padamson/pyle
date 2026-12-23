@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 296" width="400" role="img" aria-label="Four rows, from the one that wins down: rules in no layer, the utilities layer, the pyle layer, and the theme, base, and components layers.">
+  <g fill="none" stroke="var(--pyle-border, #d0d4d9)" stroke-width="1.5">
+    <rect x="53" y="5" width="342" height="64" rx="8"/>
+    <rect x="53" y="79" width="342" height="64" rx="8"/>
+    <rect x="53" y="227" width="342" height="64" rx="8"/>
+  </g>
+  <rect x="53" y="153" width="342" height="64" rx="8" fill="var(--pyle-page, #ffffff)" stroke="var(--pyle-accent, #9a6700)" stroke-width="2"/>
+  <path d="M22 291V32M14 41l8-9 8 9" fill="none" stroke="var(--pyle-text-muted, #59636e)" stroke-width="2"/>
+  <text x="22" y="20" text-anchor="middle" font-size="15" fill="var(--pyle-text-muted, #59636e)">wins</text>
+  <g font-size="17" font-weight="600" fill="var(--pyle-text, #1f2328)">
+    <text x="69" y="31">no layer</text>
+    <text x="69" y="105">utilities</text>
+    <text x="69" y="179" fill="var(--pyle-accent, #9a6700)">pyle</text>
+    <text x="69" y="253">theme, base, components</text>
+  </g>
+  <g font-size="15" fill="var(--pyle-text-muted, #59636e)">
+    <text x="69" y="54">your own rules and variables</text>
+    <text x="69" y="128">classes you pass to a component</text>
+    <text x="69" y="202">every component's rules and colors</text>
+    <text x="69" y="276">resets and defaults</text>
+  </g>
+</svg>

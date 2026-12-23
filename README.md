@@ -6,8 +6,8 @@ components and nothing else.
 
 **Status:** the `pyle` binary that deploys a site's versions and draws
 its brand, a GitHub Action that runs it, and the components for a page's
-version switcher, hero, sections, code, cards, brand, roadmap, and footer
-are in place. It is not on crates.io.
+version switcher, hero, sections, code, cards, figures, brand, roadmap,
+and footer are in place. It is not on crates.io.
 
 ## What goes here
 
@@ -308,6 +308,24 @@ view! {
             </FeatureCard>
         </CardGrid>
     </Section>
+}
+```
+
+A drawing or an image goes in a `Figure`: a box on the `surface` with a
+caption under it, which says what the figure shows and names it for
+assistive technology. An image wider than the box is drawn smaller to
+fit, and so is an SVG with a `viewBox`. An SVG inlined in the page can read the theme's variables
+(`fill="var(--pyle-text)"`), so it turns dark with the page, as the one on
+pyle's own page does:
+
+```rust
+view! {
+    <Figure caption="The three crates, and what each one runs.">
+        <img src="views/context.svg" alt="The command line calls the core." />
+    </Figure>
+    <Figure caption="Where two rules set the same property, the higher row wins.">
+        <div inner_html=include_str!("../figures/cascade.svg")></div>
+    </Figure>
 }
 ```
 
@@ -620,6 +638,7 @@ The design terms pyle's docs use, each linked to the type that draws it.
 | column | One of a roadmap's three lists: Now, what the next release holds; Next, the one after; and Later, what is under consideration ([`Horizon`](crates/pyle-core/src/roadmap.rs)) |
 | favicon | The small image a browser shows for a site in its tab and its bookmarks: the brand's mark, drawn by `pyle brand` ([`brand`](crates/pyle-cli/src/brand.rs)) |
 | feature card | One feature of a project in a card, with its code, marked when it is unreleased ([`FeatureCard`](crates/pyle/src/components/feature_card.rs)) |
+| figure | A drawing or an image in a box, over a caption that says what it shows ([`Figure`](crates/pyle/src/components/figure.rs)) |
 | foot | What a card holds at its bottom, ending on one line with the feet of the cards beside it ([`CardFoot`](crates/pyle/src/components/card.rs)) |
 | footer | The last part of a landing page: links, what the site says about itself, and the project's license ([`Footer`](crates/pyle/src/components/footer.rs)) |
 | glyph | A small drawn symbol, such as an arrow or a project's logo |

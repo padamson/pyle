@@ -106,6 +106,16 @@ of intent, and the mistake a first use makes.
   the box, in capitals and the `accent`; empty draws none) and `class`. A
   line too long for the box scrolls inside it, and the box is a stop for
   the Tab key so the line can be scrolled from the keyboard.
+- `<Figure caption>{drawing}</Figure>`: a `<figure>` with the children in a
+  box on `surface`, then the caption, a sentence or two in `text_muted`
+  that names the figure for assistive technology. Optional: `class`; an
+  `id` goes on with `attr:id`. An `<img>` or `<svg>`, straight inside
+  the box or in one element there, is centered, and drawn smaller when it
+  is wider than the box; an SVG needs a `viewBox` for that, and one with
+  no `width` fills the box. An SVG kept in a file is inlined with
+  `<div inner_html=include_str!("..")></div>`. First-use mistake: an
+  `<img>` of an SVG that reads `var(--pyle-text)`. An image cannot see the
+  page's variables, so inline it, or give it colors of its own.
 - `<CodeTabs tabs=vec![("Rust", Code::html(..)), ("Shell", "cargo
   run".into())] />`: several blocks of code behind a row of tabs, the
   first shown. Each tab is a `<button role="tab">` carrying its label as
@@ -272,9 +282,9 @@ of intent, and the mistake a first use makes.
   fields and what draws with each: `page` behind the whole page, with the
   hero's lockup (mark and accented wordmark parts in `accent`, the rest
   in `text`), title (`text`), tagline (`text_muted`), note (`text_muted`
-  at 60%), and links (`accent`) on it; `surface` behind a bar, `surface_strong` behind a control on it,
+  at 60%), and links (`accent`) on it; `surface` behind a bar and a figure, `surface_strong` behind a control on it,
   `border` around both and above the footer, `text` and `text_muted` (labels) on `surface`,
-  `text_muted` for prose, the footer's links, and (at 80%) a note,
+  `text_muted` for prose, a figure's caption, the footer's links, and (at 80%) a note,
   `accent` for a notice and its link, a section's heading, code in
   prose, and a filled button (faded, an outlined one's border),
   `accent_hover` for a notice's or the hero's link and a filled button
@@ -470,6 +480,8 @@ and here.
   and its bookmarks: the brand's mark, drawn by `pyle brand`.
 - **feature card**: one feature of a project in a card, with its code,
   marked when it is unreleased (`FeatureCard`).
+- **figure**: a drawing or an image in a box, over a caption that says
+  what it shows (`Figure`).
 - **foot**: what a card holds at its bottom, ending on one line with the
   feet of the cards beside it (`CardFoot`).
 - **footer**: the last part of a landing page: links, what the site says

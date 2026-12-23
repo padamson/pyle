@@ -5,8 +5,8 @@
 //! and two button links, a wide section of two paragraphs of prose, a
 //! narrow section, a section of code (a block and tabs, then a block and
 //! tabs in a grid narrower than their longest line), a section of card
-//! grids, an icon, a button link, and a pill in lines of text, a lockup
-//! in a line of another color, a roadmap, and a footer.
+//! grids, a section of figures, an icon, a button link, and a pill in lines
+//! of text, a lockup in a line of another color, a roadmap, and a footer.
 //!
 //! The Tailwind cases read stylesheets built by Tailwind 4.3.5, the release
 //! the sites use, and committed beside this file
@@ -23,12 +23,12 @@ use std::fs;
 use anyhow::{Context, Result, ensure};
 use leptos::prelude::*;
 use playwright_rs::expect;
-use playwright_rs::protocol::{Page, Viewport};
+use playwright_rs::protocol::{AriaRole, GetByRoleOptions, Page, Viewport};
 use pyle::{
     Brand, ButtonLink, Card, CardFoot, CardGrid, CodeBlock, CodeTabs, Columns, FeatureCard,
-    FeatureLinks, Footer, FooterLink, Hero, HeroNote, HeroTagline, Icon, LandingPage, Lockup, Pill,
-    Prefix, Prose, RoadmapBoard, Section, Shows, Snapshot, Theme, Version, VersionBar,
-    WordmarkPart, icons, roadmap,
+    FeatureLinks, Figure, Footer, FooterLink, Hero, HeroNote, HeroTagline, Icon, LandingPage,
+    Lockup, Pill, Prefix, Prose, RoadmapBoard, Section, Shows, Snapshot, Theme, Version,
+    VersionBar, WordmarkPart, icons, roadmap,
 };
 
 /// The site's utility on the bar, in Tailwind's arbitrary-value form so
@@ -216,7 +216,10 @@ const TAGLINE: &str = "What the project does, in more words than fit on one line
 /// [`TWO_GRID`], [`THREE_GRID`], and [`FOUR_GRID`]), the wide section
 /// `#features` (only [`FIRST_GRID`], whose first card is the unreleased
 /// feature of [`FEATURE_TITLE`] and whose third is the one of
-/// [`LONG_FEATURE_TITLE`]), a paragraph holding
+/// [`LONG_FEATURE_TITLE`]), the narrow section `#figures` (a paragraph, the
+/// figure `#figure` of [`WIDE_IMAGE`], one of [`WIDE_SVG`] and one of
+/// [`SMALL_SVG`], each inlined through a `<div>`, then a grid of one column
+/// 20rem wide, `#figure-grid`, holding a figure of a box 40rem wide), a paragraph holding
 /// [`INLINE_ICON`], one holding [`INLINE_BUTTON`], one holding [`PILL`],
 /// one in the site's [`UTILITY`] color holding a lockup of [`BRAND`], the
 /// roadmap [`ROADMAP`], and last the footer [`FOOTER`], with two links and
@@ -315,6 +318,17 @@ fn page_with(site_css: &str, class: &'static str) -> String {
                         </FeatureLinks>
                     </FeatureCard>
                 </CardGrid>
+            </Section>
+            <Section id="figures" title="Figures" narrow=true>
+                <Prose>"One paragraph."</Prose>
+                <Figure caption=FIGURE_CAPTION attr:id="figure">
+                    <img src=WIDE_IMAGE width="1600" height="400" alt="A rectangle" />
+                </Figure>
+                <Figure caption="Inlined." attr:id="wide-svg"><div inner_html=WIDE_SVG></div></Figure>
+                <Figure caption="Small." attr:id="small-svg"><div inner_html=SMALL_SVG></div></Figure>
+                <div id="figure-grid" style=ONE_TRACK>
+                    <Figure caption="Another."><div style="width: 40rem">"Wide"</div></Figure>
+                </div>
             </Section>
             <p id="line">"Done " <Icon path=icons::TICK /></p>
             <p id="button-line">"Or " <ButtonLink href="#go">"go"</ButtonLink></p>
@@ -3457,6 +3471,147 @@ async fn a_footer_on_a_page_shorter_than_the_window_sits_at_the_window_s_bottom(
             "the footer ends {under}px above the window's bottom"
         );
         Ok(())
+    })
+    .await
+}
+
+/// The caption of the figure `#figure`, in the narrow section `#figures`.
+const FIGURE_CAPTION: &str = "The three crates and what they run.";
+
+/// An image 1600 by 400 pixels, wider than any column on the page.
+const WIDE_IMAGE: &str = "data:image/svg+xml,\
+     %3Csvg xmlns='http://www.w3.org/2000/svg' width='1600' height='400'%3E\
+     %3Crect width='1600' height='400'/%3E%3C/svg%3E";
+
+/// An SVG as wide as that image, and one narrower than any column.
+const WIDE_SVG: &str = r#"<svg viewBox="0 0 1600 400" width="1600" height="400"></svg>"#;
+const SMALL_SVG: &str = r#"<svg viewBox="0 0 100 50" width="100" height="50"></svg>"#;
+
+#[tokio::test]
+#[ignore = "needs Chromium; run with --run-ignored all"]
+async fn a_figure_s_caption_is_its_accessible_name() -> Result<()> {
+    on(page_with("", ""), async |page: &Page| {
+        let named = GetByRoleOptions::default().name(FIGURE_CAPTION).exact(true);
+        expect(page.get_by_role(AriaRole::Figure, Some(named)))
+            .to_have_attribute("id", "figure")
+            .await
+            .context("the figure is found by its caption, as assistive technology names it")
+    })
+    .await
+}
+
+/// How far each side of the image or the SVG is from the inside of its
+/// figure's box, as the room to its left and to its right, and its width
+/// over its height.
+async fn image_in_its_box(page: &Page, image: &str) -> Result<[f64; 3]> {
+    page.locator(image)
+        .evaluate(
+            "async (image) => {
+                await image.decode?.();
+                const drawn = image.getBoundingClientRect();
+                const box = image.closest('.pyle-figure-box');
+                const outer = box.getBoundingClientRect();
+                const style = getComputedStyle(box);
+                const inset = (side) =>
+                    parseFloat(style[`padding${side}`]) + parseFloat(style[`border${side}Width`]);
+                return [
+                    drawn.left - outer.left - inset('Left'),
+                    outer.right - inset('Right') - drawn.right,
+                    drawn.width / drawn.height,
+                ];
+            }",
+            (),
+        )
+        .await
+        .with_context(|| format!("measure {image} in its box"))
+}
+
+#[tokio::test]
+#[ignore = "needs Chromium; run with --run-ignored all"]
+async fn an_image_wider_than_its_figure_is_drawn_to_fit_in_its_own_shape() -> Result<()> {
+    on(page_with("", ""), async |page: &Page| {
+        fits_in_its_own_shape(page, "#figure img").await
+    })
+    .await
+}
+
+/// Fails unless `image`, four times as wide as it is high and wider than its
+/// box, fills the box's width and keeps its shape.
+async fn fits_in_its_own_shape(page: &Page, image: &str) -> Result<()> {
+    let [left, right, shape] = image_in_its_box(page, image).await?;
+    ensure!(
+        left.abs() < 0.5 && right.abs() < 0.5 && (shape - 4.0).abs() < 0.05,
+        "{image} is {left}px and {right}px from its box's sides, and {shape} times as wide as \
+         it is high, not 4"
+    );
+    Ok(())
+}
+
+#[tokio::test]
+#[ignore = "needs Chromium; run with --run-ignored all"]
+async fn an_inlined_svg_wider_than_its_figure_is_drawn_to_fit_in_its_own_shape() -> Result<()> {
+    on(page_with("", ""), async |page: &Page| {
+        fits_in_its_own_shape(page, "#wide-svg svg").await
+    })
+    .await
+}
+
+#[tokio::test]
+#[ignore = "needs Chromium; run with --run-ignored all"]
+async fn an_inlined_svg_narrower_than_its_figure_is_centered_in_it() -> Result<()> {
+    on(page_with("", ""), async |page: &Page| {
+        let [left, right, _] = image_in_its_box(page, "#small-svg svg").await?;
+        ensure!(
+            left > 1.0 && (left - right).abs() < 0.5,
+            "the SVG has {left}px to its left and {right}px to its right"
+        );
+        Ok(())
+    })
+    .await
+}
+
+/// A browser gives a `<figure>` 40 pixels of margin on each side.
+#[tokio::test]
+#[ignore = "needs Chromium; run with --run-ignored all"]
+async fn a_figure_is_as_wide_as_the_section_s_prose() -> Result<()> {
+    on(page_with("", ""), async |page: &Page| {
+        let figure = drawn_width(page, "#figure").await?;
+        let prose = drawn_width(page, "#figures .pyle-prose").await?;
+        ensure!(
+            (figure - prose).abs() < 0.5,
+            "the figure is {figure}px wide and the prose above it {prose}px"
+        );
+        Ok(())
+    })
+    .await
+}
+
+/// A grid's item is as wide as its widest part unless it may shrink.
+#[tokio::test]
+#[ignore = "needs Chromium; run with --run-ignored all"]
+async fn a_figure_in_a_grid_stays_as_wide_as_its_track() -> Result<()> {
+    on(page_with("", ""), async |page: &Page| {
+        let figure = drawn_width(page, "#figure-grid > .pyle-figure").await?;
+        ensure!(
+            (figure - 320.0).abs() < 0.5,
+            "the figure is {figure}px wide in a track of 20rem (320px)"
+        );
+        Ok(())
+    })
+    .await
+}
+
+/// The browser gives a `<figure>` 1em above and below it, which a section
+/// zeroes for its own parts and nothing else does.
+#[tokio::test]
+#[ignore = "needs Chromium; run with --run-ignored all"]
+async fn a_figure_outside_a_section_s_column_has_no_margin_above_it_on_a_site_with_no_reset()
+-> Result<()> {
+    on(page_with("", ""), async |page: &Page| {
+        expect(page.locator("#figure-grid > .pyle-figure"))
+            .to_have_css("margin-top", "0px")
+            .await
+            .context("the figure has pyle's margin and not the browser's 1em")
     })
     .await
 }

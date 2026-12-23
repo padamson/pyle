@@ -20,8 +20,8 @@ pub(crate) mod stories;
 pub struct Palette {
     /// Behind the whole page.
     pub page: &'static str,
-    /// A surface: the background a bar or a panel sits on, set off from
-    /// the page's.
+    /// A surface: the background a bar, a panel, or a figure sits on, set
+    /// off from the page's.
     pub surface: &'static str,
     /// Behind a control that sits on a surface.
     pub surface_strong: &'static str,
@@ -33,7 +33,8 @@ pub struct Palette {
     pub text: &'static str,
     /// Text set back from a heading: a label, a tagline, a paragraph of
     /// [`crate::Prose`], a tab that is not the one shown, a link in the
-    /// footer's row, the scroll bar of a code block, and, faded, a note.
+    /// footer's row, a figure's caption, the scroll bar of a code block,
+    /// and, faded, a note.
     pub text_muted: &'static str,
     /// The accent: the one color used for emphasis, such as a notice and
     /// its link, the hero's links, a section's heading, code in prose, a

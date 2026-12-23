@@ -36,6 +36,8 @@ const PAGE: &str = "rgb(255, 255, 255)";
 const SURFACE: &str = "rgb(246, 247, 248)";
 const DARK_PAGE: &str = "rgb(13, 17, 23)";
 const DARK_SURFACE: &str = "rgb(22, 27, 34)";
+const TEXT: &str = "rgb(31, 35, 40)";
+const DARK_TEXT: &str = "rgb(230, 237, 243)";
 const KEYWORD: &str = "rgb(207, 34, 46)";
 
 /// The site, deployed into a fresh folder with pyle-cli, which writes
@@ -762,6 +764,17 @@ async fn the_browser_s_own_parts_follow_the_system_on_a_page_with_a_dark_palette
     .await
 }
 
+/// Turns the visitor's system to dark, on the page already open.
+async fn ask_for_dark(page: &Page) -> Result<()> {
+    page.emulate_media(
+        EmulateMediaOptions::builder()
+            .color_scheme(ColorScheme::Dark)
+            .build(),
+    )
+    .await
+    .context("ask for dark")
+}
+
 #[tokio::test]
 #[ignore = "needs the built site and Chromium; run with --run-ignored all after ./scripts/site.sh"]
 async fn a_visitor_who_asks_for_dark_gets_the_dark_palette() -> Result<()> {
@@ -770,13 +783,7 @@ async fn a_visitor_who_asks_for_dark_gets_the_dark_palette() -> Result<()> {
             .to_have_css("background-color", SURFACE)
             .await
             .context("the bar starts on the light surface")?;
-        page.emulate_media(
-            EmulateMediaOptions::builder()
-                .color_scheme(ColorScheme::Dark)
-                .build(),
-        )
-        .await
-        .context("ask for dark")?;
+        ask_for_dark(page).await?;
         expect(page.locator("#version-switcher"))
             .to_have_css("background-color", DARK_SURFACE)
             .await
@@ -785,6 +792,26 @@ async fn a_visitor_who_asks_for_dark_gets_the_dark_palette() -> Result<()> {
             .to_have_css("background-color", DARK_PAGE)
             .await
             .context("the page moves to the dark page color")
+    })
+    .await
+}
+
+/// The drawing reads the theme's variables, so its words stay readable on
+/// the dark surface.
+#[tokio::test]
+#[ignore = "needs the built site and Chromium; run with --run-ignored all after ./scripts/site.sh"]
+async fn the_figure_s_words_follow_the_dark_palette() -> Result<()> {
+    with_site("/pyle/v0.2.0/", "", async |page: &Page, _| {
+        let words = page.locator("#styles figure svg text:text-is('no layer')");
+        expect(words.clone())
+            .to_have_css("fill", TEXT)
+            .await
+            .context("the words start in the light palette's text")?;
+        ask_for_dark(page).await?;
+        expect(words)
+            .to_have_css("fill", DARK_TEXT)
+            .await
+            .context("the words move to the dark palette's text")
     })
     .await
 }

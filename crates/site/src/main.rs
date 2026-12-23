@@ -5,9 +5,9 @@
 use leptos::prelude::*;
 use pyle::{
     ButtonLink, CardFoot, CardGrid, Code, CodeBlock, CodeTabs, Commit, FeatureCard, FeatureLinks,
-    Footer, FooterLink, Hero, HeroTagline, Icon, Install, InstallLine, LandingPage, Package,
-    Prefix, Prose, PyleStyles, Releases, Roadmap, Section, Shows, Snapshot, VersionSwitcher, icons,
-    roadmap,
+    Figure, Footer, FooterLink, Hero, HeroTagline, Icon, Install, InstallLine, LandingPage,
+    Package, Prefix, Prose, PyleStyles, Releases, Roadmap, Section, Shows, Snapshot,
+    VersionSwitcher, icons, roadmap,
 };
 
 /// The snapshot this build is, from `SITE_VERSION` at build time.
@@ -68,6 +68,10 @@ const ROADMAP: &str = include_str!("../roadmap.json");
 mod snippets {
     include!(concat!(env!("OUT_DIR"), "/snippets.rs"));
 }
+
+/// The cascade layers a site and pyle write their rules in, drawn in the
+/// theme's colors.
+const CASCADE_SVG: &str = include_str!("../figures/cascade.svg");
 
 #[component]
 fn App() -> impl IntoView {
@@ -143,6 +147,9 @@ fn App() -> impl IntoView {
                             "rules sit in the cascade layer " <code>"pyle"</code>
                             ", so a site's own stylesheet wins."
                         </Prose>
+                        <FeatureLinks slot>
+                            <a href="#styles">"See which rule wins"</a>
+                        </FeatureLinks>
                         <CardFoot slot>
                             <CodeBlock code=Code::html(snippets::THEME_RS) />
                         </CardFoot>
@@ -188,6 +195,16 @@ fn App() -> impl IntoView {
                         </CardFoot>
                     </FeatureCard>
                 </CardGrid>
+            </Section>
+            <Section id="styles" title="Your styles win" narrow=true>
+                <Prose>
+                    "pyle's rules sit in one cascade layer. A site's stylesheet names the order "
+                    "of the layers in one line, with " <code>"pyle"</code> " above its reset and "
+                    "below its utilities."
+                </Prose>
+                <Figure caption="Where two rules set the same property, the one in the higher row wins.">
+                    <div inner_html=CASCADE_SVG></div>
+                </Figure>
             </Section>
             <Roadmap
                 built=roadmap::Roadmap::from_json(ROADMAP).expect("build.rs checked roadmap.json")

@@ -41,7 +41,7 @@ The workspace has one crate per job:
   stay in each site's workflow.
 - `crates/site`: pyle's own landing page, built with Trunk from pyle's
   components and nothing else, its highlighted code from `snippets/`
-  through `pyle-highlight` in its `build.rs`, and its roadmap from
+  through `pyle-highlight` in its `build.rs`, its drawing from `figures/`, and its roadmap from
   `roadmap.json`, which `build.rs` checks. `SITE_VERSION` at build time names the
   snapshot it is (`dev` when unset), checked when it builds, and
   `SITE_COMMIT` (else `git rev-parse HEAD`) the commit main's install
