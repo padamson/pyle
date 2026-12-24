@@ -112,6 +112,17 @@ and a session never writes outside its own working tree. The managed file
 alone says which commands run outside the sandbox (`git fetch`, `git push`,
 and the `gh` commands that read, among a few others).
 
+The browser tests run inside it. Chromium registers a Mach port at launch
+that the sandbox refuses, unless it runs as one process, so a session sets
+`PYLE_E2E_SINGLE_PROCESS`:
+
+```bash
+PYLE_E2E_SINGLE_PROCESS=1 cargo nextest run --manifest-path crates/pyle-e2e/Cargo.toml --config-file .config/nextest.toml --run-ignored all -j 8
+```
+
+CI leaves it unset. Chromium does not support that mode for real use, so
+CI's run is the one that counts.
+
 ## Pre-commit hooks
 
 ```bash

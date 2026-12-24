@@ -7,6 +7,7 @@ use std::path::PathBuf;
 
 use anyhow::{Context, Result};
 use axum::Router;
+use playwright_rs::LaunchOptions;
 use playwright_rs::protocol::{Page, Playwright};
 
 /// The repository's `target/`, where the gallery and the site are built.
@@ -30,9 +31,21 @@ pub async fn serve(app: Router) -> Result<String> {
 /// Runs `body` on a new page in Chromium, with `init` run in the page
 /// before any of its own scripts, and closes the browser whether or not
 /// `body` passed.
+///
+/// `PYLE_E2E_SINGLE_PROCESS` runs Chromium as one process, for a macOS
+/// sandbox that refuses the Mach port its child processes find it by. CI
+/// leaves it unset, since Chromium does not support the mode for real use.
 pub async fn with_page(init: &str, body: impl AsyncFnOnce(&Page) -> Result<()>) -> Result<()> {
     let pw = Playwright::launch().await.context("launch playwright")?;
-    let browser = pw.chromium().launch().await.context("launch chromium")?;
+    let mut options = LaunchOptions::new();
+    if std::env::var_os("PYLE_E2E_SINGLE_PROCESS").is_some() {
+        options = options.args(vec!["--single-process".to_owned()]);
+    }
+    let browser = pw
+        .chromium()
+        .launch_with_options(options)
+        .await
+        .context("launch chromium")?;
     let result = async {
         let page = browser.new_page().await.context("new page")?;
         if !init.is_empty() {
