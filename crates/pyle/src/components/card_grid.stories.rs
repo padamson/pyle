@@ -4,10 +4,11 @@
 use leptos::prelude::*;
 use theoria::{Choice, Story, story};
 
+use super::callout_stories::{STUBBED, sample_receipts};
 use super::code_block_stories::HIGHLIGHTED;
 use super::feature_card_stories::feature;
 use super::gallery_stories::{StorySite, framed};
-use super::{Card, CardFoot, CardGrid, Columns, Prose, Section};
+use super::{Card, CardGrid, Columns, Prose, Section};
 
 /// Four features in two columns, as a site lists what it does. The lines
 /// above the code differ in length, and the code ends on one line anyway.
@@ -61,45 +62,6 @@ fn rules() -> impl IntoView {
     }
 }
 
-/// A card for a file the run leaves, with its link in the foot. The link
-/// goes to a place on the story's own page, so a click stays in the
-/// gallery.
-fn download(
-    title: &'static str,
-    words: &'static str,
-    href: &'static str,
-    label: &'static str,
-) -> impl IntoView {
-    view! {
-        <Card title>
-            <Prose>{words}</Prose>
-            <CardFoot slot>
-                <Prose>
-                    <a href=href>{label}</a>
-                </Prose>
-            </CardFoot>
-        </Card>
-    }
-}
-
-/// Four files in four columns, each a line and a link to download it.
-fn downloads() -> impl IntoView {
-    view! {
-        <CardGrid columns=Columns::Four>
-            {download("Trace", "Step-by-step timeline of the run.", "#trace", "Download .zip")}
-            {download("Network HAR", "Every request the run made.", "#har", "Download .har")}
-            {download(
-                "Accessibility tree",
-                "The ARIA snapshot the test asserts, so the page's structure cannot regress \
-                 unnoticed.",
-                "#aria",
-                "Download .txt",
-            )}
-            {download("Screenshot", "The hero as the test saw it.", "#shot", "Download .png")}
-        </CardGrid>
-    }
-}
-
 /// The card grid as `site` shows it, in a section, in two, three, and four
 /// columns. A window narrower than 48rem has one card in a row (40rem for
 /// four columns, which go two to a row until 64rem).
@@ -126,9 +88,10 @@ pub fn for_site(site: StorySite) -> Vec<Story> {
         Story::new("Card grid/Four columns", move || {
             framed(
                 site.theme,
-                view! { <Section id="receipts" title="Receipts">{downloads()}</Section> },
+                view! { <Section id="receipts" title="Receipts">{sample_receipts()}</Section> },
             )
-        }),
+        })
+        .with_description(STUBBED),
     ]
 }
 

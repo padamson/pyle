@@ -5,8 +5,8 @@
 //! and two button links, a wide section of two paragraphs of prose, a
 //! narrow section, a section of code (a block and tabs, then a block and
 //! tabs in a grid narrower than their longest line), a section of card
-//! grids, a section of figures, an icon, a button link, and a pill in lines
-//! of text, a lockup in a line of another color, a roadmap, and a footer.
+//! grids, a section of figures, a callout with a receipt, an icon, a button
+//! link, and a pill in lines of text, a lockup in a line of another color, a roadmap, and a footer.
 //!
 //! The Tailwind cases read stylesheets built by Tailwind 4.3.5, the release
 //! the sites use, and committed beside this file
@@ -25,10 +25,10 @@ use leptos::prelude::*;
 use playwright_rs::expect;
 use playwright_rs::protocol::{AriaRole, GetByRoleOptions, Page, Viewport};
 use pyle::{
-    Brand, ButtonLink, Card, CardFoot, CardGrid, CodeBlock, CodeTabs, Columns, FeatureCard,
-    FeatureLinks, Figure, Footer, FooterLink, Hero, HeroNote, HeroTagline, Icon, LandingPage,
-    Lockup, Pill, Prefix, Prose, RoadmapBoard, Section, Shows, Snapshot, Theme, Version,
-    VersionBar, WordmarkPart, icons, roadmap,
+    Brand, ButtonLink, Callout, Card, CardFoot, CardGrid, CodeBlock, CodeTabs, Columns,
+    FeatureCard, FeatureLinks, Figure, Footer, FooterLink, Hero, HeroNote, HeroTagline, Icon,
+    LandingPage, Lockup, Pill, Prefix, Prose, Receipt, RoadmapBoard, Section, Shows, Snapshot,
+    Theme, Version, VersionBar, WordmarkPart, icons, roadmap,
 };
 
 /// The site's utility on the bar, in Tailwind's arbitrary-value form so
@@ -219,7 +219,8 @@ const TAGLINE: &str = "What the project does, in more words than fit on one line
 /// [`LONG_FEATURE_TITLE`]), the narrow section `#figures` (a paragraph, the
 /// figure `#figure` of [`WIDE_IMAGE`], one of [`WIDE_SVG`] and one of
 /// [`SMALL_SVG`], each inlined through a `<div>`, then a grid of one column
-/// 20rem wide, `#figure-grid`, holding a figure of a box 40rem wide), a paragraph holding
+/// 20rem wide, `#figure-grid`, holding a figure of a box 40rem wide), the callout
+/// `#callout` (a paragraph, a receipt, a block of code, and a tab of it), a paragraph holding
 /// [`INLINE_ICON`], one holding [`INLINE_BUTTON`], one holding [`PILL`],
 /// one in the site's [`UTILITY`] color holding a lockup of [`BRAND`], the
 /// roadmap [`ROADMAP`], and last the footer [`FOOTER`], with two links and
@@ -330,6 +331,14 @@ fn page_with(site_css: &str, class: &'static str) -> String {
                     <Figure caption="Another."><div style="width: 40rem">"Wide"</div></Figure>
                 </div>
             </Section>
+            <Callout id="callout" title="Tested by itself">
+                <Prose>"Every run leaves this receipt:"</Prose>
+                <Receipt title="Trace" href="receipts/trace.zip">
+                    <Prose>"Every step of the run."</Prose>
+                </Receipt>
+                <CodeBlock code="fn main() {\n    run();\n}" />
+                <CodeTabs tabs=vec![("Rust", "fn main() {\n    run();\n}".into())] />
+            </Callout>
             <p id="line">"Done " <Icon path=icons::TICK /></p>
             <p id="button-line">"Or " <ButtonLink href="#go">"go"</ButtonLink></p>
             <p id="pill-line">"Diagrams " <Pill>"Unreleased"</Pill></p>
@@ -3612,6 +3621,83 @@ async fn a_figure_outside_a_section_s_column_has_no_margin_above_it_on_a_site_wi
             .to_have_css("margin-top", "0px")
             .await
             .context("the figure has pyle's margin and not the browser's 1em")
+    })
+    .await
+}
+
+/// The paragraph is narrower than the callout's box, so centering its words
+/// does not center it.
+#[tokio::test]
+#[ignore = "needs Chromium; run with --run-ignored all"]
+async fn a_callout_s_paragraph_is_centered_in_its_box() -> Result<()> {
+    on(page_with("", ""), async |page: &Page| {
+        let [left, right]: [f64; 2] = page
+            .locator("#callout .pyle-callout-box > .pyle-prose")
+            .evaluate(
+                "(words) => {
+                    const inner = words.getBoundingClientRect();
+                    const outer = words.parentElement.getBoundingClientRect();
+                    return [inner.left - outer.left, outer.right - inner.right];
+                }",
+                (),
+            )
+            .await
+            .context("measure the paragraph in its box")?;
+        ensure!(
+            left > 50.0 && (left - right).abs() < 0.5,
+            "the paragraph has {left}px to its left and {right}px to its right"
+        );
+        Ok(())
+    })
+    .await
+}
+
+/// A card inherits the centering of the callout around it.
+#[tokio::test]
+#[ignore = "needs Chromium; run with --run-ignored all"]
+async fn a_receipt_s_words_are_not_centered_by_the_callout_around_it() -> Result<()> {
+    on(page_with("", ""), async |page: &Page| {
+        expect(page.locator("#callout .pyle-card .pyle-prose"))
+            .to_have_css("text-align", "start")
+            .await
+            .context("the receipt's words start at the card's edge")
+    })
+    .await
+}
+
+#[tokio::test]
+#[ignore = "needs Chromium; run with --run-ignored all"]
+async fn a_receipt_s_link_turns_the_theme_s_text_under_the_pointer() -> Result<()> {
+    on(page_with("", ""), async |page: &Page| {
+        let link = page.locator("#callout .pyle-card-foot a");
+        link.hover(None).await.context("point at the link")?;
+        expect(link)
+            .to_have_css("color", PYLE_TEXT)
+            .await
+            .context("the link under the pointer is in text")
+    })
+    .await
+}
+
+/// Centered, each line of code would start at a place of its own.
+#[tokio::test]
+#[ignore = "needs Chromium; run with --run-ignored all"]
+async fn code_in_a_callout_is_not_centered() -> Result<()> {
+    on(page_with("", ""), async |page: &Page| {
+        let aligned: Vec<String> = page
+            .locator("#callout")
+            .evaluate(
+                "(callout) => [...callout.querySelectorAll('pre')]
+                    .map((code) => getComputedStyle(code).textAlign)",
+                (),
+            )
+            .await
+            .context("read how the block's code and the tab's are aligned")?;
+        ensure!(
+            aligned == ["start", "start"],
+            "the block's code and the tab's are aligned {aligned:?}"
+        );
+        Ok(())
     })
     .await
 }

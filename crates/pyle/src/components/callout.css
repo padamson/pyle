@@ -1,0 +1,34 @@
+.pyle-callout-box {
+  padding: 2rem;
+  border: 1px solid color-mix(in srgb, var(--pyle-accent) 40%, transparent);
+  border-radius: calc(var(--pyle-radius) * 4);
+  background: color-mix(in srgb, var(--pyle-accent) 5%, transparent);
+  text-align: center;
+}
+
+.pyle-callout-box > * {
+  margin-block: 0;
+}
+
+.pyle-callout-box > * + * {
+  margin-top: 1.5rem;
+}
+
+.pyle-callout-box > .pyle-section-title + * {
+  margin-top: 0.75rem;
+}
+
+.pyle-callout-box > .pyle-prose {
+  max-width: 42rem;
+  margin-inline: auto;
+}
+
+.pyle-receipt-link {
+  color: var(--pyle-link);
+  font-weight: 600;
+  text-decoration: underline;
+}
+
+.pyle-receipt-link:hover {
+  color: var(--pyle-text);
+}

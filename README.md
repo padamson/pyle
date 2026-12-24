@@ -6,8 +6,8 @@ components and nothing else.
 
 **Status:** the `pyle` binary that deploys a site's versions and draws
 its brand, a GitHub Action that runs it, and the components for a page's
-version switcher, hero, sections, code, cards, figures, brand, roadmap,
-and footer are in place. It is not on crates.io.
+version switcher, hero, sections, code, cards, figures, callouts, brand,
+roadmap, and footer are in place. It is not on crates.io.
 
 ## What goes here
 
@@ -258,7 +258,7 @@ Each constant is named for its file (`install-dev.sh` is
 from the file's extension, from bat's syntaxes (TOML among them); a file
 in one with no syntax there (Turtle) comes out as plain text, escaped.
 
-A row of rules or files to download goes in a `CardGrid` of `Card`s: two
+A row of rules goes in a `CardGrid` of `Card`s: two
 cards to a row on a wide window unless `columns` says three or four, and
 one to a row on a narrow one (the window's width, not the section's). A
 card is a box on the `surface` with a heading and the parts under it in
@@ -269,10 +269,10 @@ them are:
 ```rust
 view! {
     <CardGrid>
-        <Card title="The trace" attr:id="download-trace">
-            <Prose>"Every request the run made, step by step."</Prose>
+        <Card title="Same trace, same grade" attr:id="same-grade">
+            <Prose>"The same pair always gets the same report."</Prose>
             <CardFoot slot>
-                <Prose><a href="trace.zip">"Download trace.zip"</a></Prose>
+                <Prose><a href="#example">"See a report"</a></Prose>
             </CardFoot>
         </Card>
     </CardGrid>
@@ -328,6 +328,32 @@ view! {
     </Figure>
 }
 ```
+
+The one claim a page wants noticed goes in a `Callout`: a section whose
+heading and parts sit centered in a box tinted with the `accent`. When the
+claim is that the project tests itself, the files a test run left are its
+`Receipt`s, each a card with a link that downloads the file and says which
+kind it is ("Download .zip"):
+
+```rust
+view! {
+    <Callout id="tested" title="Tested by the binding it advertises">
+        <Prose>"playwright-rs drives this page in CI. Every run leaves these receipts:"</Prose>
+        <CardGrid>
+            <Receipt title="Trace" href="receipts/trace.zip">
+                <Prose>"Every step of the run."</Prose>
+            </Receipt>
+            <Receipt title="Network HAR" href="receipts/run.har">
+                <Prose>"Every request the run made."</Prose>
+            </Receipt>
+        </CardGrid>
+    </Callout>
+}
+```
+
+The site's build puts the files where the links point. An `href` with no
+leading slash is read against the page's own folder, so each version links
+the receipts deployed with it.
 
 A site's brand is a `Brand` `const`: its mark (SVG path data on a
 24-unit square), its wordmark as parts (each a run of letters with the
@@ -630,8 +656,9 @@ The design terms pyle's docs use, each linked to the type that draws it.
 | brand | How a project is drawn where it is named: its mark, its wordmark, and the lockup of the two ([`Brand`](crates/pyle/src/components/brand.rs)) |
 | button link | A link drawn as a button, outlined, or filled for the call to action ([`ButtonLink`](crates/pyle/src/components/button_link.rs)) |
 | call to action | The one link on a page a visitor should follow first, drawn as a filled button ([`ButtonLink`](crates/pyle/src/components/button_link.rs), with `filled`) |
+| callout | A section set off from the others in a tinted box, for the one claim a page wants noticed ([`Callout`](crates/pyle/src/components/callout.rs)) |
 | caption | A short label above a block of code that says what the code is, such as the file it goes in ([`CodeBlock`](crates/pyle/src/components/code_block.rs)) |
-| card | One item of a grid, such as a rule or a file to download, in a box set off from the page ([`Card`](crates/pyle/src/components/card.rs)) |
+| card | One item of a grid, such as a rule, in a box set off from the page ([`Card`](crates/pyle/src/components/card.rs)) |
 | card grid | Cards in rows, a set number to a row once the window is wide enough ([`CardGrid`](crates/pyle/src/components/card_grid.rs)) |
 | chevron | A V-shaped arrow; pyle's points down, for a menu that opens ([`icons::CHEVRON_DOWN`](crates/pyle/src/components/icon.rs)) |
 | code block | Lines of code set apart from the words around them, in a box and a monospace font ([`CodeBlock`](crates/pyle/src/components/code_block.rs)) |
@@ -655,6 +682,7 @@ The design terms pyle's docs use, each linked to the type that draws it.
 | pill | A word or two in a small label with round ends, such as Unreleased ([`Pill`](crates/pyle/src/components/pill.rs)) |
 | popover | A box drawn over the page, which Escape, a click outside it, or its close button closes; a roadmap item's criteria open in one ([`RoadmapBoard`](crates/pyle/src/components/roadmap.rs)) |
 | prose | Running text, as opposed to a heading, a list, or a block of code ([`Prose`](crates/pyle/src/components/prose.rs)) |
+| receipt | A file a run of the project's tests left, such as a trace, in a card with a link to download it ([`Receipt`](crates/pyle/src/components/callout.rs)) |
 | roadmap | What a project is building now, next, and later, from its `roadmap.json` ([`Roadmap`](crates/pyle/src/components/roadmap.rs), [`roadmap`](crates/pyle-core/src/roadmap.rs)) |
 | section | One titled part of a landing page, such as Install ([`Section`](crates/pyle/src/components/section.rs)) |
 | status | Where a Now item stands: planned, in progress, or done, each in its palette color ([`Status`](crates/pyle-core/src/roadmap.rs), [`Palette::done`](crates/pyle/src/theme.rs)) |

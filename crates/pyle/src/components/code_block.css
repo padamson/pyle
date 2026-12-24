@@ -1,6 +1,7 @@
 .pyle-code-block {
   min-width: 0;
   margin-inline: 0;
+  text-align: start;
 }
 
 :where(.pyle-code-block) {

@@ -202,7 +202,8 @@
         },
         {
           "criterion": "A callout links each receipt",
-          "test": "crates/pyle/src/components/callout.tests.rs::a_callout_links_each_receipt"
+          "test": "crates/pyle/src/components/callout.tests.rs::a_callout_links_each_receipt",
+          "done": true
         },
         {
           "criterion": "The footer names the project's license",

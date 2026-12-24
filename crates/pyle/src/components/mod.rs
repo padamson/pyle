@@ -6,6 +6,7 @@
 
 mod brand;
 mod button_link;
+mod callout;
 mod card;
 mod card_grid;
 mod code_block;
@@ -25,6 +26,7 @@ mod version_bar;
 
 pub use brand::{Brand, Lockup, Mark, Wordmark, WordmarkPart};
 pub use button_link::ButtonLink;
+pub use callout::{Callout, Receipt};
 pub use card::{Card, CardFoot};
 pub use card_grid::{CardGrid, Columns};
 pub use code_block::{Code, CodeBlock};
@@ -56,6 +58,7 @@ pub(crate) const CSS: &[&str] = &[
     card::CSS,
     feature_card::CSS,
     card_grid::CSS,
+    callout::CSS,
     pill::CSS,
     figure::CSS,
     roadmap::CSS,
@@ -249,6 +252,10 @@ mod feature_card_stories;
 #[cfg(any(test, feature = "stories"))]
 #[path = "figure.stories.rs"]
 mod figure_stories;
+
+#[cfg(any(test, feature = "stories"))]
+#[path = "callout.stories.rs"]
+mod callout_stories;
 
 #[cfg(any(test, feature = "stories"))]
 #[path = "footer.stories.rs"]

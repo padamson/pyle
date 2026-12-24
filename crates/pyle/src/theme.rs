@@ -41,7 +41,7 @@ pub struct Palette {
     /// code block's caption, the tab shown, or a filled
     /// [`crate::ButtonLink`]. Faded, it is the border of a code block and
     /// of an outlined button, which turns the full accent under the
-    /// pointer.
+    /// pointer, and the border and the tint of a [`crate::Callout`].
     pub accent: &'static str,
     /// The accent under the pointer, on the hero's links, the notice's,
     /// and a filled button.
@@ -50,7 +50,7 @@ pub struct Palette {
     /// They sit on `accent_hover` under the pointer, so it is a color that
     /// reads on both.
     pub on_accent: &'static str,
-    /// A link in [`crate::Prose`]. Under the pointer it turns `text`.
+    /// A link in [`crate::Prose`] or a [`crate::Receipt`]. Under the pointer it turns `text`.
     pub link: &'static str,
     /// Behind a block of code: a [`crate::CodeBlock`]'s box and the panel
     /// of [`crate::CodeTabs`]. Plain code is drawn on it in `text`, and

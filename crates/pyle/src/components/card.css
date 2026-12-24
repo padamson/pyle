@@ -6,6 +6,7 @@
   border-radius: calc(var(--pyle-radius) * 3);
   background: var(--pyle-surface);
   font-size: 0.875rem;
+  text-align: start;
 }
 
 .pyle-card > * {

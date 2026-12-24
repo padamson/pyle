@@ -116,6 +116,20 @@ of intent, and the mistake a first use makes.
   `<div inner_html=include_str!("..")></div>`. First-use mistake: an
   `<img>` of an SVG that reads `var(--pyle-text)`. An image cannot see the
   page's variables, so inline it, or give it colors of its own.
+- `<Callout id title>{parts}</Callout>`: a section whose `<h2>` and parts
+  sit centered in a box with a border and a tint of the `accent`, for the
+  one claim a page wants noticed. `id` names it as a `Section`'s does.
+  Optional: `class`, which goes on the section and not on the box. Code in
+  it, and the words inside a card, are not centered. First-use mistake: a callout
+  inside a `Section`. It is a section itself, so write it beside them.
+- `<Receipt title href>{words}</Receipt>`: a file a test run left, in a
+  `Card` whose foot is a link that downloads it. The link's words come
+  from the end of `href`: "Download .zip", or "Download" for a name with
+  no extension. Put several in a `CardGrid`, in a `Callout`. Optional:
+  `class`, and `attr:id`. The site's Pages workflow puts the files there;
+  pyle does not check that they exist. First-use mistake: an `href` with a
+  leading slash, which points every version at one folder. Write
+  `receipts/trace.zip`, read against the page's own folder.
 - `<CodeTabs tabs=vec![("Rust", Code::html(..)), ("Shell", "cargo
   run".into())] />`: several blocks of code behind a row of tabs, the
   first shown. Each tab is a `<button role="tab">` carrying its label as
@@ -286,10 +300,11 @@ of intent, and the mistake a first use makes.
   `border` around both and above the footer, `text` and `text_muted` (labels) on `surface`,
   `text_muted` for prose, a figure's caption, the footer's links, and (at 80%) a note,
   `accent` for a notice and its link, a section's heading, code in
-  prose, and a filled button (faded, an outlined one's border),
+  prose, and a filled button (faded, an outlined one's border and a
+  callout's border and tint),
   `accent_hover` for a notice's or the hero's link and a filled button
   under the pointer, `on_accent` for a filled button's words, `link`
-  for a link in prose, which turns `text` under the pointer (as a link in
+  for a link in prose or a receipt, which turns `text` under the pointer (as a link in
   the footer's row does), and `code`
   behind a code block, whose plain text is in `text`, with its border
   (faded), its caption, and the tab shown in `accent`, and the other tabs
@@ -465,6 +480,8 @@ and here.
   call to action (`ButtonLink`).
 - **call to action**: the one link on a page a visitor should follow
   first, drawn as a filled button (`ButtonLink`, with `filled`).
+- **callout**: a section set off from the others in a tinted box, for the
+  one claim a page wants noticed (`Callout`).
 - **caption**: a short label above a block of code that says what the
   code is (`CodeBlock`, with `caption`).
 - **card**: one item of a grid, in a box set off from the page (`Card`).
@@ -510,6 +527,8 @@ and here.
   it, or its close button closes (`RoadmapBoard`'s criteria).
 - **prose**: running text, as opposed to a heading, a list, or a block of
   code (`Prose`).
+- **receipt**: a file a run of the project's tests left, such as a trace,
+  in a card with a link to download it (`Receipt`).
 - **roadmap**: what a project is building now, next, and later, from its
   `roadmap.json` (`Roadmap`, `pyle::roadmap`).
 - **section**: one titled part of a landing page (`Section`).

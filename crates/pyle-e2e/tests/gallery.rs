@@ -288,6 +288,49 @@ async fn following_the_notice_s_link_in_the_page_story_stays_in_the_gallery() ->
     .await
 }
 
+/// Clicks the first receipt's link in the story named `name`, and fails
+/// unless the story stopped the click, which would save a file the gallery
+/// does not have. The listener is added after the story's, so it runs last.
+async fn a_receipt_s_click_is_stopped_in(name: &str) -> Result<()> {
+    with_gallery(async |page: &Page, origin: &str| {
+        show(page, origin, name).await?;
+        page.evaluate_expression(
+            "window.addEventListener('click', (click) => {
+                window.__stopped = click.defaultPrevented;
+            })",
+        )
+        .await
+        .context("listen for the click")?;
+        page.locator(".pyle-card-foot a[download]")
+            .first()
+            .click(None)
+            .await
+            .context("click the receipt's link")?;
+        let stopped: Option<bool> = page
+            .evaluate("window.__stopped ?? null", ())
+            .await
+            .context("read whether the click was stopped")?;
+        ensure!(
+            stopped == Some(true),
+            "the click in {name} was stopped: {stopped:?}"
+        );
+        Ok(())
+    })
+    .await
+}
+
+#[tokio::test]
+#[ignore = "needs the built gallery and Chromium; run with --run-ignored all after cargo theoria build"]
+async fn a_receipt_clicked_in_a_story_saves_nothing() -> Result<()> {
+    a_receipt_s_click_is_stopped_in("Callout/With receipts").await
+}
+
+#[tokio::test]
+#[ignore = "needs the built gallery and Chromium; run with --run-ignored all after cargo theoria build"]
+async fn a_receipt_clicked_in_the_callout_s_playground_saves_nothing() -> Result<()> {
+    a_receipt_s_click_is_stopped_in("Callout/Playground").await
+}
+
 /// Records, in `window.__redrawn`, each element of the stage whose children
 /// or text change, other than the stylesheet.
 const WATCH_FOR_A_REDRAW: &str = r"

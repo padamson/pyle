@@ -7,9 +7,9 @@ use super::classes;
 /// The card's rules, which [`crate::stylesheet`] puts in `@layer pyle`.
 pub(crate) const CSS: &str = include_str!("card.css");
 
-/// A card: one item of a [`crate::CardGrid`], such as a rule or a file to
-/// download, in a box on the `surface` set off from the page. A feature
-/// goes in a [`crate::FeatureCard`].
+/// A card: one item of a [`crate::CardGrid`], such as a rule, in a box on
+/// the `surface` set off from the page. A feature goes in a
+/// [`crate::FeatureCard`], and a file to download in a [`crate::Receipt`].
 /// `title` is its heading, an `<h3>` under a [`crate::Section`]'s `<h2>`,
 /// and the children (paragraphs of [`crate::Prose`], links) follow it in a
 /// column, in the order given, in smaller text than a section's.
@@ -29,10 +29,10 @@ pub(crate) const CSS: &str = include_str!("card.css");
 /// # let _ = || {
 /// view! {
 ///     <CardGrid>
-///         <Card title="The trace" attr:id="download-trace">
-///             <Prose>"Every request the run made, step by step."</Prose>
+///         <Card title="Same trace, same grade" attr:id="same-grade">
+///             <Prose>"The same pair always gets the same report."</Prose>
 ///             <CardFoot slot>
-///                 <Prose><a href="trace.zip">"Download trace.zip"</a></Prose>
+///                 <Prose><a href="#example">"See a report"</a></Prose>
 ///             </CardFoot>
 ///         </Card>
 ///     </CardGrid>
@@ -84,7 +84,7 @@ pub(crate) fn card_box(
 }
 
 /// The foot of a [`Card`]: what the card holds at its bottom, such as the
-/// code a feature shows or a link to download a file. It is a slot, written
+/// code a feature shows or a link. It is a slot, written
 /// among the card's children as `<CardFoot slot>`.
 #[slot]
 pub struct CardFoot {
