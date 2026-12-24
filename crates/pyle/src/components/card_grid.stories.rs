@@ -63,8 +63,8 @@ fn rules() -> impl IntoView {
 }
 
 /// The card grid as `site` shows it, in a section, in two, three, and four
-/// columns. A window narrower than 48rem has one card in a row (40rem for
-/// four columns, which go two to a row until 64rem).
+/// columns. A grid too narrow for them has one card in a row, and four
+/// columns go two to a row in between.
 pub fn for_site(site: StorySite) -> Vec<Story> {
     vec![
         Story::new("Card grid/Two columns", move || {
@@ -107,7 +107,7 @@ fn column_counts() -> Choice<Columns> {
 /// Six cards in a section, to try how many go in a row. The cards are
 /// fixed: theoria has no control for a grid's children.
 ///
-/// - `columns`: how many cards to a row once the page is wide enough.
+/// - `columns`: how many cards to a row once the grid is wide enough.
 ///
 /// An edit draws the grid again.
 #[story(name = "Card grid/Playground", columns = column_counts().selected("Columns::Three"))]

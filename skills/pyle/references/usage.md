@@ -204,11 +204,14 @@ of intent, and the mistake a first use makes.
   and set `Palette.syntax` instead.
 - `<CardGrid columns>{cards}</CardGrid>`: `Card`s in rows, 1.25rem
   apart, each row as tall as its tallest card. `columns` is
-  `Columns::Two` (the default: two to a row from 48rem wide, for cards
-  that hold code), `Columns::Three` (three from 48rem), or `Columns::Four`
-  (two from 40rem, four from 64rem); a narrower window has one to a row.
-  The widths are the window's, not the grid's: four columns in a narrow
-  section are four narrow cards. A
+  `Columns::Two` (the default: two to a row from 40rem wide, for cards
+  that hold code), `Columns::Three` (three from 40rem), or `Columns::Four`
+  (two from 37rem, four from 56rem); a narrower grid has one to a row.
+  The widths are the grid's, not the window's: four columns in a narrow
+  section are two. The cards are in an element inside the grid's own, so a
+  test finds them with `#rules .pyle-card`, not `#rules > .pyle-card`, and a
+  `class` places the grid (a margin, a width) but does not set its columns
+  or gap. A
   card is no wider than its column: a long line of code scrolls inside
   it. In a `Section` the grid sits 1.5rem under the part above it.
   Optional: `class`, and anything else (`attr:id="rules"`) spread with
@@ -499,7 +502,7 @@ and here.
 - **caption**: a short label above a block of code that says what the
   code is (`CodeBlock`, with `caption`).
 - **card**: one item of a grid, in a box set off from the page (`Card`).
-- **card grid**: cards in rows, a set number to a row once the window is
+- **card grid**: cards in rows, a set number to a row once the grid is
   wide enough (`CardGrid`).
 - **chevron**: a V-shaped arrow (`icons::CHEVRON_DOWN`).
 - **code block**: lines of code set apart from the words around them, in

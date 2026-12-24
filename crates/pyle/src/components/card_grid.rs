@@ -7,24 +7,24 @@ use super::classes;
 /// The card grid's rules, which [`crate::stylesheet`] puts in `@layer pyle`.
 pub(crate) const CSS: &str = include_str!("card_grid.css");
 
-/// How many cards a [`CardGrid`] puts in a row on a window wide enough for
-/// them. A narrower window has one card in a row. The widths are the
-/// window's, not the grid's, so four columns in a narrow
-/// [`crate::Section`] are four narrow cards.
+/// How many cards a [`CardGrid`] puts in a row once the grid is wide enough
+/// for them. A narrower grid has one card in a row. The widths are the
+/// grid's, not the window's, so four columns in a narrow
+/// [`crate::Section`] are two.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum Columns {
-    /// Two from 48rem wide, for cards that each hold code, as features do.
+    /// Two from 40rem wide, for cards that each hold code, as features do.
     #[default]
     Two,
-    /// Three from 48rem wide, for cards of a few lines, such as rules.
+    /// Three from 40rem wide, for cards of a few lines, such as rules.
     Three,
-    /// Two from 40rem wide and four from 64rem, for small cards, such as
+    /// Two from 37rem wide and four from 56rem, for small cards, such as
     /// files to download.
     Four,
 }
 
 /// A card grid: [`crate::Card`]s in rows, with the same space between each,
-/// as many to a row as `columns` says once the window is wide enough. The
+/// as many to a row as `columns` says once the grid is wide enough. The
 /// cards in a row are as tall as the tallest, and a card is no wider than
 /// its column whatever it holds: a long line of code scrolls inside it.
 ///
@@ -58,16 +58,24 @@ pub enum Columns {
 /// ```
 #[component]
 pub fn CardGrid(
-    /// How many cards to a row on a wide page: two unless the site says.
+    /// How many cards to a row in a wide grid: two unless the site says.
     #[prop(optional)]
     columns: Columns,
     /// The cards.
     children: Children,
-    /// Classes for the grid, after pyle's own.
+    /// Classes for the grid, after pyle's own. They go on the element around
+    /// the rows, so they place the grid on the page (a margin, a width) and
+    /// do not change its columns or the space between its cards.
     #[prop(optional, into)]
     class: String,
 ) -> impl IntoView {
-    view! { <div class=classes(columns.class(), &class)>{children()}</div> }
+    // Two elements, since a container query reads the size of an element
+    // around the one it styles.
+    view! {
+        <div class=classes(columns.class(), &class)>
+            <div class="pyle-card-grid-cards">{children()}</div>
+        </div>
+    }
 }
 
 impl Columns {

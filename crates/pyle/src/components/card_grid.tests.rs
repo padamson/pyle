@@ -24,7 +24,10 @@ fn grid_of(columns: Columns) -> Dom {
 fn the_grid_holds_the_site_s_cards_in_the_order_given() {
     let dom = grid_of(Columns::Three);
     assert_eq!(
-        dom.attrs(":scope > .pyle-card-grid > .pyle-card", "id"),
+        dom.attrs(
+            ":scope > .pyle-card-grid > .pyle-card-grid-cards > .pyle-card",
+            "id"
+        ),
         [
             Some("use-developing"),
             Some("use-publishing"),

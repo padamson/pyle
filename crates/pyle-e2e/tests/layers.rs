@@ -2130,27 +2130,161 @@ async fn tailwind_s_reset_leaves_a_button_its_padding() -> Result<()> {
     .await
 }
 
-/// How many of the cards in the grid the selector `grid` finds are in its
-/// first row, on the page in a window `width` pixels wide.
+/// How many of the cards (or a roadmap's columns) in the grid the selector
+/// `grid` finds are in its first row.
+async fn first_row(page: &Page, grid: &str) -> Result<usize> {
+    page.locator(grid)
+        .evaluate(
+            "(grid) => { const tops = [...grid.querySelector('.pyle-card-grid-cards').children] \
+             .map((card) => card.getBoundingClientRect().top); \
+             return tops.filter((top) => top === tops[0]).length; }",
+            (),
+        )
+        .await
+        .with_context(|| format!("count the first row of {grid}"))
+}
+
+/// The [`first_row`] of `grid` on a window 1280 pixels wide, in a column
+/// `width` rem wide.
+async fn first_row_in_a_column(width: f64, grid: &str) -> Result<usize> {
+    let mut row = 0;
+    on(page_with("", ""), async |page: &Page| {
+        page.locator(grid)
+            .evaluate::<()>(
+                &format!("(grid) => {{ grid.style.width = '{width}rem'; }}"),
+                (),
+            )
+            .await
+            .context("size the column")?;
+        row = first_row(page, grid).await?;
+        Ok(())
+    })
+    .await?;
+    Ok(row)
+}
+
+/// The [`first_row`] of `grid` in a window `width` pixels wide.
 async fn first_row_on_a_window(width: u32, grid: &str) -> Result<usize> {
     let mut row = 0;
     on(page_with("", ""), async |page: &Page| {
         page.set_viewport_size(Viewport { width, height: 800 })
             .await
             .context("size the window")?;
-        row = page
-            .locator(grid)
-            .evaluate(
-                "(grid) => { const tops = [...grid.children].map((card) => card.getBoundingClientRect().top); \
-                 return tops.filter((top) => top === tops[0]).length; }",
-                (),
-            )
-            .await
-            .with_context(|| format!("count the first row of {grid}"))?;
+        row = first_row(page, grid).await?;
         Ok(())
     })
     .await?;
     Ok(row)
+}
+
+#[tokio::test]
+#[ignore = "needs Chromium; run with --run-ignored all"]
+async fn two_columns_are_one_in_a_narrow_column_of_a_wide_window() -> Result<()> {
+    let row = first_row_in_a_column(24.0, TWO_GRID).await?;
+    ensure!(row == 1, "{row} cards in a row 24rem wide");
+    Ok(())
+}
+
+#[tokio::test]
+#[ignore = "needs Chromium; run with --run-ignored all"]
+async fn three_columns_are_one_in_a_narrow_column_of_a_wide_window() -> Result<()> {
+    let row = first_row_in_a_column(24.0, THREE_GRID).await?;
+    ensure!(row == 1, "{row} cards in a row 24rem wide");
+    Ok(())
+}
+
+#[tokio::test]
+#[ignore = "needs Chromium; run with --run-ignored all"]
+async fn four_columns_are_one_in_a_narrow_column_of_a_wide_window() -> Result<()> {
+    let row = first_row_in_a_column(24.0, FOUR_GRID).await?;
+    ensure!(row == 1, "{row} cards in a row 24rem wide");
+    Ok(())
+}
+
+#[tokio::test]
+#[ignore = "needs Chromium; run with --run-ignored all"]
+async fn four_columns_are_two_in_a_narrow_section_of_a_wide_window() -> Result<()> {
+    let row = first_row_in_a_column(45.0, FOUR_GRID).await?;
+    ensure!(
+        row == 2,
+        "{row} cards in a row as wide as a narrow section's"
+    );
+    Ok(())
+}
+
+/// A narrow section holds 45rem.
+#[tokio::test]
+#[ignore = "needs Chromium; run with --run-ignored all"]
+async fn three_columns_fit_a_narrow_section() -> Result<()> {
+    let row = first_row_in_a_column(45.0, THREE_GRID).await?;
+    ensure!(
+        row == 3,
+        "{row} cards in a row as wide as a narrow section's"
+    );
+    Ok(())
+}
+
+/// A callout on a window 768 pixels wide, a tablet held upright, holds
+/// 654 of them.
+#[tokio::test]
+#[ignore = "needs Chromium; run with --run-ignored all"]
+async fn two_columns_fit_a_callout_on_a_tablet() -> Result<()> {
+    let row = first_row_in_a_column(40.875, TWO_GRID).await?;
+    ensure!(
+        row == 2,
+        "{row} cards in a row as wide as a tablet's callout"
+    );
+    Ok(())
+}
+
+#[tokio::test]
+#[ignore = "needs Chromium; run with --run-ignored all"]
+async fn three_columns_fit_a_callout_on_a_tablet() -> Result<()> {
+    let row = first_row_in_a_column(40.875, THREE_GRID).await?;
+    ensure!(
+        row == 3,
+        "{row} cards in a row as wide as a tablet's callout"
+    );
+    Ok(())
+}
+
+/// A container's width takes no account of what it holds, so a grid that
+/// a centered column sizes by its contents would be drawn 0 wide.
+#[tokio::test]
+#[ignore = "needs Chromium; run with --run-ignored all"]
+async fn a_grid_in_a_centered_flex_column_is_as_wide_as_the_column() -> Result<()> {
+    on(page_with("", ""), async |page: &Page| {
+        let [grid, column]: [f64; 2] = page
+            .locator(TWO_GRID)
+            .evaluate(
+                "(grid) => {
+                    const column = document.createElement('div');
+                    column.style.cssText =
+                        'display: flex; flex-direction: column; align-items: center';
+                    grid.replaceWith(column);
+                    column.append(grid);
+                    return [grid, column].map((el) => el.getBoundingClientRect().width);
+                }",
+                (),
+            )
+            .await
+            .context("measure the grid in the column")?;
+        ensure!(
+            column > 0.0 && (grid - column).abs() < 0.5,
+            "the grid is {grid}px wide in a column of {column}px"
+        );
+        Ok(())
+    })
+    .await
+}
+
+/// A callout on a wide window holds 61rem less its padding and border.
+#[tokio::test]
+#[ignore = "needs Chromium; run with --run-ignored all"]
+async fn four_columns_fit_a_callout() -> Result<()> {
+    let row = first_row_in_a_column(56.875, FOUR_GRID).await?;
+    ensure!(row == 4, "{row} cards in a row as wide as a callout's");
+    Ok(())
 }
 
 // The two feet differ in height, one line against two, so feet that
@@ -2194,8 +2328,9 @@ async fn the_cards_in_a_row_are_1_25rem_apart() -> Result<()> {
         let [first_right, second_left]: [f64; 2] = page
             .locator(TWO_GRID)
             .evaluate(
-                "(grid) => [grid.children[0].getBoundingClientRect().right, \
-                 grid.children[1].getBoundingClientRect().left]",
+                "(grid) => { const cards = grid.querySelector('.pyle-card-grid-cards').children; \
+                 return [cards[0].getBoundingClientRect().right, \
+                 cards[1].getBoundingClientRect().left]; }",
                 (),
             )
             .await
@@ -2399,7 +2534,7 @@ async fn a_card_grid_in_a_section_sits_1_5rem_under_what_is_above_it() -> Result
 
 #[tokio::test]
 #[ignore = "needs Chromium; run with --run-ignored all"]
-async fn a_grid_of_two_puts_two_cards_in_a_row_from_48rem() -> Result<()> {
+async fn a_grid_of_two_puts_two_cards_in_a_row_on_a_window_800_pixels_wide() -> Result<()> {
     let row = first_row_on_a_window(800, TWO_GRID).await?;
     ensure!(row == 2, "{row} cards in the first row");
     Ok(())
@@ -2407,7 +2542,7 @@ async fn a_grid_of_two_puts_two_cards_in_a_row_from_48rem() -> Result<()> {
 
 #[tokio::test]
 #[ignore = "needs Chromium; run with --run-ignored all"]
-async fn a_grid_of_two_puts_one_card_in_a_row_under_48rem() -> Result<()> {
+async fn a_grid_of_two_puts_one_card_in_a_row_on_a_window_700_pixels_wide() -> Result<()> {
     let row = first_row_on_a_window(700, TWO_GRID).await?;
     ensure!(row == 1, "{row} cards in the first row");
     Ok(())
@@ -2415,7 +2550,7 @@ async fn a_grid_of_two_puts_one_card_in_a_row_under_48rem() -> Result<()> {
 
 #[tokio::test]
 #[ignore = "needs Chromium; run with --run-ignored all"]
-async fn a_grid_of_three_puts_three_cards_in_a_row_from_48rem() -> Result<()> {
+async fn a_grid_of_three_puts_three_cards_in_a_row_on_a_window_800_pixels_wide() -> Result<()> {
     let row = first_row_on_a_window(800, THREE_GRID).await?;
     ensure!(row == 3, "{row} cards in the first row");
     Ok(())
@@ -2423,7 +2558,7 @@ async fn a_grid_of_three_puts_three_cards_in_a_row_from_48rem() -> Result<()> {
 
 #[tokio::test]
 #[ignore = "needs Chromium; run with --run-ignored all"]
-async fn a_grid_of_three_puts_one_card_in_a_row_under_48rem() -> Result<()> {
+async fn a_grid_of_three_puts_one_card_in_a_row_on_a_window_700_pixels_wide() -> Result<()> {
     let row = first_row_on_a_window(700, THREE_GRID).await?;
     ensure!(row == 1, "{row} cards in the first row");
     Ok(())
@@ -2431,7 +2566,7 @@ async fn a_grid_of_three_puts_one_card_in_a_row_under_48rem() -> Result<()> {
 
 #[tokio::test]
 #[ignore = "needs Chromium; run with --run-ignored all"]
-async fn a_grid_of_four_puts_two_cards_in_a_row_under_64rem() -> Result<()> {
+async fn a_grid_of_four_puts_two_cards_in_a_row_on_a_window_800_pixels_wide() -> Result<()> {
     let row = first_row_on_a_window(800, FOUR_GRID).await?;
     ensure!(row == 2, "{row} cards in the first row");
     Ok(())
@@ -2439,7 +2574,7 @@ async fn a_grid_of_four_puts_two_cards_in_a_row_under_64rem() -> Result<()> {
 
 #[tokio::test]
 #[ignore = "needs Chromium; run with --run-ignored all"]
-async fn a_grid_of_four_puts_four_cards_in_a_row_from_64rem() -> Result<()> {
+async fn a_grid_of_four_puts_four_cards_in_a_row_on_a_window_1100_pixels_wide() -> Result<()> {
     let row = first_row_on_a_window(1100, FOUR_GRID).await?;
     ensure!(row == 4, "{row} cards in the first row");
     Ok(())
@@ -2447,7 +2582,7 @@ async fn a_grid_of_four_puts_four_cards_in_a_row_from_64rem() -> Result<()> {
 
 #[tokio::test]
 #[ignore = "needs Chromium; run with --run-ignored all"]
-async fn a_grid_of_four_puts_two_cards_in_a_row_from_40rem() -> Result<()> {
+async fn a_grid_of_four_puts_two_cards_in_a_row_on_a_window_700_pixels_wide() -> Result<()> {
     let row = first_row_on_a_window(700, FOUR_GRID).await?;
     ensure!(row == 2, "{row} cards in the first row");
     Ok(())
@@ -2455,7 +2590,7 @@ async fn a_grid_of_four_puts_two_cards_in_a_row_from_40rem() -> Result<()> {
 
 #[tokio::test]
 #[ignore = "needs Chromium; run with --run-ignored all"]
-async fn a_grid_of_four_puts_one_card_in_a_row_under_40rem() -> Result<()> {
+async fn a_grid_of_four_puts_one_card_in_a_row_on_a_window_600_pixels_wide() -> Result<()> {
     let row = first_row_on_a_window(600, FOUR_GRID).await?;
     ensure!(row == 1, "{row} cards in the first row");
     Ok(())
@@ -2845,7 +2980,7 @@ const GOING_CRITERIA: &str = "#roadmap-now-going-criteria";
 
 #[tokio::test]
 #[ignore = "needs Chromium; run with --run-ignored all"]
-async fn a_roadmap_puts_its_three_columns_in_a_row_from_48rem() -> Result<()> {
+async fn a_roadmap_puts_its_three_columns_in_a_row_on_a_wide_window() -> Result<()> {
     let row = first_row_on_a_window(800, ROADMAP_COLUMNS).await?;
     ensure!(row == 3, "{row} columns in the first row");
     Ok(())
@@ -2853,7 +2988,7 @@ async fn a_roadmap_puts_its_three_columns_in_a_row_from_48rem() -> Result<()> {
 
 #[tokio::test]
 #[ignore = "needs Chromium; run with --run-ignored all"]
-async fn a_roadmap_puts_one_column_in_a_row_under_48rem() -> Result<()> {
+async fn a_roadmap_puts_one_column_in_a_row_on_a_narrow_window() -> Result<()> {
     let row = first_row_on_a_window(700, ROADMAP_COLUMNS).await?;
     ensure!(row == 1, "{row} columns in the first row");
     Ok(())

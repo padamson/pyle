@@ -392,7 +392,8 @@ mod tests {
                     || *selector == ":root"
                     || *selector == ":root:has(.pyle-page)"
                     || *selector == "body:has(.pyle-page)"
-                    || selector.starts_with("@media"))
+                    || selector.starts_with("@media")
+                    || selector.starts_with("@container"))
             })
             .collect();
         assert_eq!(strangers, Vec::<&str>::new(), "{css}");

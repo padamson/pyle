@@ -259,8 +259,8 @@ from the file's extension, from bat's syntaxes (TOML among them); a file
 in one with no syntax there (Turtle) comes out as plain text, escaped.
 
 A row of rules goes in a `CardGrid` of `Card`s: two
-cards to a row on a wide window unless `columns` says three or four, and
-one to a row on a narrow one (the window's width, not the section's). A
+cards to a row where the grid is wide enough unless `columns` says three
+or four, and one to a row in a narrow grid (its own width, not the window's). A
 card is a box on the `surface` with a heading and the parts under it in
 smaller text. A `<CardFoot slot>` among them is drawn at the card's
 bottom, so the feet of a row end on one line however long the words above
@@ -689,7 +689,7 @@ The design terms pyle's docs use, each linked to the type that draws it.
 | callout | A section set off from the others in a tinted box, for the one claim a page wants noticed ([`Callout`](crates/pyle/src/components/callout.rs)) |
 | caption | A short label above a block of code that says what the code is, such as the file it goes in ([`CodeBlock`](crates/pyle/src/components/code_block.rs)) |
 | card | One item of a grid, such as a rule, in a box set off from the page ([`Card`](crates/pyle/src/components/card.rs)) |
-| card grid | Cards in rows, a set number to a row once the window is wide enough ([`CardGrid`](crates/pyle/src/components/card_grid.rs)) |
+| card grid | Cards in rows, a set number to a row once the grid is wide enough ([`CardGrid`](crates/pyle/src/components/card_grid.rs)) |
 | chevron | A V-shaped arrow; pyle's points down, for a menu that opens ([`icons::CHEVRON_DOWN`](crates/pyle/src/components/icon.rs)) |
 | code block | Lines of code set apart from the words around them, in a box and a monospace font ([`CodeBlock`](crates/pyle/src/components/code_block.rs)) |
 | column | One of a roadmap's three lists: Now, what the next release holds; Next, the one after; and Later, what is under consideration ([`Horizon`](crates/pyle-core/src/roadmap.rs)) |

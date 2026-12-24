@@ -1,4 +1,11 @@
 .pyle-card-grid {
+  container-type: inline-size;
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+}
+
+.pyle-card-grid-cards {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 1.25rem;
@@ -8,24 +15,24 @@
   margin-top: 1.5rem;
 }
 
-@media (min-width: 40rem) {
-  .pyle-card-grid-4 {
+@container (min-width: 37rem) {
+  .pyle-card-grid-4 > .pyle-card-grid-cards {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
-@media (min-width: 48rem) {
-  .pyle-card-grid-2 {
+@container (min-width: 40rem) {
+  .pyle-card-grid-2 > .pyle-card-grid-cards {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .pyle-card-grid-3 {
+  .pyle-card-grid-3 > .pyle-card-grid-cards {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
 
-@media (min-width: 64rem) {
-  .pyle-card-grid-4 {
+@container (min-width: 56rem) {
+  .pyle-card-grid-4 > .pyle-card-grid-cards {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }
