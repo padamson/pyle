@@ -32,6 +32,9 @@ serde_json = { workspace = true }
 syn = { version = "3", default-features = false, features = ["clone-impls", "full", "parsing", "visit"] }
 toml = { version = "1", default-features = false, features = ["std", "parse", "serde"] }
 
+[build-dependencies]
+build-commit = "0.1.1"
+
 [dev-dependencies]
 scraper = { version = "0.29", default-features = false }
 tempfile = { workspace = true }

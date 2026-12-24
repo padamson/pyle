@@ -193,6 +193,12 @@ dependencies = [
 ]
 
 [[package]]
+name = "build-commit"
+version = "0.1.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "0bf7047c06cacc85d4e29f7f49df69ccd1f07b014e4223f68d8adedf07d404b1"
+
+[[package]]
 name = "bumpalo"
 version = "3.20.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1533,6 +1539,7 @@ dependencies = [
 name = "pyle-cli"
 version = "0.1.0"
 dependencies = [
+ "build-commit",
  "clap",
  "harfrust",
  "html-escape",

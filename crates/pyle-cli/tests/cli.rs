@@ -77,6 +77,18 @@ fn is_empty(dir: &Path) -> bool {
     fs::read_dir(dir).unwrap().next().is_none()
 }
 
+// Only a build that is not the release tells this from clap's default, the
+// bare crate version.
+#[test]
+fn version_is_the_one_the_build_script_wrote() {
+    let out = ok(run(pyle().arg("--version")));
+
+    assert_eq!(
+        String::from_utf8_lossy(&out.stdout),
+        concat!("pyle ", env!("CRATE_VERSION_WITH_BUILD"), "\n")
+    );
+}
+
 #[test]
 fn adding_a_release_deploys_its_build() {
     let deploy = Deploy::new();
