@@ -97,7 +97,7 @@ impl Snippet {
 /// What a site writes for `snippet`: plain text in place, or the constant
 /// `pyle_highlight::snippets` makes from its file. For a file it makes no
 /// constant of, a comment that says why, which does not build if pasted.
-fn as_a_site_writes_it(snippet: &Snippet) -> String {
+pub(crate) fn as_a_site_writes_it(snippet: &Snippet) -> String {
     if snippet.file.is_empty() {
         return format!("Code::text({:?})", snippet.code);
     }

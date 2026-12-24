@@ -3,7 +3,7 @@ name: pyle
 description: Use when a Leptos landing-page site depends on the pyle crate (a `pyle` git dependency in its `Cargo.toml`), when adding or changing a landing-page component such as the version switcher, a hero, code tabs, or the roadmap, when a site needs a section pyle does not have yet, or when deploying such a site's versions or writing its Pages workflow.
 license: MIT OR Apache-2.0
 metadata:
-  version: "0.24.0"
+  version: "0.25.0"
   internal: true
 ---
 
@@ -38,13 +38,14 @@ each package installs with, for the page's build; `InstallLine` puts it
 and an example in a site's own code block or tab), `ButtonLink` (a link
 drawn as a button), `Card` and `CardGrid` (items in a box, in rows),
 `FeatureCard` (a feature in a card, marked when it is unreleased),
-`Figure` (a drawing or an image over its caption), `Callout` (a claim in
+`Figure` (a drawing or an image over its caption), `StepPanel` (a
+walkthrough, each `Step`'s code beside an image of what it saw), `Callout` (a claim in
 a tinted box) with its `Receipt`s (files a test run left, to download), `Pill` (a small rounded label), `Mark`, `Wordmark`, and `Lockup` (a
 site's `Brand`, drawn), `Roadmap` (Now, Next, and Later from a
 `roadmap.json`), and `Footer` (links, credits, and the license) are in
 pyle so far, with `pyle-highlight`,
-which highlights a site's code snippets in its build for `CodeBlock` and
-`CodeTabs` to draw in the theme's `syntax` colors; the rest arrive one at
+which highlights a site's code snippets in its build for `CodeBlock`,
+`CodeTabs`, and `StepPanel` to draw in the theme's `syntax` colors; the rest arrive one at
 a time. The design terms are defined in the Terms section of
 `references/usage.md`.
 

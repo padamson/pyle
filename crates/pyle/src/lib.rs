@@ -57,8 +57,8 @@ pub use components::{
     Badge, Brand, ButtonLink, Callout, Card, CardFoot, CardGrid, Code, CodeBlock, CodeTabs,
     Columns, DEFAULT_DEV_NOTICE, FeatureCard, FeatureLinks, Figure, Footer, FooterLink, Hero,
     HeroNote, HeroTagline, Icon, Install, InstallLine, LandingPage, Lockup, Mark, Package, Pill,
-    Prose, Receipt, Releases, Roadmap, RoadmapBoard, Section, Shows, VersionBar, VersionSwitcher,
-    Wordmark, WordmarkPart, icons,
+    Prose, Receipt, Releases, Roadmap, RoadmapBoard, Section, Shows, Step, StepPanel, VersionBar,
+    VersionSwitcher, Wordmark, WordmarkPart, icons,
 };
 pub use pyle_core::{Commit, Manifest, Prefix, Snapshot, Version, roadmap};
 pub use theme::{Palette, PyleStyles, Syntax, Theme, stylesheet};

@@ -116,6 +116,19 @@ of intent, and the mistake a first use makes.
   `<div inner_html=include_str!("..")></div>`. First-use mistake: an
   `<img>` of an SVG that reads `var(--pyle-text)`. An image cannot see the
   page's variables, so inline it, or give it colors of its own.
+- `<StepPanel steps=vec![Step { label, code, image, alt }, ..] />`: a
+  walkthrough, one step shown at a time. The labels are a numbered list
+  of buttons (the panel writes the numbers), and the step picked shows its
+  `code` (a `Code`, as in a `CodeBlock`) beside its `image`, or above it
+  where the panel (not the window) has no room for two columns of 20rem. Previous and Next go through them in
+  order. `alt` says what the image shows. The code and the image are
+  18rem tall whatever they hold: longer code scrolls, and the whole image
+  is drawn to fit. Every step is in the page, with `hidden` on all but the
+  one shown, so a test finds a step by its button's name ("2. Pick the
+  Python tab") and scopes to the section when a page has two panels.
+  Optional: `class`. pyle does not check that the images exist; the site's
+  Pages workflow puts them there. First-use mistake: a panel with no
+  heading. It has none of its own, so put it in a `Section`.
 - `<Callout id title>{parts}</Callout>`: a section whose `<h2>` and parts
   sit centered in a box with a border and a tint of the `accent`, for the
   one claim a page wants noticed. `id` names it as a `Section`'s does.
@@ -300,10 +313,11 @@ of intent, and the mistake a first use makes.
   `border` around both and above the footer, `text` and `text_muted` (labels) on `surface`,
   `text_muted` for prose, a figure's caption, the footer's links, and (at 80%) a note,
   `accent` for a notice and its link, a section's heading, code in
-  prose, and a filled button (faded, an outlined one's border and a
-  callout's border and tint),
-  `accent_hover` for a notice's or the hero's link and a filled button
-  under the pointer, `on_accent` for a filled button's words, `link`
+  prose, the step shown, a step panel's Previous and Next, and a filled
+  button (faded, an outlined one's border, a callout's border and tint,
+  and the tint behind the step shown),
+  `accent_hover` for a notice's or the hero's link, Previous and Next, and
+  a filled button under the pointer, `on_accent` for a filled button's words, `link`
   for a link in prose or a receipt, which turns `text` under the pointer (as a link in
   the footer's row does), and `code`
   behind a code block, whose plain text is in `text`, with its border
@@ -534,6 +548,8 @@ and here.
 - **section**: one titled part of a landing page (`Section`).
 - **status**: where a Now item stands: planned, in progress, or done
   (`roadmap::Status`, `Palette::done` and its siblings).
+- **step panel**: a walkthrough shown one step at a time, each step's code
+  beside an image of what it saw (`StepPanel`).
 - **surface**: a background a bar or a panel sits on (`Palette::surface`).
 - **tab**: one of a row of labels above a box; picking it shows its
   content there (`CodeTabs`).

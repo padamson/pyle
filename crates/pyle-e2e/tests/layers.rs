@@ -5,7 +5,7 @@
 //! and two button links, a wide section of two paragraphs of prose, a
 //! narrow section, a section of code (a block and tabs, then a block and
 //! tabs in a grid narrower than their longest line), a section of card
-//! grids, a section of figures, a callout with a receipt, an icon, a button
+//! grids, a section of figures, a section of a step panel, a callout with a receipt, an icon, a button
 //! link, and a pill in lines of text, a lockup in a line of another color, a roadmap, and a footer.
 //!
 //! The Tailwind cases read stylesheets built by Tailwind 4.3.5, the release
@@ -28,7 +28,7 @@ use pyle::{
     Brand, ButtonLink, Callout, Card, CardFoot, CardGrid, CodeBlock, CodeTabs, Columns,
     FeatureCard, FeatureLinks, Figure, Footer, FooterLink, Hero, HeroNote, HeroTagline, Icon,
     LandingPage, Lockup, Pill, Prefix, Prose, Receipt, RoadmapBoard, Section, Shows, Snapshot,
-    Theme, Version, VersionBar, WordmarkPart, icons, roadmap,
+    Step, StepPanel, Theme, Version, VersionBar, WordmarkPart, icons, roadmap,
 };
 
 /// The site's utility on the bar, in Tailwind's arbitrary-value form so
@@ -219,7 +219,8 @@ const TAGLINE: &str = "What the project does, in more words than fit on one line
 /// [`LONG_FEATURE_TITLE`]), the narrow section `#figures` (a paragraph, the
 /// figure `#figure` of [`WIDE_IMAGE`], one of [`WIDE_SVG`] and one of
 /// [`SMALL_SVG`], each inlined through a `<div>`, then a grid of one column
-/// 20rem wide, `#figure-grid`, holding a figure of a box 40rem wide), the callout
+/// 20rem wide, `#figure-grid`, holding a figure of a box 40rem wide), the wide section
+/// `#steps` (a step panel of two steps, from [`steps`]), the callout
 /// `#callout` (a paragraph, a receipt, a block of code, and a tab of it), a paragraph holding
 /// [`INLINE_ICON`], one holding [`INLINE_BUTTON`], one holding [`PILL`],
 /// one in the site's [`UTILITY`] color holding a lockup of [`BRAND`], the
@@ -330,6 +331,9 @@ fn page_with(site_css: &str, class: &'static str) -> String {
                 <div id="figure-grid" style=ONE_TRACK>
                     <Figure caption="Another."><div style="width: 40rem">"Wide"</div></Figure>
                 </div>
+            </Section>
+            <Section id="steps" title="Steps">
+                <StepPanel steps=steps() />
             </Section>
             <Callout id="callout" title="Tested by itself">
                 <Prose>"Every run leaves this receipt:"</Prose>
@@ -1091,6 +1095,22 @@ async fn gap_between(page: &Page, upper: &str, lower: &str) -> Result<f64> {
     Ok(drawn_edge(page, lower, "top").await? - drawn_edge(page, upper, "bottom").await?)
 }
 
+/// Puts the pointer on the button at `selector`, off or not, and fails
+/// unless it is `color` there.
+async fn stays_under_the_pointer(page: &Page, selector: &str, color: &str) -> Result<()> {
+    let button = page.locator(selector);
+    button.hover(None).await.context("point at the button")?;
+    let pointed_at: bool = button
+        .evaluate("(button) => button.matches(':hover')", ())
+        .await
+        .context("ask whether the pointer is on the button")?;
+    ensure!(pointed_at, "the pointer is not on {selector}");
+    expect(button)
+        .to_have_css("color", color)
+        .await
+        .with_context(|| format!("{selector} is {color} under the pointer"))
+}
+
 /// Where the `edge` (`top`, `bottom`, `left`, or `right`) of the element
 /// `selector` finds is drawn, in CSS pixels from the page's top or left.
 async fn drawn_edge(page: &Page, selector: &str, edge: &str) -> Result<f64> {
@@ -1671,20 +1691,7 @@ async fn a_tab_not_shown_turns_the_theme_s_text_under_the_pointer() -> Result<()
 #[ignore = "needs Chromium; run with --run-ignored all"]
 async fn the_tab_shown_stays_in_the_accent_under_the_pointer() -> Result<()> {
     on(page_with("", ""), async |page: &Page| {
-        page.locator(TAB_SHOWN)
-            .hover(None)
-            .await
-            .context("point at the tab")?;
-        let pointed_at: bool = page
-            .locator(TAB_SHOWN)
-            .evaluate("(tab) => tab.matches(':hover')", ())
-            .await
-            .context("ask whether the pointer is on the tab")?;
-        ensure!(pointed_at, "the pointer is not on the tab shown");
-        expect(page.locator(TAB_SHOWN))
-            .to_have_css("color", PYLE_ACCENT)
-            .await
-            .context("the tab shown is still in the accent")
+        stays_under_the_pointer(page, TAB_SHOWN, PYLE_ACCENT).await
     })
     .await
 }
@@ -3697,6 +3704,203 @@ async fn code_in_a_callout_is_not_centered() -> Result<()> {
             aligned == ["start", "start"],
             "the block's code and the tab's are aligned {aligned:?}"
         );
+        Ok(())
+    })
+    .await
+}
+
+/// Two steps unlike in what they hold: one line of code beside a wide
+/// image, then more lines than the box has room for beside a tall one.
+fn steps() -> Vec<Step> {
+    vec![
+        Step {
+            label: "Short",
+            code: "one();".into(),
+            image: WIDE_IMAGE,
+            alt: "A rectangle",
+        },
+        Step {
+            label: "Long",
+            code: "line();\n".repeat(40).into(),
+            image: TALL_IMAGE,
+            alt: "A tall rectangle",
+        },
+    ]
+}
+
+/// An image 100 by 1600 pixels.
+const TALL_IMAGE: &str = "data:image/svg+xml,\
+     %3Csvg xmlns='http://www.w3.org/2000/svg' width='100' height='1600'%3E\
+     %3Crect width='100' height='1600'/%3E%3C/svg%3E";
+
+/// The step of `#steps` a reader can see.
+const STEP_SHOWN: &str = "#steps .pyle-step:not([hidden])";
+
+/// How far the image of the step shown starts past its code's right edge,
+/// and how far its top is below the code's.
+async fn image_from_code(page: &Page) -> Result<[f64; 2]> {
+    let image = format!("{STEP_SHOWN} img");
+    let code = format!("{STEP_SHOWN} pre");
+    Ok([
+        drawn_edge(page, &image, "left").await? - drawn_edge(page, &code, "right").await?,
+        drawn_edge(page, &image, "top").await? - drawn_edge(page, &code, "top").await?,
+    ])
+}
+
+#[tokio::test]
+#[ignore = "needs Chromium; run with --run-ignored all"]
+async fn a_step_s_image_is_beside_its_code_on_a_wide_window() -> Result<()> {
+    on(page_with("", ""), async |page: &Page| {
+        let [right, down] = image_from_code(page).await?;
+        ensure!(
+            right > 0.0 && down.abs() < 0.5,
+            "the image is {right}px right of the code and {down}px below its top"
+        );
+        Ok(())
+    })
+    .await
+}
+
+#[tokio::test]
+#[ignore = "needs Chromium; run with --run-ignored all"]
+async fn a_step_s_image_is_under_its_code_on_a_phone() -> Result<()> {
+    on(page_with("", ""), async |page: &Page| {
+        page.set_viewport_size(Viewport {
+            width: 390,
+            height: 800,
+        })
+        .await
+        .context("narrow the window")?;
+        let [right, down] = image_from_code(page).await?;
+        ensure!(
+            right < 0.0 && down > 100.0,
+            "the image is {right}px right of the code and {down}px below its top"
+        );
+        Ok(())
+    })
+    .await
+}
+
+/// The room is the panel's, not the window's: a narrow column on a wide
+/// window has no more of it than a phone.
+#[tokio::test]
+#[ignore = "needs Chromium; run with --run-ignored all"]
+async fn a_step_s_image_is_under_its_code_in_a_narrow_column_of_a_wide_window() -> Result<()> {
+    on(page_with("", ""), async |page: &Page| {
+        page.locator("#steps .pyle-section-inner")
+            .evaluate::<()>("(column) => { column.style.maxWidth = '24rem'; }", ())
+            .await
+            .context("narrow the column")?;
+        let [right, down] = image_from_code(page).await?;
+        ensure!(
+            right < 0.0 && down > 100.0,
+            "the image is {right}px right of the code and {down}px below its top"
+        );
+        Ok(())
+    })
+    .await
+}
+
+/// A rule that gives every step a `display` would show the hidden ones,
+/// since the browser's own rule for `hidden` is weaker than any author's.
+#[tokio::test]
+#[ignore = "needs Chromium; run with --run-ignored all"]
+async fn a_step_not_shown_takes_no_room() -> Result<()> {
+    on(page_with("", ""), async |page: &Page| {
+        expect(page.locator("#steps .pyle-step[hidden]"))
+            .to_be_hidden()
+            .await
+            .context("the second step is hidden")
+    })
+    .await
+}
+
+/// The steps are static HTML here, so the test swaps the `hidden`
+/// attribute, which is all a pick changes in the step.
+#[tokio::test]
+#[ignore = "needs Chromium; run with --run-ignored all"]
+async fn the_controls_stay_where_they_are_from_one_step_to_the_next() -> Result<()> {
+    on(page_with("", ""), async |page: &Page| {
+        let [before, after]: [f64; 2] = page
+            .locator("#steps .pyle-step-panel")
+            .evaluate(
+                "async (panel) => {
+                    const top = () => panel.querySelector('.pyle-step-controls')
+                        .getBoundingClientRect().top - panel.getBoundingClientRect().top;
+                    const [short, long] = panel.querySelectorAll('.pyle-step');
+                    const before = top();
+                    short.hidden = true;
+                    long.hidden = false;
+                    const image = long.querySelector('img');
+                    image.loading = 'eager';
+                    await image.decode();
+                    return [before, top()];
+                }",
+                (),
+            )
+            .await
+            .context("measure the controls on each step")?;
+        ensure!(
+            before > 0.0 && (before - after).abs() < 0.5,
+            "the controls are {before}px down on the short step and {after}px on the long one"
+        );
+        Ok(())
+    })
+    .await
+}
+
+/// The button of the step shown, and Previous, off on the first step.
+const STEP_CURRENT: &str = "#steps .pyle-step-button[aria-current=step]";
+const STEP_OFF: &str = "#steps .pyle-step-move[aria-disabled=true]";
+
+#[tokio::test]
+#[ignore = "needs Chromium; run with --run-ignored all"]
+async fn the_step_shown_s_button_stays_in_the_accent_under_the_pointer() -> Result<()> {
+    on(page_with("", ""), async |page: &Page| {
+        stays_under_the_pointer(page, STEP_CURRENT, PYLE_ACCENT).await
+    })
+    .await
+}
+
+#[tokio::test]
+#[ignore = "needs Chromium; run with --run-ignored all"]
+async fn previous_does_not_light_up_under_the_pointer_on_the_first_step() -> Result<()> {
+    on(page_with("", ""), async |page: &Page| {
+        stays_under_the_pointer(page, STEP_OFF, PYLE_TEXT_MUTED).await
+    })
+    .await
+}
+
+/// The panel writes each step's number, so the list's own would be a
+/// second one.
+#[tokio::test]
+#[ignore = "needs Chromium; run with --run-ignored all"]
+async fn a_step_is_numbered_once_on_a_site_with_no_reset() -> Result<()> {
+    on(page_with("", ""), async |page: &Page| {
+        expect(page.locator("#steps .pyle-step-list"))
+            .to_have_css("list-style-type", "none")
+            .await
+            .context("the list has no numbers of its own")
+    })
+    .await
+}
+
+/// A browser draws a `<button>` on a gray face with a border.
+#[tokio::test]
+#[ignore = "needs Chromium; run with --run-ignored all"]
+async fn a_step_panel_s_buttons_have_no_face_or_border_on_a_site_with_no_reset() -> Result<()> {
+    on(page_with("", ""), async |page: &Page| {
+        for button in ["#steps .pyle-step-button:not([aria-current])", STEP_OFF] {
+            for (property, value) in [
+                ("background-color", "rgba(0, 0, 0, 0)"),
+                ("border-top-width", "0px"),
+            ] {
+                expect(page.locator(button))
+                    .to_have_css(property, value)
+                    .await
+                    .with_context(|| format!("{button} has {property} {value}"))?;
+            }
+        }
         Ok(())
     })
     .await

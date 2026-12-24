@@ -6,8 +6,8 @@ components and nothing else.
 
 **Status:** the `pyle` binary that deploys a site's versions and draws
 its brand, a GitHub Action that runs it, and the components for a page's
-version switcher, hero, sections, code, cards, figures, callouts, brand,
-roadmap, and footer are in place. It is not on crates.io.
+version switcher, hero, sections, code, cards, figures, walkthroughs,
+callouts, brand, roadmap, and footer are in place. It is not on crates.io.
 
 ## What goes here
 
@@ -328,6 +328,36 @@ view! {
     </Figure>
 }
 ```
+
+Something that happens in steps, such as a test driving the page, goes in
+a `StepPanel`: a numbered list of the steps, with Previous and Next, and
+the step picked shows its code beside an image of what it saw. The first
+step shows when the page opens:
+
+```rust
+view! {
+    <Section id="walkthrough" title="Watch the test drive the page">
+        <Prose>"Every deploy runs this test. Step through what it did and saw."</Prose>
+        <StepPanel steps=vec![
+            Step {
+                label: "Wait for the page",
+                code: Code::html(snippets::WALK_01_RS),
+                image: "receipts/steps/01.png",
+                alt: "The page's hero",
+            },
+            Step {
+                label: "Pick the Python tab",
+                code: Code::html(snippets::WALK_02_RS),
+                image: "receipts/steps/02.png",
+                alt: "The code tabs, on Python",
+            },
+        ] />
+    </Section>
+}
+```
+
+The site's build puts the images where the steps point. Every step's box
+is the same height, so the page does not move from one to the next.
 
 The one claim a page wants noticed goes in a `Callout`: a section whose
 heading and parts sit centered in a box tinted with the `accent`. When the
@@ -686,6 +716,7 @@ The design terms pyle's docs use, each linked to the type that draws it.
 | roadmap | What a project is building now, next, and later, from its `roadmap.json` ([`Roadmap`](crates/pyle/src/components/roadmap.rs), [`roadmap`](crates/pyle-core/src/roadmap.rs)) |
 | section | One titled part of a landing page, such as Install ([`Section`](crates/pyle/src/components/section.rs)) |
 | status | Where a Now item stands: planned, in progress, or done, each in its palette color ([`Status`](crates/pyle-core/src/roadmap.rs), [`Palette::done`](crates/pyle/src/theme.rs)) |
+| step panel | A walkthrough shown one step at a time, each step's code beside an image of what it saw ([`StepPanel`](crates/pyle/src/components/step_panel.rs)) |
 | surface | A background a bar or a panel sits on, set off from the page's ([`Palette::surface`](crates/pyle/src/theme.rs)) |
 | tab | One of a row of labels above a box; picking it shows its content there ([`CodeTabs`](crates/pyle/src/components/code_tabs.rs)) |
 | tagline | What a project does, in a sentence or two under the hero's title ([`HeroTagline`](crates/pyle/src/components/hero.rs)) |

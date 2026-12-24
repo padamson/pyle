@@ -38,13 +38,15 @@ pub struct Palette {
     pub text_muted: &'static str,
     /// The accent: the one color used for emphasis, such as a notice and
     /// its link, the hero's links, a section's heading, code in prose, a
-    /// code block's caption, the tab shown, or a filled
+    /// code block's caption, the tab or the step shown, a
+    /// [`crate::StepPanel`]'s Previous and Next, or a filled
     /// [`crate::ButtonLink`]. Faded, it is the border of a code block and
     /// of an outlined button, which turns the full accent under the
-    /// pointer, and the border and the tint of a [`crate::Callout`].
+    /// pointer, the border and the tint of a [`crate::Callout`], and the
+    /// tint behind the step shown.
     pub accent: &'static str,
-    /// The accent under the pointer, on the hero's links, the notice's,
-    /// and a filled button.
+    /// The accent under the pointer, on the hero's links, the notice's, a
+    /// [`crate::StepPanel`]'s Previous and Next, and a filled button.
     pub accent_hover: &'static str,
     /// Text on the accent: the words of a filled [`crate::ButtonLink`].
     /// They sit on `accent_hover` under the pointer, so it is a color that

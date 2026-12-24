@@ -64,9 +64,10 @@ the code the gallery highlights is what a site's build would hand over
 come from the workspace's lock), that
 the version bar's stories stub its navigation (they say where a visitor
 would land and stay in the gallery), that a pick between a plain code tab
-and a highlighted one builds or clears the tokens, and, for each playground whose edit
+and a highlighted one builds or clears the tokens, that a step panel
+shows the step picked, and, for each playground whose edit
 must leave the rest of its story as it was (the theme, the icon, the
-code tab picked), what
+code tab or the step picked), what
 the edit redraws. Every other playground draws its component again on
 each edit and needs no browser test. Its leptotes tests hold which
 control feeds which input, and theoria's control sweep

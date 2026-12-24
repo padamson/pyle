@@ -3,7 +3,7 @@
 use leptos::prelude::*;
 use leptos::wasm_bindgen::JsCast;
 
-use super::{Code, classes};
+use super::{Code, classes, picked_of};
 
 /// The tabs' rules, which [`crate::stylesheet`] puts in `@layer pyle`.
 pub(crate) const CSS: &str = include_str!("code_tabs.css");
@@ -38,11 +38,7 @@ pub fn CodeTabs(
     #[prop(optional, into)]
     class: String,
 ) -> impl IntoView {
-    let picked = RwSignal::new(0_usize);
-    let shown = Memo::new(move |_| tab_shown(picked.get(), tabs.with(Vec::len)));
-    // Once the tabs end before the one picked, the last is picked, so a tab
-    // added later is not shown in its place.
-    Effect::new(move || picked.set(shown.get()));
+    let (picked, shown) = picked_of(Signal::derive(move || tabs.with(Vec::len)));
     let labels = Memo::new(move |_| {
         tabs.with(|tabs| tabs.iter().map(|&(label, _)| label).collect::<Vec<_>>())
     });
@@ -121,12 +117,6 @@ pub fn CodeTabs(
             }
         })
     }
-}
-
-/// The tab shown in a row of `count` tabs with the tab at `picked` picked:
-/// that one, or the last tab once the row ends before it.
-fn tab_shown(picked: usize, count: usize) -> usize {
-    picked.min(count.saturating_sub(1))
 }
 
 /// The tab a press of `key` picks in a row of `count` tabs, with the tab

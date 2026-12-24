@@ -1,0 +1,88 @@
+.pyle-step-panel {
+  min-width: 0;
+  text-align: start;
+}
+
+.pyle-step-panel > * + * {
+  margin-top: 1rem;
+}
+
+.pyle-step-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pyle-step-button,
+.pyle-step-move {
+  margin: 0;
+  padding: 0.5rem 0.75rem;
+  border: 0;
+  border-radius: calc(var(--pyle-radius) * 1.5);
+  background: none;
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.25rem;
+}
+
+.pyle-step-button {
+  color: var(--pyle-text-muted);
+  text-align: start;
+}
+
+.pyle-step-button:hover {
+  color: var(--pyle-text);
+}
+
+.pyle-step-button[aria-current="step"] {
+  background: color-mix(in srgb, var(--pyle-accent) 15%, transparent);
+  color: var(--pyle-accent);
+}
+
+.pyle-step:not([hidden]) {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+  gap: 1rem;
+}
+
+.pyle-step > .pyle-code,
+.pyle-step-image {
+  box-sizing: border-box;
+  height: 18rem;
+}
+
+.pyle-step-image {
+  width: 100%;
+  border: 1px solid color-mix(in srgb, var(--pyle-accent) 40%, transparent);
+  border-radius: calc(var(--pyle-radius) * 2);
+  background: var(--pyle-surface);
+  object-fit: contain;
+}
+
+.pyle-step-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  color: var(--pyle-text-muted);
+  font-size: 0.875rem;
+}
+
+.pyle-step-move {
+  color: var(--pyle-accent);
+}
+
+.pyle-step-move:hover {
+  color: var(--pyle-accent-hover);
+}
+
+.pyle-step-move[aria-disabled="true"] {
+  color: var(--pyle-text-muted);
+  cursor: default;
+  opacity: 0.5;
+}

@@ -193,7 +193,8 @@
         },
         {
           "criterion": "A walkthrough shows each step's code beside what that step saw",
-          "test": "crates/pyle/src/components/step_panel.tests.rs::each_step_shows_its_code_beside_what_it_saw"
+          "test": "crates/pyle/src/components/step_panel.tests.rs::each_step_shows_its_code_beside_what_it_saw",
+          "done": true
         },
         {
           "criterion": "A figure is named by its caption",
