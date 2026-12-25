@@ -101,7 +101,8 @@ classic omission) means a bump merges with that job red.
 - `Lint` — fmt, clippy, doctest, cargo doc (ubuntu-only)
 - `Test on ubuntu-latest`, `Test on macos-latest`, `Test on windows-latest`
 - `Build for wasm32` — the library under Leptos's `csr` feature, as sites build it
-- `E2E` — the browser tests in `crates/pyle-e2e`, against the built gallery, pyle's built landing page, and static pages
+- `Browser tests` — what a component does with an event (`crates/pyle/tests/browser.rs`), in Chrome and Firefox
+- `E2E` — the Playwright tests in `crates/pyle-e2e`, against the built gallery, pyle's built landing page, and static pages
 - `supply-chain / License & Dependency Check`, `supply-chain / Supply Chain Review`
 - `mutation / Mutation Testing (diff)`, `Skill version guard`
 

@@ -44,6 +44,10 @@ pyle-highlight = { workspace = true }
 # the constant a site's build makes.
 tempfile = { workspace = true }
 
+# Runs `tests/browser.rs` in a browser (`scripts/browser-tests.sh`).
+[target.'cfg(target_arch = "wasm32")'.dev-dependencies]
+wasm-bindgen-test = "0.3"
+
 [features]
 csr = ["leptos/csr", "theoria?/csr"]
 ssr = ["leptos/ssr", "theoria?/ssr"]

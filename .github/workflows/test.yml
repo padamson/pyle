@@ -85,6 +85,37 @@ jobs:
       - name: Build the components and their stories for wasm32
         run: cargo build -p pyle --lib --target wasm32-unknown-unknown --features csr,stories --locked
 
+  browser:
+    name: Browser tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    # What a component does with an event, in headless Chrome and Firefox
+    # (crates/pyle/tests/browser.rs). The Ubuntu image ships both, and a
+    # matching chromedriver; the script fetches the rest.
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master
+        with:
+          toolchain: stable
+          targets: wasm32-unknown-unknown
+          components: clippy
+
+      - name: Cache Cargo
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+        with:
+          shared-key: browser
+
+      # The tests compile only for wasm32, so the lint job never sees them.
+      - name: Run clippy on the browser tests
+        run: cargo clippy -p pyle --target wasm32-unknown-unknown --test browser --locked -- -D warnings
+
+      - name: Run the browser tests
+        run: ./scripts/browser-tests.sh -p pyle --locked
+
   lint:
     name: Lint
     runs-on: ubuntu-latest

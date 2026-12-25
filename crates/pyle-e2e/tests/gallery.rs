@@ -558,44 +558,6 @@ async fn click_the_button(page: &Page, words: &str) -> Result<()> {
         .with_context(|| format!("click {words}"))
 }
 
-#[tokio::test]
-#[ignore = "needs the built gallery and Chromium; run with --run-ignored all after cargo theoria build"]
-async fn a_step_picked_in_the_list_is_the_only_one_shown() -> Result<()> {
-    with_gallery(async |page: &Page, origin: &str| {
-        show(page, origin, WALKTHROUGH).await?;
-        click_the_button(page, "3. Read the notice").await?;
-        the_step_shown_is(page, "Read the notice").await
-    })
-    .await
-}
-
-#[tokio::test]
-#[ignore = "needs the built gallery and Chromium; run with --run-ignored all after cargo theoria build"]
-async fn next_shows_the_step_after_and_previous_the_one_before() -> Result<()> {
-    with_gallery(async |page: &Page, origin: &str| {
-        show(page, origin, WALKTHROUGH).await?;
-        click_the_button(page, "Next").await?;
-        the_step_shown_is(page, "Pick an older version").await?;
-        click_the_button(page, "Previous").await?;
-        the_step_shown_is(page, "Wait for the page").await
-    })
-    .await
-}
-
-#[tokio::test]
-#[ignore = "needs the built gallery and Chromium; run with --run-ignored all after cargo theoria build"]
-async fn the_step_shown_is_counted_as_it_changes() -> Result<()> {
-    with_gallery(async |page: &Page, origin: &str| {
-        show(page, origin, WALKTHROUGH).await?;
-        click_the_button(page, "Next").await?;
-        expect(page.locator(".theoria-stage [role=status]"))
-            .to_have_text("Step 2 of 3")
-            .await
-            .context("the count is of the step shown")
-    })
-    .await
-}
-
 // `disabled` on the button would drop the focus as the last step is
 // reached, and the keyboard's place in the page with it.
 #[tokio::test]
@@ -635,25 +597,6 @@ async fn a_step_picked_in_the_playground_stays_shown_while_its_label_is_edited()
             .await
             .context("rename the second step")?;
         the_step_shown_is(page, "Open the menu").await
-    })
-    .await
-}
-
-#[tokio::test]
-#[ignore = "needs the built gallery and Chromium; run with --run-ignored all after cargo theoria build"]
-async fn a_step_added_where_the_picked_one_was_taken_out_is_not_shown() -> Result<()> {
-    with_gallery(async |page: &Page, origin: &str| {
-        show(page, origin, "Step panel/Playground").await?;
-        click_the_button(page, "2. Pick an older version").await?;
-        click_the_control(page, "Remove steps[1]").await?;
-        the_step_shown_is(page, "Wait for the page").await?;
-        click_the_control(page, "Add to steps").await?;
-        // Read once the new step is drawn, so the step read is the one after it.
-        expect(page.locator(".theoria-stage .pyle-step"))
-            .to_have_count(2)
-            .await
-            .context("the new step is drawn")?;
-        the_step_shown_is(page, "Wait for the page").await
     })
     .await
 }

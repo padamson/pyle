@@ -1,6 +1,6 @@
 //! leptotes tests for the step panel: what its first render holds, and
-//! which step Previous and Next go to. What a click does is the browser's,
-//! in `crates/pyle-e2e/tests/gallery.rs`.
+//! which step Previous and Next go to. What a click does is in
+//! `crates/pyle/tests/browser.rs`.
 
 use leptos::prelude::*;
 use leptotes::Dom;
