@@ -4,11 +4,14 @@
 
 use leptos::prelude::*;
 use pyle::{
-    ButtonLink, CardFoot, CardGrid, Code, CodeBlock, CodeTabs, Commit, FeatureCard, FeatureLinks,
-    Figure, Footer, FooterLink, Hero, HeroTagline, Icon, Install, InstallLine, LandingPage,
-    Package, Prefix, Prose, PyleStyles, Releases, Roadmap, Section, Shows, Snapshot,
-    VersionSwitcher, icons, roadmap,
+    ButtonLink, Callout, CardFoot, CardGrid, Code, CodeBlock, CodeTabs, Columns, Commit,
+    FeatureCard, FeatureLinks, Figure, Footer, FooterLink, Hero, HeroTagline, Icon, Install,
+    InstallLine, LandingPage, Package, Prefix, Prose, PyleStyles, Receipt, Releases, Roadmap,
+    Section, Shows, Snapshot, Step, StepPanel, VersionSwitcher, icons, roadmap,
 };
+
+#[cfg(test)]
+mod walk;
 
 /// The snapshot this build is, from `SITE_VERSION` at build time.
 const SITE_VERSION: &str = env!("SITE_VERSION");
@@ -69,6 +72,21 @@ mod snippets {
     include!(concat!(env!("OUT_DIR"), "/snippets.rs"));
 }
 
+/// The walk a test takes through this page, which `build.rs` cut from the
+/// test: `WALK`, each step's label, picture, and highlighted code.
+mod walked {
+    include!(concat!(env!("OUT_DIR"), "/walk.rs"));
+}
+
+/// What each picture of the walk shows, one per step.
+const WALK_ALTS: [&str; walked::WALK.len()] = [
+    "Main's page: the version bar says it is an unreleased build and links to v0.1.0",
+    "The Deploy section on its GitHub Actions tab, the step pinned to a commit",
+    "A roadmap item's criteria, each ticked and naming its test",
+    "The roadmap in the dark palette",
+    "The page of v0.1.0, dark, with no notice in the version bar",
+];
+
 /// The cascade layers a site and pyle write their rules in, drawn in the
 /// theme's colors.
 const CASCADE_SVG: &str = include_str!("../figures/cascade.svg");
@@ -95,6 +113,16 @@ fn App() -> impl IntoView {
         ),
         ("versions.json", Code::html(snippets::VERSIONS_JSON)),
     ];
+    let steps: Vec<Step> = walked::WALK
+        .into_iter()
+        .zip(WALK_ALTS)
+        .map(|((label, image, code), alt)| Step {
+            label,
+            code: Code::html(code),
+            image,
+            alt,
+        })
+        .collect();
     view! {
         <PyleStyles />
         <LandingPage current>
@@ -206,6 +234,36 @@ fn App() -> impl IntoView {
                     <div inner_html=CASCADE_SVG></div>
                 </Figure>
             </Section>
+            <Section id="walkthrough" title="Watch a test use this page">
+                <Prose>
+                    "One of this page's tests, written in Rust with "
+                    <a href="https://playwright-rust.dev">"playwright-rs"</a>
+                    ", opens it in Chromium and walks through it as a visitor would. "
+                    "Each step shows the test's own code, with what it does and what it checks, "
+                    "beside what the browser showed."
+                </Prose>
+                <StepPanel steps />
+            </Section>
+            <Callout id="receipts" title="The receipts of that walk">
+                <Prose>"The run that took those pictures also left these files."</Prose>
+                <CardGrid columns=Columns::Three>
+                    <Receipt title="Trace" href="receipts/trace.zip">
+                        <Prose>
+                            "Every step, with the page as it was. Open it at "
+                            <a href="https://trace.playwright.dev">"trace.playwright.dev"</a>
+                            ", or with " <code>"npx playwright@latest show-trace"</code> "."
+                        </Prose>
+                    </Receipt>
+                    <Receipt title="Network HAR" href="receipts/run.har">
+                        <Prose>
+                            "Every request the walk made, for a browser's network panel."
+                        </Prose>
+                    </Receipt>
+                    <Receipt title="Accessibility tree" href="receipts/aria-snapshot.txt">
+                        <Prose>"The page as a screen reader is given it."</Prose>
+                    </Receipt>
+                </CardGrid>
+            </Callout>
             <Roadmap
                 built=roadmap::Roadmap::from_json(ROADMAP).expect("build.rs checked roadmap.json")
                 prefix=Prefix::new(PREFIX)

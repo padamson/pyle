@@ -8,6 +8,9 @@
 //! HEAD`. A value that is not a commit fails the build; with neither (a
 //! copy of the tree outside git), the page installs from main as it stands.
 //!
+//! Cuts the walkthrough's steps from the test that takes the walk
+//! (`src/walk.rs`) into `OUT_DIR/walk.rs`, their code highlighted.
+//!
 //! Also highlights the code in `snippets/` with `pyle-highlight`, as a
 //! site does, into `OUT_DIR/snippets.rs`, and checks `roadmap.json`, so a
 //! roadmap with a problem fails the build rather than reaching a visitor.
@@ -16,11 +19,23 @@ use std::{env, fs, path::Path, process::Command};
 
 use pyle_core::{Commit, Snapshot};
 
+#[path = "src/walk.rs"]
+mod walk;
+
+/// The test that takes the walk.
+const WALK: &str = "../pyle-e2e/tests/site.rs";
+
 fn main() {
     println!("cargo:rerun-if-changed=snippets");
     let module = pyle_highlight::snippets("snippets").expect("read the snippets folder");
     let out = Path::new(&env::var("OUT_DIR").expect("cargo sets OUT_DIR")).join("snippets.rs");
     fs::write(out, module).expect("write snippets.rs");
+
+    println!("cargo:rerun-if-changed={WALK}");
+    let source = fs::read_to_string(WALK).expect("read the walk's source");
+    let steps = walk::cut(&source).unwrap_or_else(|err| panic!("{WALK}: {err:?}"));
+    let out = Path::new(&env::var("OUT_DIR").expect("cargo sets OUT_DIR")).join("walk.rs");
+    fs::write(out, walk_module(&steps)).expect("write walk.rs");
 
     println!("cargo:rerun-if-changed=roadmap.json");
     let roadmap = fs::read_to_string("roadmap.json").expect("read roadmap.json");
@@ -42,6 +57,23 @@ fn main() {
     if let Some(commit) = commit() {
         println!("cargo:rustc-env=SITE_COMMIT={commit}");
     }
+}
+
+/// A constant of each step's label, its picture's address on the page, and
+/// its code as highlighted HTML.
+fn walk_module(steps: &[walk::Cut]) -> String {
+    let rows: String = steps
+        .iter()
+        .map(|step| {
+            let picture = format!("receipts/steps/{}", step.picture);
+            let html = pyle_highlight::highlight(&step.code, "rs");
+            format!("({:?}, {picture:?}, {html:?}),\n", step.label)
+        })
+        .collect();
+    format!(
+        "pub const WALK: [(&str, &str, &str); {}] = [\n{rows}];\n",
+        steps.len()
+    )
 }
 
 /// The commit the build is made from: `SITE_COMMIT`, or else this

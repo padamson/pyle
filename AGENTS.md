@@ -43,8 +43,10 @@ The workspace has one crate per job:
   stay in each site's workflow.
 - `crates/site`: pyle's own landing page, built with Trunk from pyle's
   components and nothing else, its highlighted code from `snippets/`
-  through `pyle-highlight` in its `build.rs`, its drawing from `figures/`, and its roadmap from
-  `roadmap.json`, which `build.rs` checks. `SITE_VERSION` at build time names the
+  through `pyle-highlight` in its `build.rs`, its drawing from `figures/`, its roadmap from
+  `roadmap.json`, which `build.rs` checks, and its walkthrough's code from
+  the walk in `crates/pyle-e2e/tests/site.rs`, which `src/walk.rs` cuts at
+  each `// Step:` line. `SITE_VERSION` at build time names the
   snapshot it is (`dev` when unset), checked when it builds, and
   `SITE_COMMIT` (else `git rev-parse HEAD`) the commit main's install
   lines pin. Its `csr`
@@ -59,7 +61,8 @@ the browser tests, which drive Chromium with playwright-rs. `site.rs`
 deploys the site's snapshots with pyle-cli and tests them, and its walk
 through main's page and v0.1.0's leaves receipts (a screenshot per step,
 a trace, a HAR, the accessibility tree) in each build's `receipts/`,
-until `scripts/site.sh` builds it again, `layers.rs`
+until `scripts/site.sh` builds it again, for the page's walkthrough and
+callout to show, `layers.rs`
 tests the cascade between a site's stylesheet and pyle's on static pages
 (two of them built by Tailwind and committed under `tests/fixtures/`), and
 `gallery.rs` checks that every story renders with pyle's styles, that
@@ -186,7 +189,9 @@ what a pass looks like; CI is the backstop, not the plan.
   server but cannot look at the page.
 - pyle's landing page, for a change to it or to a component on it:
   `(cd crates/site && trunk serve)`, then http://localhost:8080. A pass
-  is the page as you meant it, in light and in dark.
+  is the page as you meant it, in light and in dark. The walkthrough's
+  pictures and the receipts are missing there: the walk leaves them only in
+  `scripts/site.sh`'s builds.
 - The Tailwind fixtures, when the sites move to a new Tailwind release:
   change the version in `scripts/tailwind-fixtures.sh` and run it. It
   runs the Tailwind CLI Trunk downloaded for a site (or `TAILWINDCSS`),

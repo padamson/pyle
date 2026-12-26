@@ -1003,7 +1003,10 @@ async fn shoot(page: &Page, file: &Path, of: Option<&str>) -> Result<()> {
         None => page.screenshot(options).await,
     }
     .with_context(|| format!("take {}", file.display()))?;
-    fs::write(file, image).with_context(|| format!("write {}", file.display()))
+    // Renamed into place, since the page being walked may be reading it.
+    let part = file.with_extension("part");
+    fs::write(&part, image).with_context(|| format!("write {}", part.display()))?;
+    fs::rename(&part, file).with_context(|| format!("write {}", file.display()))
 }
 
 /// Runs `body` on a new page of `browser`, recorded: its trace and its
@@ -1047,6 +1050,22 @@ async fn recorded(
     result.and(har).and(trace)
 }
 
+/// The addresses in the HAR at `file` whose request failed: refused by the
+/// server, or never answered (a status of -1 or 0).
+fn failed_requests(file: &Path) -> Result<Vec<String>> {
+    let har: serde_json::Value = serde_json::from_slice(&fs::read(file).context("read the HAR")?)
+        .context("parse the HAR")?;
+    let entries = har["log"]["entries"]
+        .as_array()
+        .context("the HAR lists its requests")?;
+    ensure!(!entries.is_empty(), "the HAR holds no request");
+    Ok(entries
+        .iter()
+        .filter(|entry| !matches!(entry["response"]["status"].as_i64(), Some(200..400)))
+        .map(|entry| entry["request"]["url"].to_string())
+        .collect())
+}
+
 /// Puts the receipts in every build `scripts/site.sh` made. The other
 /// tests may be copying those builds, so each file is copied beside
 /// `receipts` first and renamed into place, whole or not there at all.
@@ -1067,27 +1086,51 @@ fn publish(receipts: &Path) -> Result<()> {
 /// One visit to main's page: how to install pyle and deploy with it, what
 /// the roadmap proves, the dark palette, and the newest release. The walk
 /// leaves the receipts that a deployed page shows, so it is one test of
-/// several steps. The first and last screenshots show the bar, not the
+/// several steps. The page shows its code: the site's build cuts each step
+/// from its `// Step:` line to the `shoot` that takes its picture
+/// (`crates/site/src/walk.rs`). The first and last screenshots show the bar, not the
 /// install line checked there, whose end the walk's window would cut off.
 #[tokio::test]
 #[ignore = "needs the built site and Chromium; run with --run-ignored all after ./scripts/site.sh"]
 async fn a_visitor_s_walk_leaves_its_receipts_in_every_build() -> Result<()> {
     let head = head()?;
-    let (_site, origin) = serve(deploy_of(&WALKED)?).await?;
+    let site = deploy_of(&WALKED)?;
     let folder = TempDir::new_in(common::target_dir()).context("create the receipts folder")?;
     let receipts = folder.path();
     let steps = receipts.join("steps");
     fs::create_dir(&steps).context("create the steps folder")?;
+    // Each page shows this walk's receipts, not an earlier walk's or, in a
+    // fresh build, none, which would put a 404 in the HAR.
+    let mut app = Router::new().nest_service(PREFIX, ServeDir::new(site.path()));
+    for (walked, _) in WALKED {
+        let shown = format!("{PREFIX}/{walked}/receipts");
+        app = app.nest_service(&shown, ServeDir::new(receipts));
+    }
+    let origin = common::serve(app).await?;
+
+    // The page asks for its first picture as it opens, so that one is taken
+    // once before the recording, on a visit that has none to show.
+    common::with_page("", async |page: &Page| {
+        page.set_viewport_size(WALK_WINDOW).await?;
+        page.goto(&format!("{origin}/pyle/dev/"), None).await?;
+        expect(page.locator("#version-switcher"))
+            .to_be_visible()
+            .await?;
+        shoot(page, &steps.join("01.png"), None).await
+    })
+    .await
+    .context("take the first picture")?;
 
     let walked = common::with_browser(async |browser: &Browser| {
         recorded(browser, receipts, async |page: &Page| {
             page.set_viewport_size(WALK_WINDOW).await?;
 
+            // Step: Open main's page
             page.goto(&format!("{origin}/pyle/dev/"), None).await?;
             expect(page.locator(".pyle-version-notice"))
                 .to_contain_text(DEFAULT_DEV_NOTICE)
                 .await?;
-            // The notice is there before the manifest is read, its link after.
+            // Its link comes with the manifest.
             expect(page.locator("#version-switcher a"))
                 .to_have_attribute("href", "/pyle/v0.1.0/")
                 .await?;
@@ -1098,6 +1141,7 @@ async fn a_visitor_s_walk_leaves_its_receipts_in_every_build() -> Result<()> {
             let tree = page.aria_snapshot(None).await.context("read the tree")?;
             fs::write(receipts.join("aria-snapshot.txt"), tree).context("write the tree")?;
 
+            // Step: Pick the deploy step
             page.locator("#deploy [data-lang='GitHub Actions']")
                 .click(None)
                 .await?;
@@ -1106,6 +1150,7 @@ async fn a_visitor_s_walk_leaves_its_receipts_in_every_build() -> Result<()> {
                 .await?;
             shoot(page, &steps.join("02.png"), Some("#deploy")).await?;
 
+            // Step: Read what proves a roadmap item
             page.locator("#roadmap [data-criteria-button]")
                 .first()
                 .click(None)
@@ -1116,6 +1161,7 @@ async fn a_visitor_s_walk_leaves_its_receipts_in_every_build() -> Result<()> {
                 .await?;
             shoot(page, &steps.join("03.png"), None).await?;
 
+            // Step: Ask for dark
             criteria
                 .locator("[aria-label='Close criteria']")
                 .click(None)
@@ -1127,6 +1173,7 @@ async fn a_visitor_s_walk_leaves_its_receipts_in_every_build() -> Result<()> {
             expect(criteria).to_have_count(0).await?;
             shoot(page, &steps.join("04.png"), None).await?;
 
+            // Step: Go to the newest release
             page.locator("#version-switcher a").click(None).await?;
             expect_page(page)
                 .to_have_url(&format!("{origin}/pyle/v0.1.0/"))
@@ -1137,9 +1184,37 @@ async fn a_visitor_s_walk_leaves_its_receipts_in_every_build() -> Result<()> {
             expect(page.locator("#install pre"))
                 .to_contain_text("tag = \"v0.1.0\"")
                 .await?;
-            shoot(page, &steps.join("05.png"), None).await
+            shoot(page, &steps.join("05.png"), None).await?;
+
+            // The page's last requests, which the HAR would hold unanswered
+            // were the recording to stop now: the manifest, main's roadmap,
+            // and the walkthrough's first picture.
+            // The bar lists this release and main's build with no manifest,
+            // so the browser's own record says when that has been read.
+            page.wait_for_function(
+                "() => performance.getEntriesByType('resource')
+                    .some((entry) => entry.name.endsWith('/versions.json'))",
+                None,
+            )
+            .await
+            .context("the manifest is read")?;
+            expect(page.locator("#roadmap-current"))
+                .to_be_visible()
+                .await?;
+            let picture = page.locator("#walkthrough img").first();
+            picture.scroll_into_view_if_needed().await?;
+            picture
+                .evaluate::<()>("(picture) => picture.decode()", ())
+                .await
+                .context("the first picture loads")
         })
-        .await
+        .await?;
+        let failed = failed_requests(&receipts.join("run.har"))?;
+        ensure!(
+            failed.is_empty(),
+            "the HAR holds failed requests: {failed:?}"
+        );
+        Ok(())
     })
     .await;
     if walked.is_err() {
@@ -1158,4 +1233,40 @@ async fn a_visitor_s_walk_leaves_its_receipts_in_every_build() -> Result<()> {
         }
     }
     Ok(())
+}
+
+/// The page holds no receipt the walk does not leave, and misses none. The
+/// addresses have no leading slash, so each version shows its own.
+#[tokio::test]
+#[ignore = "needs the built site and Chromium; run with --run-ignored all after ./scripts/site.sh"]
+async fn the_page_shows_every_receipt_the_walk_leaves() -> Result<()> {
+    with_site("/pyle/dev/", "", async |page: &Page, _| {
+        let shown: Vec<String> = page
+            .evaluate(
+                "[...document.querySelectorAll('#walkthrough img, #receipts a[download]')]
+                    .map((e) => e.getAttribute('src') ?? e.getAttribute('href'))",
+                (),
+            )
+            .await
+            .context("read the page's receipts")?;
+        let left = RECEIPTS.map(|receipt| format!("receipts/{receipt}"));
+        ensure!(shown == left, "the page shows {shown:?}");
+        Ok(())
+    })
+    .await
+}
+
+#[tokio::test]
+#[ignore = "needs the built site and Chromium; run with --run-ignored all after ./scripts/site.sh"]
+async fn the_walkthrough_s_code_is_highlighted() -> Result<()> {
+    with_site("/pyle/dev/", "", async |page: &Page, _| {
+        expect(
+            page.locator("#walkthrough .pyle-step pre > .pyle-token-function")
+                .first(),
+        )
+        .to_have_text("goto")
+        .await
+        .context("the first call of the first step is a token")
+    })
+    .await
 }

@@ -2015,6 +2015,7 @@ dependencies = [
  "playwright-rs",
  "pyle",
  "pyle-cli",
+ "serde_json",
  "tempfile",
  "tokio",
  "tower-http",
