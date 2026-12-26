@@ -1,6 +1,5 @@
 //! Names the commit a binary was built from in `--version`, for every build
-//! but the release. pyle has no releases, so a site's deploy log names the
-//! pyle commit it ran.
+//! but a release's, so a site's deploy log names the pyle it ran.
 
 fn main() {
     build_commit::emit(&build_commit::Options {

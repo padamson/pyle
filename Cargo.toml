@@ -15,7 +15,7 @@ rust-version = "1.95"
 license = "MIT OR Apache-2.0"
 repository = "https://github.com/padamson/pyle"
 authors = ["Paul Adamson"]
-# Consumed through git, pinned to a SHA; not released to crates.io.
+# Consumed through git, pinned to a SHA or a tag; not on crates.io.
 publish = false
 
 [workspace.lints.rust]

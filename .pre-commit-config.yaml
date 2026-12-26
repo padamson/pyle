@@ -155,8 +155,8 @@ repos:
   #
   # sibling-reqs: a publishable crate that requires a workspace sibling at
   # anything but the sibling's full current version otherwise fails only
-  # on the release tag. The Lint job and `release.yml` run it too. Needs
-  # jq on PATH. No-op while every crate is `publish = false`.
+  # on the release tag. The Lint job runs it too. Needs jq on PATH.
+  # No-op while every crate is `publish = false`.
   - repo: https://github.com/padamson/rust-ci-workflows
     rev: 89ca2bda276c0afac57ae84c5354eb3e981c95e8  # frozen: v0.5.0
     hooks:

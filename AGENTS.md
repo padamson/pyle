@@ -8,8 +8,8 @@ arrangement, and settings on each component; a section a site needs and
 pyle lacks is built here. Each component gets theoria stories and leptotes
 tests, and each design term it brings in (hero, palette, chevron) is
 defined in its type's rustdoc, in the README's Terms list, and in the
-skill's. Sites take pyle through git, pinned to a commit, and it is not
-published to crates.io.
+skill's. Sites take pyle through git, pinned to a commit or a release's
+tag, and it is not published to crates.io.
 
 The workspace has one crate per job:
 
@@ -306,10 +306,28 @@ that step is not a no-op (`pyle-core` has one at the top of its
 
 ## Releases
 
-pyle is `publish = false` and has no releases: sites depend on it through
-git, pinned to a commit SHA, and that SHA is the version. `release.yml`
-stays from the template so `scripts/github-settings.sh` can build the
-release-tag ruleset and the `release` environment from it, but a tag
-fails its first job, since no publishable crate matches. Publishing any
-part of pyle (the version switcher is the likely one) is a separate
-decision, and it starts by removing `publish = false`.
+pyle releases in git and not on crates.io (`publish = false`): a `vX.Y.Z`
+tag, and a GitHub Release whose notes are the CHANGELOG's section for that
+version. A site pins a commit SHA or a release's tag. There are no
+releases yet. `v0.1.0`, the first, waits for pyle to take theoria and
+leptotes from crates.io, since `pyle::stories_for` returns a theoria type.
+
+To release X.Y.Z:
+
+1. Set the version in the root `Cargo.toml` (every crate inherits it), and
+   bring both lockfiles along, since CI builds with `--locked`:
+   `cargo update --workspace && cargo update --workspace --manifest-path
+   crates/pyle-e2e/Cargo.toml`.
+2. In `CHANGELOG.md`, rename `## [Unreleased]` to `## [X.Y.Z] - YYYY-MM-DD`
+   under a fresh `## [Unreleased]`, and update the links at the bottom.
+3. Commit, push, and wait for `main`'s CI.
+4. Tag that commit and push the tag:
+   `git tag vX.Y.Z && git push origin vX.Y.Z`. The repo's releases are
+   immutable, so once the release exists its tag can't move.
+
+`release.yml` runs on the tag. It fails at once if the tag is not pyle's
+version or the CHANGELOG has no notes for it, then runs all of `test.yml`
+and the supply-chain checks, and creates the release last. Publishing any
+part of pyle to crates.io (the version switcher is the likely one) is a
+separate decision. It starts by removing `publish = false`, and
+rust-project-template's `release.yml` has the jobs for it.

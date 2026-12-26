@@ -5,4 +5,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+First release. The [README](https://github.com/padamson/pyle#readme) has
+the details of each.
+
+### Added
+
+- `pyle`: Leptos components for a project's landing page
+- `pyle-cli`: the `pyle` binary, which deploys a site one folder per
+  version, draws its brand's files, and checks its roadmap
+- `pyle-highlight`: highlights a site's code snippets at build time
+- `pyle-core`: the version and roadmap types the others share
+- `padamson/pyle/deploy`: a GitHub Action that deploys one version of a site
+
 [Unreleased]: https://github.com/padamson/pyle/commits/main

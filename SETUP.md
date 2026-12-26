@@ -108,13 +108,12 @@ classic omission) means a bump merges with that job red.
 
 The `supply-chain /` and `mutation /` prefixes are the calling jobs in
 `security.yml`; the jobs themselves live in `padamson/rust-ci-workflows`.
-`semver-preview / Semver preview` stays off the list. It is the early
-warning for the release's semver gate, and on 0.x a deliberate breaking change turns it
-red until the release that bumps the version, which would block every
-merge in between. `dependabot-auto-merge.yml`'s three jobs, `Hold a PR
-that edits this workflow`, `Turn off auto-merge on a held PR`, and `Enable
-auto-merge`, stay off too: they run only on PRs, so they never report on
-`main`'s HEAD, which the script waits on (below). The hold's red, or the
+`semver-preview / Semver preview` stays off the list. It compares a crate
+with its latest crates.io release, and pyle has none.
+`dependabot-auto-merge.yml`'s three jobs, `Hold a PR that edits this
+workflow`, `Turn off auto-merge on a held PR`, and `Enable auto-merge`,
+stay off too: they run only on PRs, so they never report on `main`'s HEAD,
+which the script waits on (below). The hold's red, or the
 turn-off's, is what marks a PR you merge by hand (Dependabot auto-merge,
 below).
 
@@ -140,44 +139,28 @@ at once.
 A tag ruleset named `release tags` restricts creation, update and
 deletion of release tags, with the Repository admin role as the only
 bypass. The merge App's token can push a tag, a tag pushed with it starts
-`release.yml` (one pushed with `GITHUB_TOKEN` would not), and the release
-publishes through Trusted Publishing, so without the ruleset a leaked App
-key could release any commit by tagging it. It covers every pattern under
-`on.push.tags` in `release.yml`. Your own `git push origin main --tags`
-still works through the admin bypass.
+`release.yml` (one pushed with `GITHUB_TOKEN` would not), so without the
+ruleset a leaked App key could release any commit by tagging it. It covers
+every pattern under `on.push.tags` in `release.yml`. Your own push of a
+tag still works through the admin bypass.
 
 ### Release environment
 
-`release.yml`'s publish job runs in an environment named `release`, and
-the script lets only tags matching `on.push.tags` deploy to it (no
-branches). The crates.io trusted publisher checks the repository and the
-workflow's filename, not the ref a run came from, and the App's Workflows
-permission lets it push a branch carrying its own `release.yml`, one that
-runs on that push or on a tag the ruleset does not cover. Without the
-environment, that run could mint a publish token. With it, the run either
-names the environment and its deployment policy refuses it, or leaves the
-environment out and gets a token crates.io refuses, because the publisher
-names `release` (crates.io Trusted Publishing, below). The App can change
-neither the environment nor the ruleset: both need admin. Name the
-environment in the publisher only once the script reports it `ok`: a run
-that names an environment GitHub does not have creates it open to every
-branch.
-
-To approve each publish by hand, add required reviewers to the
-environment (**Settings > Environments > release**). The script keeps
-reviewers and a wait timer set there.
+`release.yml`'s last job, which creates the GitHub Release, runs in an
+environment named `release`, and the script lets only tags matching
+`on.push.tags` deploy to it (no branches). To approve each release by
+hand, add required reviewers to the environment (**Settings >
+Environments > release**). The script keeps reviewers and a wait timer set
+there. If pyle ever publishes to crates.io, its trusted publisher names
+this environment too, so a run from a branch can't get a publish token.
 
 ### Immutable releases
 
-The script turns on immutable releases. A published release then takes
-no new assets and loses none, and its tag can't be moved or deleted, so
-an archive someone downloaded and verified against its attestation stays
-the one at that URL. `release.yml` is built for this: each build job
-uploads its archive as a workflow artifact, and one `release` job, after
-the crates.io publish, creates the release with all of them attached. If
-you change `release.yml`, keep that shape. A workflow in which each build
-job attaches its own archive breaks under the setting: the first job to
-finish publishes the release, and every later upload is refused.
+The script turns on immutable releases. A published release's tag can't be
+moved or deleted, so a site that pins the tag keeps the commit it was
+tested with, and the release takes no new files. `release.yml` attaches
+none, and creates the release last, once every check has passed on the
+tag.
 
 ### Dependabot auto-merge
 
@@ -222,46 +205,6 @@ The script turns on private vulnerability reporting, Dependabot alerts,
 Dependabot security updates, CodeQL default setup, secret scanning, and
 push protection. Issues stay on, since the advisory monitor files its
 tracking issue there.
-
-### crates.io Trusted Publishing
-
-The release workflow publishes with a short-lived token minted from
-GitHub's OIDC identity for this repo and this workflow. There is no
-`CARGO_REGISTRY_TOKEN` secret to create, leak, or rotate.
-
-- [ ] On crates.io, for your crate: **Settings > Trusted Publishing > Add a GitHub publisher** with owner `OWNER`, repository `REPO`, workflow `release.yml`, and environment `release` (Release environment, above).
-
-  A crate that has never been published has no settings page yet. Publish
-  the first version from your machine with a token scoped to
-  `publish-new`, then add the trusted publisher and revoke the token; every
-  later release goes through the workflow.
-
-  If the publisher is missing or misnamed, the `Authenticate to crates.io`
-  step fails and the run is red. That is the intended signal. The workflow
-  has no "skip if not configured" path and no `continue-on-error` on the
-  publish, because both turn a broken release into a green run with no
-  crate.
-
-- [ ] On the same page, tick **Require trusted publishing for all new
-  versions**. The `release` environment and the tag ruleset limit only
-  the tokens this workflow mints. Until the box is ticked, any crates.io
-  API token with publish scope for the crate (one left on a laptop, in an
-  old CI secret, or leaked) still publishes, and ticking it is what makes
-  revoking the first-publish token stick. The cost: a hand `cargo
-  publish` now needs the box unticked first, and ticked again after.
-
-- [ ] Once the crate is on crates.io, tell cargo-vet it is this repo's own
-  code. From the first publish on, `cargo vet` matches the path crate to
-  the published version and fails every push ("non-crates.io-fetched
-  packages match published crates.io versions") until the crate has a
-  policy, and so does the vet gate on its release tag. Add to
-  `supply-chain/config.toml`, once per published crate, and tag the
-  commit that adds it, not the one you published from:
-
-  ```toml
-  [policy.<crate>]
-  audit-as-crates-io = false
-  ```
 
 ## Local setup
 
@@ -503,21 +446,7 @@ a proc-macro crate, a separate binary), not before.
 3. `.cargo/mutants.toml`: `examine_globs = ["crates/*/src/**/*.rs"]`.
    `deny.toml` already allows versionless path deps between private
    workspace members.
-4. `release.yml` semver-checks and publishes every crate whose `publish`
-   is not `false`, each at its own version, skipping a version already on
-   crates.io. If one crate depends on another, replace the publish step's
-   `cargo metadata` list with the crates in dependency order, since cargo
-   resolves each from crates.io. Each published crate needs its own
-   trusted-publisher entry, naming environment `release` like the first,
-   and its own `audit-as-crates-io = false` policy. A `v*` tag releases
-   every publishable crate whose version is not yet on crates.io; the
-   tag's version has to match at least one of them, and it names the
-   archives and picks the CHANGELOG section for the release notes. Each
-   crate at the tag's version must require its workspace siblings at
-   their full current versions (`version = "0.4.1"`, not `"0.4"`), or the
-   release fails before it builds. A crate new to the workspace is published by hand once,
-   like the first, before its trusted publisher can exist.
-5. Run `cargo nextest run --workspace`, `cargo clippy --all-targets
+4. Run `cargo nextest run --workspace`, `cargo clippy --all-targets
    --all-features -- -D warnings`, `cargo deny --workspace check bans
    licenses sources`, `prek run cargo-lockpatrol --all-files`, and
    `./scripts/mutants.sh --working --list` before committing; the last
@@ -527,13 +456,9 @@ a proc-macro crate, a separate binary), not before.
 
 Only run this after every box above is checked and your first feature PR has merged.
 
-1. Promote `## [Unreleased]` in `CHANGELOG.md` to `## [X.Y.Z] - YYYY-MM-DD` (use today's date); leave a fresh `## [Unreleased]` above it for future work.
-2. Update the compare links at the bottom of `CHANGELOG.md`:
-   - Change `[Unreleased]` to `https://github.com/OWNER/REPO/compare/vX.Y.Z...HEAD`.
-   - Add `[X.Y.Z]: https://github.com/OWNER/REPO/releases/tag/vX.Y.Z`.
-3. Update the version in `Cargo.toml` to `X.Y.Z`.
-4. Remove this file and the settings script, which you won't need again,
-   and the "GitHub settings" bullet under `## Manual checks` in
+1. Follow AGENTS.md, "Releases", up to the commit.
+2. In that commit, remove this file and the settings script, which you
+   won't need again, and the "GitHub settings" bullet under `## Manual checks` in
    `AGENTS.md`, which runs the script:
    `git rm SETUP.md scripts/github-settings.sh`. Then check that nothing
    left in the tree points at either one. This prints nothing when
@@ -542,14 +467,9 @@ Only run this after every box above is checked and your first feature PR has mer
    ```bash
    git grep -n -e SETUP -e github-settings -- ':!CHANGELOG.md'
    ```
-5. Commit, tag, push:
+3. Finish the steps in AGENTS.md, and watch the Release workflow. A pass is
+   a GitHub Release for the tag with the CHANGELOG's notes on it, and this
+   printing `pyle X.Y.Z` with no commit after it:
    ```bash
-   git add -u
-   git commit -m "Release vX.Y.Z"
-   git tag vX.Y.Z
-   git push origin main --tags
-   ```
-6. Watch the Release workflow. On success, verify end-to-end:
-   ```bash
-   cargo install <crate> && <crate> --version
+   cargo install --locked --git https://github.com/padamson/pyle --tag vX.Y.Z pyle-cli && pyle --version
    ```

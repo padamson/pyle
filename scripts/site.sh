@@ -3,8 +3,8 @@
 #
 #   ./scripts/site.sh    # target/site/dev, target/site/v0.1.0, target/site/v0.2.0
 #
-# pyle has no releases, so 0.1.0 and 0.2.0 are fixtures: two releases, so
-# that one is older than the other. Each build is made for the folder it is
+# 0.1.0 and 0.2.0 are fixtures, whatever pyle has released: two releases,
+# so that one is older than the other. Each build is made for the folder it is
 # deployed to under `/pyle/` (GitHub project Pages), and `SITE_VERSION` names
 # the snapshot the page says it is. Needs Trunk and the
 # wasm32-unknown-unknown target.

@@ -358,9 +358,9 @@ fix_environment() {
 }
 
 # --- Immutable releases -------------------------------------------------------
-# release.yml attaches every archive in the one call that publishes the
-# release, which is what lets this be on. GitHub applies the PUT a moment
-# after it returns, so a read straight after it can still say off.
+# release.yml attaches no files, so nothing needs a release to stay open.
+# GitHub applies the PUT a moment after it returns, so a read straight
+# after it can still say off.
 check_immutable_releases() {
   local out
   out=$(gh api "repos/$repo/immutable-releases" --jq .enabled 2>&1) || { detail=$out; return 2; }
