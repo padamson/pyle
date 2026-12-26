@@ -8,7 +8,7 @@ use std::path::PathBuf;
 use anyhow::{Context, Result};
 use axum::Router;
 use playwright_rs::LaunchOptions;
-use playwright_rs::protocol::{Page, Playwright};
+use playwright_rs::protocol::{Browser, Page, Playwright};
 
 /// The repository's `target/`, where the gallery and the site are built.
 pub fn target_dir() -> PathBuf {
@@ -31,11 +31,25 @@ pub async fn serve(app: Router) -> Result<String> {
 /// Runs `body` on a new page in Chromium, with `init` run in the page
 /// before any of its own scripts, and closes the browser whether or not
 /// `body` passed.
+pub async fn with_page(init: &str, body: impl AsyncFnOnce(&Page) -> Result<()>) -> Result<()> {
+    with_browser(async |browser: &Browser| {
+        let page = browser.new_page().await.context("new page")?;
+        if !init.is_empty() {
+            page.add_init_script(init)
+                .await
+                .context("add the init script")?;
+        }
+        body(&page).await
+    })
+    .await
+}
+
+/// Runs `body` on a Chromium, and closes it whether or not `body` passed.
 ///
 /// `PYLE_E2E_SINGLE_PROCESS` runs Chromium as one process, for a macOS
 /// sandbox that refuses the Mach port its child processes find it by. CI
 /// leaves it unset, since Chromium does not support the mode for real use.
-pub async fn with_page(init: &str, body: impl AsyncFnOnce(&Page) -> Result<()>) -> Result<()> {
+pub async fn with_browser(body: impl AsyncFnOnce(&Browser) -> Result<()>) -> Result<()> {
     let pw = Playwright::launch().await.context("launch playwright")?;
     let mut options = LaunchOptions::new();
     if std::env::var_os("PYLE_E2E_SINGLE_PROCESS").is_some() {
@@ -46,16 +60,7 @@ pub async fn with_page(init: &str, body: impl AsyncFnOnce(&Page) -> Result<()>) 
         .launch_with_options(options)
         .await
         .context("launch chromium")?;
-    let result = async {
-        let page = browser.new_page().await.context("new page")?;
-        if !init.is_empty() {
-            page.add_init_script(init)
-                .await
-                .context("add the init script")?;
-        }
-        body(&page).await
-    }
-    .await;
+    let result = body(&browser).await;
     let closed = browser.close().await.context("close browser");
     result.and(closed)
 }

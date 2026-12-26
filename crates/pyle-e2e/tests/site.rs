@@ -11,9 +11,15 @@
 
 mod common;
 
+use std::fs;
+use std::path::{Path, PathBuf};
+
 use anyhow::{Context, Result, ensure};
 use axum::Router;
-use playwright_rs::protocol::{ColorScheme, EmulateMediaOptions, Page, Viewport};
+use playwright_rs::protocol::{
+    Animations, Browser, ColorScheme, EmulateMediaOptions, HarContent, Page, ScreenshotOptions,
+    StartHarOptions, TracingStartOptions, TracingStopOptions, Viewport,
+};
 use playwright_rs::{expect, expect_page};
 use pyle::{DEFAULT_DEV_NOTICE, Prefix, Snapshot};
 use tempfile::TempDir;
@@ -43,8 +49,13 @@ const KEYWORD: &str = "rgb(207, 34, 46)";
 /// The site, deployed into a fresh folder with pyle-cli, which writes
 /// `versions.json` and the root redirect.
 fn deploy() -> Result<TempDir> {
+    deploy_of(&SNAPSHOTS)
+}
+
+/// [`deploy`] with only `snapshots` in it.
+fn deploy_of(snapshots: &[(&str, &str)]) -> Result<TempDir> {
     let site = TempDir::new().context("create the site folder")?;
-    for (folder, snapshot) in SNAPSHOTS {
+    for (folder, snapshot) in snapshots {
         let build = common::target_dir().join("site").join(folder);
         ensure!(
             build.join("index.html").exists(),
@@ -946,4 +957,205 @@ async fn a_release_whose_main_roadmap_is_not_a_roadmap_does_not_call_its_own_mai
         does_not_call_it_main_s,
     )
     .await
+}
+
+/// Where the build in `folder` holds its receipts, the files the walk below
+/// left.
+fn receipts_of(folder: &str) -> PathBuf {
+    common::target_dir()
+        .join("site")
+        .join(folder)
+        .join("receipts")
+}
+
+/// The snapshots the walk's site holds. Its screenshots go on pyle's page,
+/// so there is no 0.2.0, which pyle has not released.
+const WALKED: [(&str, &str); 2] = [("v0.1.0", "0.1.0"), ("dev", "dev")];
+
+/// The walk's receipts: what the page showed at each step, then the trace,
+/// the requests, and the accessibility tree of main's page.
+const RECEIPTS: [&str; 8] = [
+    "steps/01.png",
+    "steps/02.png",
+    "steps/03.png",
+    "steps/04.png",
+    "steps/05.png",
+    "trace.zip",
+    "run.har",
+    "aria-snapshot.txt",
+];
+
+/// The walk's window: about the shape of a step panel's image, and narrow
+/// enough that the bar's words can be read once the panel shrinks it.
+const WALK_WINDOW: Viewport = Viewport {
+    width: 720,
+    height: 405,
+};
+
+/// Writes a screenshot to `file` with the page's animations finished: of
+/// the window, or of the element `of` finds.
+async fn shoot(page: &Page, file: &Path, of: Option<&str>) -> Result<()> {
+    let options = ScreenshotOptions::builder()
+        .animations(Animations::Disabled)
+        .build();
+    let image = match of {
+        Some(selector) => page.locator(selector).screenshot(options).await,
+        None => page.screenshot(options).await,
+    }
+    .with_context(|| format!("take {}", file.display()))?;
+    fs::write(file, image).with_context(|| format!("write {}", file.display()))
+}
+
+/// Runs `body` on a new page of `browser`, recorded: its trace and its
+/// requests go into `receipts`, whether or not `body` passed.
+async fn recorded(
+    browser: &Browser,
+    receipts: &Path,
+    body: impl AsyncFnOnce(&Page) -> Result<()>,
+) -> Result<()> {
+    let file = |name: &str| receipts.join(name).to_string_lossy().into_owned();
+    let context = browser.new_context().await.context("new context")?;
+    let tracing = context.tracing().await.context("the context's tracing")?;
+    tracing
+        .start(
+            TracingStartOptions::default()
+                .name("pyle's landing page")
+                .screenshots(true)
+                .snapshots(true),
+        )
+        .await
+        .context("start the trace")?;
+    // Without the bodies, which would hold the site's wasm once per build
+    // opened.
+    tracing
+        .start_har(
+            file("run.har"),
+            StartHarOptions::default().content(HarContent::Omit),
+        )
+        .await
+        .context("start the HAR")?;
+    let result = async {
+        let page = context.new_page().await.context("new page")?;
+        body(&page).await
+    }
+    .await;
+    let har = tracing.stop_har().await.context("write the HAR");
+    let trace = tracing
+        .stop(TracingStopOptions::default().path(file("trace.zip")))
+        .await
+        .context("write the trace");
+    result.and(har).and(trace)
+}
+
+/// Puts the receipts in every build `scripts/site.sh` made. The other
+/// tests may be copying those builds, so each file is copied beside
+/// `receipts` first and renamed into place, whole or not there at all.
+fn publish(receipts: &Path) -> Result<()> {
+    let staged = receipts.join("staged");
+    for (folder, _) in SNAPSHOTS {
+        for receipt in RECEIPTS {
+            let to = receipts_of(folder).join(receipt);
+            let within = to.parent().context("a receipt is in a folder")?;
+            fs::create_dir_all(within).with_context(|| format!("create {}", within.display()))?;
+            fs::copy(receipts.join(receipt), &staged).with_context(|| format!("copy {receipt}"))?;
+            fs::rename(&staged, &to).with_context(|| format!("write {}", to.display()))?;
+        }
+    }
+    Ok(())
+}
+
+/// One visit to main's page: how to install pyle and deploy with it, what
+/// the roadmap proves, the dark palette, and the newest release. The walk
+/// leaves the receipts that a deployed page shows, so it is one test of
+/// several steps. The first and last screenshots show the bar, not the
+/// install line checked there, whose end the walk's window would cut off.
+#[tokio::test]
+#[ignore = "needs the built site and Chromium; run with --run-ignored all after ./scripts/site.sh"]
+async fn a_visitor_s_walk_leaves_its_receipts_in_every_build() -> Result<()> {
+    let head = head()?;
+    let (_site, origin) = serve(deploy_of(&WALKED)?).await?;
+    let folder = TempDir::new_in(common::target_dir()).context("create the receipts folder")?;
+    let receipts = folder.path();
+    let steps = receipts.join("steps");
+    fs::create_dir(&steps).context("create the steps folder")?;
+
+    let walked = common::with_browser(async |browser: &Browser| {
+        recorded(browser, receipts, async |page: &Page| {
+            page.set_viewport_size(WALK_WINDOW).await?;
+
+            page.goto(&format!("{origin}/pyle/dev/"), None).await?;
+            expect(page.locator(".pyle-version-notice"))
+                .to_contain_text(DEFAULT_DEV_NOTICE)
+                .await?;
+            // The notice is there before the manifest is read, its link after.
+            expect(page.locator("#version-switcher a"))
+                .to_have_attribute("href", "/pyle/v0.1.0/")
+                .await?;
+            expect(page.locator("#install pre"))
+                .to_contain_text(&format!("rev = \"{head}\""))
+                .await?;
+            shoot(page, &steps.join("01.png"), None).await?;
+            let tree = page.aria_snapshot(None).await.context("read the tree")?;
+            fs::write(receipts.join("aria-snapshot.txt"), tree).context("write the tree")?;
+
+            page.locator("#deploy [data-lang='GitHub Actions']")
+                .click(None)
+                .await?;
+            expect(page.locator("#deploy [role=tabpanel]"))
+                .to_contain_text(&format!("padamson/pyle/deploy@{head}"))
+                .await?;
+            shoot(page, &steps.join("02.png"), Some("#deploy")).await?;
+
+            page.locator("#roadmap [data-criteria-button]")
+                .first()
+                .click(None)
+                .await?;
+            let criteria = page.locator("#roadmap [role=dialog]:popover-open");
+            expect(criteria.locator(".pyle-roadmap-test").first())
+                .to_contain_text(".rs::")
+                .await?;
+            shoot(page, &steps.join("03.png"), None).await?;
+
+            criteria
+                .locator("[aria-label='Close criteria']")
+                .click(None)
+                .await?;
+            ask_for_dark(page).await?;
+            expect(page.locator(".pyle-page"))
+                .to_have_css("background-color", DARK_PAGE)
+                .await?;
+            expect(criteria).to_have_count(0).await?;
+            shoot(page, &steps.join("04.png"), None).await?;
+
+            page.locator("#version-switcher a").click(None).await?;
+            expect_page(page)
+                .to_have_url(&format!("{origin}/pyle/v0.1.0/"))
+                .await?;
+            expect(page.locator("#version-select"))
+                .to_have_value("0.1.0")
+                .await?;
+            expect(page.locator("#install pre"))
+                .to_contain_text("tag = \"v0.1.0\"")
+                .await?;
+            shoot(page, &steps.join("05.png"), None).await
+        })
+        .await
+    })
+    .await;
+    if walked.is_err() {
+        let kept = folder.keep();
+        return walked.with_context(|| format!("the walk's trace is in {}", kept.display()));
+    }
+    publish(receipts)?;
+
+    for (folder, _) in SNAPSHOTS {
+        for receipt in RECEIPTS {
+            let file = receipts_of(folder).join(receipt);
+            let size = fs::metadata(&file)
+                .with_context(|| format!("{} was not left", file.display()))?
+                .len();
+            ensure!(size > 0, "{} is empty", file.display());
+        }
+    }
+    Ok(())
 }

@@ -56,7 +56,10 @@ The workspace has one crate per job:
 
 `crates/pyle-e2e` sits outside the workspace with its own `Cargo.lock`:
 the browser tests, which drive Chromium with playwright-rs. `site.rs`
-deploys the site's snapshots with pyle-cli and tests them, `layers.rs`
+deploys the site's snapshots with pyle-cli and tests them, and its walk
+through main's page and v0.1.0's leaves receipts (a screenshot per step,
+a trace, a HAR, the accessibility tree) in each build's `receipts/`,
+until `scripts/site.sh` builds it again, `layers.rs`
 tests the cascade between a site's stylesheet and pyle's on static pages
 (two of them built by Tailwind and committed under `tests/fixtures/`), and
 `gallery.rs` checks that every story renders with pyle's styles, that
