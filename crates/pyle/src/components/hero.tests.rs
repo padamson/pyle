@@ -7,7 +7,7 @@ use leptotes::Dom;
 use super::{Badge, Hero, HeroNote, HeroTagline, Shows};
 use crate::components::hero_stories::RELEASE;
 use crate::components::test_support::badges_drawn;
-use crate::{Brand, LandingPage, Snapshot};
+use crate::{Brand, Glyph, LandingPage, Snapshot};
 
 /// Whether a badge that `shows` is drawn on main's build, on a release,
 /// and with no build known, in that order.
@@ -33,7 +33,8 @@ fn a_badge_for_a_release_shows_only_on_one() {
 /// A brand for the hero to open with.
 const BRAND: Brand = Brand {
     name: "pyle",
-    mark: "M3 3h18v18H3z",
+    mark: Glyph::Path("M3 3h18v18H3z"),
+    small_mark: None,
     mark_size: "1em",
     class: "",
     wordmark: &[],

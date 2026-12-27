@@ -26,9 +26,9 @@ use playwright_rs::expect;
 use playwright_rs::protocol::{AriaRole, GetByRoleOptions, Page, Viewport};
 use pyle::{
     Brand, ButtonLink, Callout, Card, CardFoot, CardGrid, CodeBlock, CodeTabs, Columns,
-    FeatureCard, FeatureLinks, Figure, Footer, FooterLink, Hero, HeroNote, HeroTagline, Icon,
-    LandingPage, Lockup, Pill, Prefix, Prose, Receipt, RoadmapBoard, Section, Shows, Snapshot,
-    Step, StepPanel, Theme, Version, VersionBar, WordmarkPart, icons, roadmap,
+    FeatureCard, FeatureLinks, Figure, Footer, FooterLink, Glyph, Hero, HeroNote, HeroTagline,
+    Icon, LandingPage, Lockup, Pill, Prefix, Prose, Receipt, RoadmapBoard, Section, Shows,
+    Snapshot, Step, StepPanel, Theme, Version, VersionBar, WordmarkPart, icons, roadmap,
 };
 
 /// The site's utility on the bar, in Tailwind's arbitrary-value form so
@@ -165,18 +165,21 @@ const MENU_ARROW: &str = ".pyle-version-menu > .pyle-icon";
 /// A brand of two parts, the first in the accent.
 const BRAND: Brand = Brand {
     name: "Project name",
-    mark: icons::BOX,
+    mark: Glyph::Path(icons::BOX),
+    small_mark: None,
     mark_size: "1.25em",
     class: "",
     wordmark: &[
         WordmarkPart {
             text: "Project",
             class: "",
+            axes: &[],
             accent: true,
         },
         WordmarkPart {
             text: "name",
             class: "",
+            axes: &[],
             accent: false,
         },
     ],

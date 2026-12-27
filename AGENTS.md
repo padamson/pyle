@@ -14,8 +14,9 @@ tag, and it is not published to crates.io.
 The workspace has one crate per job:
 
 - `crates/pyle-core`: what a version is, which one is newest, and
-  the `versions.json` shape, and the `roadmap.json` shape with the checks
-  on it that read no file. No Leptos and no filesystem, so it builds
+  the `versions.json` shape, the `roadmap.json` shape with the checks
+  on it that read no file, and `Gate`, which draws a brand's mark from
+  settings. No Leptos and no filesystem, so it builds
   for the browser and for the CLI alike. It holds only what the
   components share with a build-time tool: the CLI, or a site's
   `build.rs`.
@@ -53,6 +54,8 @@ The workspace has one crate per job:
   lines pin. Its `csr`
   feature is on in Trunk's build and off in a plain workspace build, so
   `cargo nextest run` tests pyle with no Leptos runtime turned on.
+- `brand/`: pyle's wordmark stylesheet and its font, which `theoria.toml`
+  loads into the gallery. Its README says how the font was cut.
 - `tools/gallery`: the theoria CLI, built in the workspace so it comes
   from the theoria commit `Cargo.lock` holds for the stories. `cargo
   theoria` (an alias in `.cargo/config.toml`) runs it.

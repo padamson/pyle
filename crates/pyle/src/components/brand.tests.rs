@@ -3,25 +3,46 @@
 
 use leptos::prelude::*;
 
-use super::{Brand, Lockup, Mark, Wordmark, WordmarkPart};
+use super::{Brand, Gate, Glyph, Lockup, Mark, Wordmark, WordmarkPart};
 use crate::components::test_support::{accessibility, declarations};
+
+/// A mark given as path data.
+const SQUARE: &str = "M3 3h18v18H3z";
+
+/// A mark given as settings.
+const GATE: Gate = Gate {
+    post: 4.0,
+    taper: 1.0,
+    capital: 0.5,
+    flutes: 1,
+    flute: 1.0,
+    lintel: 3.0,
+    dentils: 5,
+    overhang: 1.0,
+    arch: 0.0,
+    gap: 0.0,
+    corner: 0.0,
+};
 
 /// A brand with a face of its own on the wordmark and on each part, its
 /// first part in the accent.
 const BRAND: Brand = Brand {
     name: "asbuilt",
-    mark: "M3 3h18v18H3z",
+    mark: Glyph::Path(SQUARE),
+    small_mark: None,
     mark_size: "1.25em",
     class: "wordmark",
     wordmark: &[
         WordmarkPart {
             text: "AS",
             class: "wordmark-as",
+            axes: &[],
             accent: true,
         },
         WordmarkPart {
             text: "BUILT",
             class: "wordmark-built",
+            axes: &[],
             accent: false,
         },
     ],
@@ -36,11 +57,13 @@ const PLAIN_BRAND: Brand = Brand {
         WordmarkPart {
             text: "CQA",
             class: "",
+            axes: &[],
             accent: true,
         },
         WordmarkPart {
             text: "grader",
             class: "",
+            axes: &[],
             accent: false,
         },
     ],
@@ -57,9 +80,46 @@ fn a_mark_draws_the_brand_s_path() {
             dom.count(":scope > svg.pyle-icon"),
             dom.find("svg > path").attr("d"),
         ),
-        (1, Some(BRAND.mark)),
+        (1, Some(SQUARE)),
         "{dom}"
     );
+}
+
+#[test]
+fn a_mark_given_as_settings_is_drawn_from_them() {
+    let brand = Brand {
+        mark: Glyph::Gate(GATE),
+        ..BRAND
+    };
+    let dom = leptotes::dom(|| view! { <Mark brand /> <Lockup brand /> });
+    let drawn = GATE.path();
+    assert_eq!(
+        dom.attrs("svg > path", "d"),
+        [Some(drawn.as_str()); 2],
+        "{dom}"
+    );
+}
+
+#[test]
+fn only_a_mark_asked_for_small_is_the_brand_s_small_mark() {
+    let brand = Brand {
+        small_mark: Some(Glyph::Path("M1 1h22v22H1z")),
+        ..BRAND
+    };
+    let dom = leptotes::dom(|| {
+        view! { <Mark brand /> <Mark brand small=true /> <Lockup brand /> }
+    });
+    assert_eq!(
+        dom.attrs("svg > path", "d"),
+        [Some(SQUARE), Some("M1 1h22v22H1z"), Some(SQUARE)],
+        "{dom}"
+    );
+}
+
+#[test]
+fn a_small_mark_of_a_brand_with_none_is_its_mark() {
+    let dom = leptotes::dom(|| view! { <Mark brand=BRAND small=true /> });
+    assert_eq!(dom.find("svg > path").attr("d"), Some(SQUARE), "{dom}");
 }
 
 #[test]
@@ -154,6 +214,39 @@ fn a_wordmark_is_an_image_named_by_the_brand() {
     );
 }
 
+#[test]
+fn a_part_s_axes_are_set_on_its_letters_alone() {
+    let brand = Brand {
+        wordmark: &[
+            WordmarkPart {
+                text: "py",
+                class: "",
+                axes: &[("wght", 700.0), ("FLAR", 62.5)],
+                accent: true,
+            },
+            WordmarkPart {
+                text: "le",
+                class: "",
+                axes: &[],
+                accent: false,
+            },
+        ],
+        ..BRAND
+    };
+    let dom = leptotes::dom(|| view! { <Wordmark brand /> });
+    assert_eq!(
+        dom.attrs(".pyle-wordmark > span", "style")
+            .into_iter()
+            .map(declarations)
+            .collect::<Vec<_>>(),
+        [
+            [r#"font-variation-settings: "wght" 700, "FLAR" 62.5"#].into(),
+            [].into()
+        ],
+        "{dom}"
+    );
+}
+
 // The lockup.
 
 #[test]
@@ -165,11 +258,7 @@ fn a_lockup_is_the_mark_then_the_wordmark() {
             dom.find(".pyle-lockup > svg > path").attr("d"),
             dom.texts(".pyle-wordmark > span"),
         ),
-        (
-            1,
-            Some(BRAND.mark),
-            vec!["AS".to_string(), "BUILT".to_string()]
-        ),
+        (1, Some(SQUARE), vec!["AS".to_string(), "BUILT".to_string()]),
         "{dom}"
     );
 }

@@ -2,6 +2,7 @@
 //! the wordmark alone, and the two side by side.
 
 use leptos::prelude::*;
+use pyle_core::Gate;
 
 use super::{Icon, classes, given};
 
@@ -19,28 +20,32 @@ pub(crate) const CSS: &str = include_str!("brand.css");
 /// pyle's layer outranks them where it sets its own.
 ///
 /// ```
-/// use pyle::{Brand, WordmarkPart};
+/// use pyle::{Brand, Glyph, WordmarkPart};
 ///
 /// const ASBUILT: Brand = Brand {
 ///     name: "asbuilt",
-///     mark: "M14.24 3.21L17.61 1.26L21.97 8.81L18.6 10.76z",
+///     mark: Glyph::Path("M14.24 3.21L17.61 1.26L21.97 8.81L18.6 10.76z"),
+///     small_mark: None,
 ///     mark_size: "1.25em",
 ///     class: "wordmark",
 ///     wordmark: &[
-///         WordmarkPart { text: "AS", class: "wordmark-as", accent: true },
-///         WordmarkPart { text: "BUILT", class: "wordmark-built", accent: false },
+///         WordmarkPart { text: "AS", class: "wordmark-as", axes: &[], accent: true },
+///         WordmarkPart { text: "BUILT", class: "wordmark-built", axes: &[("wght", 700.0)], accent: false },
 ///     ],
 ///     gap: "0.33em",
 /// };
 /// # let _ = ASBUILT;
 /// ```
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Brand {
     /// The project's name as a reader who cannot see the brand hears it.
     pub name: &'static str,
-    /// The mark: the brand's glyph, as SVG path data on a 24-unit square
-    /// (`viewBox="0 0 24 24"`), drawn in the color of the text around it.
-    pub mark: &'static str,
+    /// The mark: the brand's glyph, drawn in the color of the text around
+    /// it.
+    pub mark: Glyph,
+    /// A simpler mark for sizes at which the mark's detail blurs, such as
+    /// a favicon's. `None` is the mark at every size.
+    pub small_mark: Option<Glyph>,
     /// How tall the mark is beside the wordmark in a lockup, as a CSS
     /// length in `em`, so it follows the letters' size.
     pub mark_size: &'static str,
@@ -54,20 +59,41 @@ pub struct Brand {
     pub gap: &'static str,
 }
 
+/// What a brand's mark is drawn from, on a 24-unit square
+/// (`viewBox="0 0 24 24"`): path data, or settings that pyle draws the
+/// path from.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Glyph {
+    /// SVG path data, for a mark drawn elsewhere.
+    Path(&'static str),
+    /// A gate, drawn from its settings.
+    Gate(Gate),
+}
+
+impl Glyph {
+    /// The glyph as SVG path data.
+    pub fn path(&self) -> String {
+        match self {
+            Self::Path(path) => (*path).to_string(),
+            Self::Gate(gate) => gate.path(),
+        }
+    }
+}
+
 /// One run of a wordmark's letters, set in one face and one color, such as
 /// asbuilt's AS beside its BUILT.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-#[cfg_attr(
-    any(test, feature = "stories"),
-    derive(theoria::StoryArg),
-    story_arg(seed = WordmarkPart { text: "more", class: "", accent: false })
-)]
+#[derive(Clone, Copy, Debug, PartialEq)]
 pub struct WordmarkPart {
     /// The letters, as they are drawn.
     pub text: &'static str,
     /// The class the brand's stylesheet sets this part's face on. Blank,
     /// the part is in the wordmark's face.
     pub class: &'static str,
+    /// Each axis of a variable font the part sets, by its four-letter tag,
+    /// and its value, such as `("wght", 700.0)`. They replace
+    /// the stylesheet's `font-variation-settings` whole, so give every axis
+    /// the part needs. Empty, the stylesheet's stand.
+    pub axes: &'static [(&'static str, f64)],
     /// Drawn in the palette's `accent`, or else in its `text`.
     pub accent: bool,
 }
@@ -78,10 +104,10 @@ pub struct WordmarkPart {
 ///
 /// ```
 /// use leptos::prelude::*;
-/// use pyle::{Brand, Mark};
+/// use pyle::{Brand, Glyph, Mark};
 ///
 /// # const BRAND: Brand = Brand {
-/// #     name: "project-name", mark: "M3 3h18v18H3z", mark_size: "1em",
+/// #     name: "project-name", mark: Glyph::Path("M3 3h18v18H3z"), small_mark: None, mark_size: "1em",
 /// #     class: "", wordmark: &[], gap: "0.3em",
 /// # };
 /// # let _ = || {
@@ -96,11 +122,15 @@ pub fn Mark(
     /// 1.25em square, as an [`Icon`] is.
     #[prop(optional, into)]
     size: MaybeProp<String>,
+    /// Draws the brand's `small_mark`, where it has one.
+    #[prop(optional)]
+    small: bool,
     /// Classes for the `<svg>`, after pyle's own.
     #[prop(optional, into)]
     class: String,
 ) -> impl IntoView {
-    view! { <Icon path=brand.mark size label=brand.name class /> }
+    let glyph = brand.small_mark.filter(|_| small).unwrap_or(brand.mark);
+    view! { <Icon path=glyph.path() size label=brand.name class /> }
 }
 
 /// The wordmark: the project's name set in the brand's faces, its parts in
@@ -109,10 +139,10 @@ pub fn Mark(
 ///
 /// ```
 /// use leptos::prelude::*;
-/// use pyle::{Brand, Wordmark};
+/// use pyle::{Brand, Glyph, Wordmark};
 ///
 /// # const BRAND: Brand = Brand {
-/// #     name: "project-name", mark: "M3 3h18v18H3z", mark_size: "1em",
+/// #     name: "project-name", mark: Glyph::Path("M3 3h18v18H3z"), small_mark: None, mark_size: "1em",
 /// #     class: "", wordmark: &[], gap: "0.3em",
 /// # };
 /// # let _ = || {
@@ -136,10 +166,10 @@ pub fn Wordmark(
 ///
 /// ```
 /// use leptos::prelude::*;
-/// use pyle::{Brand, Lockup};
+/// use pyle::{Brand, Glyph, Lockup};
 ///
 /// # const BRAND: Brand = Brand {
-/// #     name: "project-name", mark: "M3 3h18v18H3z", mark_size: "1em",
+/// #     name: "project-name", mark: Glyph::Path("M3 3h18v18H3z"), small_mark: None, mark_size: "1em",
 /// #     class: "", wordmark: &[], gap: "0.3em",
 /// # };
 /// # let _ = || {
@@ -170,7 +200,7 @@ pub fn Lockup(
     };
     view! {
         <span class=classes("pyle-lockup", &class) role="img" aria-label=brand.name style=style>
-            <Icon path=brand.mark size=brand.mark_size />
+            <Icon path=brand.mark.path() size=brand.mark_size />
             {wordmark(brand, "", false)}
         </span>
     }
@@ -191,7 +221,7 @@ fn wordmark(brand: Brand, extra: &str, named: bool) -> impl IntoView + use<> {
             } else {
                 ""
             };
-            view! { <span class=classes(own, part.class)>{part.text}</span> }
+            view! { <span class=classes(own, part.class) style=variations(part.axes)>{part.text}</span> }
         })
         .collect_view();
     view! {
@@ -204,6 +234,16 @@ fn wordmark(brand: Brand, extra: &str, named: bool) -> impl IntoView + use<> {
             {parts}
         </span>
     }
+}
+
+/// The declaration that sets a variable font's `axes`, or `None` where there
+/// are none to set.
+fn variations(axes: &[(&str, f64)]) -> Option<String> {
+    let set: Vec<String> = axes
+        .iter()
+        .map(|(tag, value)| format!("\"{tag}\" {value}"))
+        .collect();
+    (!set.is_empty()).then(|| format!("font-variation-settings: {}", set.join(", ")))
 }
 
 #[cfg(test)]

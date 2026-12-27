@@ -47,6 +47,18 @@ impl Default for StorySite {
     }
 }
 
+impl StorySite {
+    /// The site pyle's own gallery shows where a story draws a brand: the
+    /// default's, under pyle's brand. [`Default`] keeps the sample brand,
+    /// so a site that has given none is not shown pyle's.
+    pub(crate) fn of_pyle() -> Self {
+        Self {
+            brand: brand_stories::PYLE,
+            ..Self::default()
+        }
+    }
+}
+
 /// pyle's styles under `theme`, then `children` on the theme's page color:
 /// the frame every story draws a section in. A story of a whole page uses
 /// [`crate::LandingPage`] instead.
@@ -172,7 +184,7 @@ pub(crate) fn sample_sections(site: StorySite) -> impl IntoView {
 
 /// Every component's stories, for pyle's own theoria gallery.
 pub fn stories() -> Stories {
-    landing_page_stories::for_site(StorySite::default())
+    landing_page_stories::for_site(StorySite::of_pyle())
         .into_iter()
         .chain(version_bar_stories::stories())
         .chain(hero_stories::stories())

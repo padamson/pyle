@@ -385,25 +385,28 @@ The site's build puts the files where the links point. An `href` with no
 leading slash is read against the page's own folder, so each version links
 the receipts deployed with it.
 
-A site's brand is a `Brand` `const`: its mark (SVG path data on a
-24-unit square), its wordmark as parts (each a run of letters with the
+A site's brand is a `Brand` `const`: its mark (a `Glyph` on a 24-unit
+square: SVG path data, or a gate drawn from its settings), its wordmark as parts (each a run of letters with the
 class the brand's stylesheet sets its face on, in the `accent` or in
 `text`), and how the two sit together in a lockup. `Mark` draws the mark
 alone, `Wordmark` the wordmark, and `Lockup` the two side by side, the
 mark in the `accent`. Each is one image named by the brand's `name`. The
 faces stay the brand's: the site loads its `brand/wordmark.css` and fonts
 in `index.html` (and in `theoria.toml` for its gallery), and pyle sets
-only the colors.
+only the colors, and a part's `axes` where its face is a variable font
+(its weight, `wght`, say). They replace the stylesheet's
+`font-variation-settings` whole, so a part gives every axis it needs.
 
 ```rust
 const BRAND: Brand = Brand {
     name: "asbuilt",
-    mark: include_str!("../../../brand/mark.path"),
+    mark: Glyph::Path(include_str!("../../../brand/mark.path")),
+    small_mark: None, // or a simpler mark for a favicon's size
     mark_size: "1.25em", // the mark's height beside the letters
     class: "wordmark",
     wordmark: &[
-        WordmarkPart { text: "AS", class: "wordmark-as", accent: true },
-        WordmarkPart { text: "BUILT", class: "wordmark-built", accent: false },
+        WordmarkPart { text: "AS", class: "wordmark-as", axes: &[], accent: true },
+        WordmarkPart { text: "BUILT", class: "wordmark-built", axes: &[("wght", 700.0)], accent: false },
     ],
     gap: "0.33em",
 };
@@ -411,24 +414,55 @@ const BRAND: Brand = Brand {
 view! { <Lockup brand=BRAND size="3rem" /> }
 ```
 
-To work on a brand, open "Brand/Playground" in pyle's gallery: it draws
-the lockup and the mark at a favicon's 16 pixels in light and dark side
-by side, and the panel gives the brand as Rust, with a Copy button (its
-parts come out as a list, which the `const` writes as `&[..]`).
+A mark drawn from settings is a `Glyph::Gate`, two posts under a lintel
+(the beam across their tops), as pyle's own is. Its lengths are in units
+of the 24-unit square, and each setting draws a whole gate anywhere in
+its range:
+
+```rust
+mark: Glyph::Gate(Gate {
+    post: 5.0,     // each post's width, at its foot
+    taper: 1.5,    // how much narrower it is at its top
+    capital: 0.5,  // how far the slab and cushion at its top reach out (0 is none)
+    flutes: 3,     // the grooves down it
+    flute: 0.5,    // how wide each is, in widths of the strips between them
+    lintel: 5.0,   // the lintel's thickness
+    dentils: 9,    // the blocks in a row under its cornice (0 is a plain lintel)
+    overhang: 1.0, // how far the lintel reaches past each post
+    arch: 0.0,     // the opening's top, from 0 (square) to 1 (half a circle)
+    gap: 0.0,      // the space between the lintel and the posts
+    corner: 0.0,   // how far the outer corners are rounded
+}),
+```
+
+`..Gate::PLAIN` fills in the settings a brand leaves out, from two
+straight posts under a plain lintel.
+
+Detail like flutes blurs at a favicon's size, so a brand can give a
+simpler `small_mark` too. `<Mark brand small=true />` draws it, and so does
+`favicon.svg` (below); pyle's is its gate with no flutes or dentils.
+
+To work on a brand, open "Brand/Playground" in pyle's gallery. It starts
+on pyle's own brand and draws the lockup, the mark at 128 pixels, and the small
+mark at 32 and 16, in light and dark side by side. The panel has a slider for each
+of a gate's settings and of a part's axes, and a swatch for the accent and the text of each
+palette, and gives the brand as Rust, with a Copy button.
 
 The brand's files are drawn from a spec, `brand/brand.toml`, by the
 `pyle` binary (installed as in "Deploying a versioned site", below). It
 writes four files into the spec's folder:
 
 - `mark.svg`, the mark in the light accent;
-- `favicon.svg`, the same mark, in the dark accent when the browser
+- `favicon.svg`, the small mark if the spec gives one and the same mark if
+  not, in the dark accent when the browser
   prefers a dark scheme;
 - `lockup-light.svg` and `lockup-dark.svg`, the lockup in each palette's
   colors with its letters as outlines, for a page that loads no fonts
   (a GitHub README, say).
 
-The spec repeats the `Brand` `const`: keep the mark's path data,
-`mark_size`, `gap`, and the parts' text and accents the same as the
+The spec repeats the `Brand` `const`, with the mark as path data (for a
+gate, what `Glyph::path` returns): keep both marks' path data,
+`mark_size`, `gap`, and the parts' text, axes, and accents the same as the
 `const`'s. The mark may break over lines, as a TOML `"""` string. Each
 part names the font it is set in, a TrueType or OpenType file (not a
 woff2, so give the font the woff2 was made from), from the spec's folder,
@@ -448,6 +482,7 @@ nothing is written.
 ```toml
 name = "project-name"
 mark = "M3 3h18v18H3z"
+small_mark = "M5 5h14v14H5z" # optional, for the favicon
 mark_size = "1.25em"
 gap = "0.3em"
 
@@ -687,22 +722,27 @@ The design terms pyle's docs use, each linked to the type that draws it.
 | button link | A link drawn as a button, outlined, or filled for the call to action ([`ButtonLink`](crates/pyle/src/components/button_link.rs)) |
 | call to action | The one link on a page a visitor should follow first, drawn as a filled button ([`ButtonLink`](crates/pyle/src/components/button_link.rs), with `filled`) |
 | callout | A section set off from the others in a tinted box, for the one claim a page wants noticed ([`Callout`](crates/pyle/src/components/callout.rs)) |
+| capital | The top of a gate's post: a square slab under the lintel, on a rounded cushion ([`Gate::capital`](crates/pyle-core/src/gate.rs)) |
 | caption | A short label above a block of code that says what the code is, such as the file it goes in ([`CodeBlock`](crates/pyle/src/components/code_block.rs)) |
 | card | One item of a grid, such as a rule, in a box set off from the page ([`Card`](crates/pyle/src/components/card.rs)) |
 | card grid | Cards in rows, a set number to a row once the grid is wide enough ([`CardGrid`](crates/pyle/src/components/card_grid.rs)) |
 | chevron | A V-shaped arrow; pyle's points down, for a menu that opens ([`icons::CHEVRON_DOWN`](crates/pyle/src/components/icon.rs)) |
 | code block | Lines of code set apart from the words around them, in a box and a monospace font ([`CodeBlock`](crates/pyle/src/components/code_block.rs)) |
 | column | One of a roadmap's three lists: Now, what the next release holds; Next, the one after; and Later, what is under consideration ([`Horizon`](crates/pyle-core/src/roadmap.rs)) |
+| dentils | A row of small blocks along a gate's lintel, under its cornice (the slab at its top that reaches out past the rest) ([`Gate::dentils`](crates/pyle-core/src/gate.rs)) |
 | favicon | The small image a browser shows for a site in its tab and its bookmarks: the brand's mark, drawn by `pyle brand` ([`brand`](crates/pyle-cli/src/brand.rs)) |
 | feature card | One feature of a project in a card, with its code, marked when it is unreleased ([`FeatureCard`](crates/pyle/src/components/feature_card.rs)) |
 | figure | A drawing or an image in a box, over a caption that says what it shows ([`Figure`](crates/pyle/src/components/figure.rs)) |
+| flutes | The grooves down a gate's posts, as on a Greek column ([`Gate::flutes`](crates/pyle-core/src/gate.rs)) |
 | foot | What a card holds at its bottom, ending on one line with the feet of the cards beside it ([`CardFoot`](crates/pyle/src/components/card.rs)) |
 | footer | The last part of a landing page: links, what the site says about itself, and the project's license ([`Footer`](crates/pyle/src/components/footer.rs)) |
-| glyph | A small drawn symbol, such as an arrow or a project's logo |
+| gate | A mark drawn from settings: two posts under a lintel ([`Gate`](crates/pyle-core/src/gate.rs)) |
+| glyph | A small drawn symbol, such as an arrow or a project's logo; a brand's is path data or a gate ([`Glyph`](crates/pyle/src/components/brand.rs)) |
 | highlighted code | Code drawn with each token in its own color, set by the site's build before the page loads ([`Syntax`](crates/pyle/src/theme.rs)) |
 | hero | The opening section of a landing page: the brand, the name, what it does, its badges, and the main links ([`Hero`](crates/pyle/src/components/hero.rs)) |
 | icon | A glyph drawn in the color of the text around it ([`Icon`](crates/pyle/src/components/icon.rs)) |
 | install line | The line a visitor installs a package with, for the build the page is: main's from the repository's main, at the build's commit where the site gives it, and a release its own version ([`Install`](crates/pyle/src/components/install.rs), [`InstallLine`](crates/pyle/src/components/install.rs)) |
+| lintel | The beam across the tops of a gate's posts ([`Gate::lintel`](crates/pyle-core/src/gate.rs)) |
 | lockup | A brand's mark and wordmark side by side, as one image ([`Lockup`](crates/pyle/src/components/brand.rs)); `pyle brand` draws it as SVG ([`brand`](crates/pyle-cli/src/brand.rs)) |
 | mark | A brand's glyph, drawn alone or beside its wordmark ([`Mark`](crates/pyle/src/components/brand.rs)) |
 | milestone | The release a roadmap column is building toward: Now's, then Next's ([`Roadmap::milestone`](crates/pyle-core/src/roadmap.rs)) |

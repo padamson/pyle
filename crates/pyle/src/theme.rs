@@ -164,7 +164,7 @@ impl Default for Theme {
 
 /// The default theme's dark palette, GitHub's dark colors, its code's
 /// among them.
-const DARK: Palette = Palette {
+pub(crate) const DARK: Palette = Palette {
     page: "#0d1117",
     surface: "#161b22",
     surface_strong: "#0d1117",

@@ -5,3 +5,7 @@ crate = "pyle"
 path = "crates/pyle"
 aggregator = "pyle::all_stories"
 features = ["stories"]
+# The wordmark's face: the brand's stylesheet, which finds its font in
+# fonts/ beside it.
+stylesheets = ["brand/wordmark.css"]
+copy-dirs = ["brand/fonts"]

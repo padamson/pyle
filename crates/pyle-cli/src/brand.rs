@@ -20,6 +20,8 @@ pub(crate) struct Spec {
     name: String,
     /// The mark, as SVG path data on a 24-unit square.
     mark: String,
+    /// The mark the favicon is drawn from, if not `mark`.
+    small_mark: Option<String>,
     /// How tall the mark is beside the wordmark, in ems.
     mark_size: f64,
     /// The space between the mark and the wordmark, in ems.
@@ -59,6 +61,7 @@ pub(crate) struct Colors {
 struct Written {
     name: String,
     mark: String,
+    small_mark: Option<String>,
     mark_size: String,
     gap: String,
     wordmark: Vec<Part>,
@@ -79,8 +82,8 @@ struct WrittenColors {
 pub enum Refused {
     /// The name is blank, or holds a control character.
     Name(String),
-    /// The mark is not SVG path data.
-    Mark(String),
+    /// The mark at `key`, `mark` or `small_mark`, is not SVG path data.
+    Mark { key: &'static str, text: String },
     /// The color at `key`, such as `dark.accent`, is not `#rgb` or
     /// `#rrggbb`.
     Color { key: &'static str, text: String },
@@ -95,7 +98,7 @@ impl fmt::Display for Refused {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Self::Name(text) => write!(f, "name {text:?} is blank or holds a control character"),
-            Self::Mark(text) => write!(f, "mark {text:?} is not SVG path data"),
+            Self::Mark { key, text } => write!(f, "{key} {text:?} is not SVG path data"),
             Self::Color { key, text } => {
                 write!(f, "{key} {text:?} is not a color as #rgb or #rrggbb")
             }
@@ -141,7 +144,11 @@ impl Spec {
         }
         Ok(Self {
             name: name(written.name)?,
-            mark: path_data(written.mark)?,
+            mark: path_data("mark", written.mark)?,
+            small_mark: written
+                .small_mark
+                .map(|text| path_data("small_mark", text))
+                .transpose()?,
             mark_size: length("mark_size", written.mark_size)?,
             gap: length("gap", written.gap)?,
             wordmark: written.wordmark,
@@ -178,7 +185,7 @@ fn name(text: String) -> Result<String, Refused> {
 
 /// `text`, if it is SVG path data: a move, then commands, numbers, and
 /// the whitespace and commas between them, and nothing else.
-fn path_data(text: String) -> Result<String, Refused> {
+fn path_data(key: &'static str, text: String) -> Result<String, Refused> {
     let space = |c: char| matches!(c, ' ' | '\t' | '\n' | '\r' | '\x0C');
     let path_char =
         |c: char| c.is_ascii_digit() || space(c) || ",.+-eEMmLlHhVvCcSsQqTtAaZz".contains(c);
@@ -186,7 +193,7 @@ fn path_data(text: String) -> Result<String, Refused> {
     if opens_with_a_move && text.chars().all(path_char) {
         Ok(text)
     } else {
-        Err(Refused::Mark(text))
+        Err(Refused::Mark { key, text })
     }
 }
 
@@ -295,10 +302,11 @@ pub(crate) fn lockup_svg(spec: &Spec, lockup: &Lockup, colors: &Colors) -> Strin
     svg
 }
 
-/// `favicon.svg`: the mark in the light accent, and in the dark accent
-/// when the browser prefers a dark scheme.
+/// `favicon.svg`: the small mark, or the mark of a brand with none, in the
+/// light accent, and in the dark accent when the browser prefers a dark
+/// scheme.
 pub(crate) fn favicon_svg(spec: &Spec) -> String {
-    let mark = &spec.mark;
+    let mark = spec.small_mark.as_ref().unwrap_or(&spec.mark);
     let (light, dark) = (&spec.light.accent, &spec.dark.accent);
     format!(
         r#"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><style>path{{fill:{light}}}@media (prefers-color-scheme:dark){{path{{fill:{dark}}}}}</style><path d="{mark}"/></svg>
@@ -310,7 +318,8 @@ pub(crate) fn favicon_svg(spec: &Spec) -> String {
 /// folder, and returns their paths in the order they were written:
 /// `mark.svg`, the mark alone; `favicon.svg`, the favicon (the small
 /// image a browser shows for a site in its tab and its bookmarks), which
-/// is the mark in the light accent, or the dark one in a dark scheme; and
+/// is the small mark, or else the mark, in the light accent, or the dark
+/// one in a dark scheme; and
 /// `lockup-light.svg` and `lockup-dark.svg`, the lockup in each palette's
 /// colors with its letters as outlines, for a page that loads no fonts.
 pub fn brand(spec: &Path) -> Result<Vec<PathBuf>, Error> {
@@ -405,7 +414,7 @@ mod tests {
     fn every_command_and_every_form_of_number_is_path_data() {
         let text = "M1.5e-2,3 L-4+5 H1V2C1 2 3 4 5 6S1 2 3 4Q1 2 3 4T1 2A1 1 0 0 1 2 2Z \
                     m.5 1l1 1h1v1c1 1 1 1 1 1s1 1 1 1q1 1 1 1t1 1a1 1 0 0 1 1 1E2z";
-        assert_eq!(path_data(text.into()), Ok(text.into()));
+        assert_eq!(path_data("mark", text.into()), Ok(text.into()));
     }
 
     #[test]
@@ -419,8 +428,11 @@ mod tests {
             "M3\u{a0}3",
         ] {
             assert_eq!(
-                path_data(text.into()),
-                Err(Refused::Mark(text.into())),
+                path_data("mark", text.into()),
+                Err(Refused::Mark {
+                    key: "mark",
+                    text: text.into()
+                }),
                 "{text:?}"
             );
         }
@@ -429,15 +441,18 @@ mod tests {
     #[test]
     fn path_data_may_break_over_lines_and_tabs() {
         let text = "\n\tM3 3h18\r\n\tv18\x0CH3z\n";
-        assert_eq!(path_data(text.into()), Ok(text.into()));
+        assert_eq!(path_data("mark", text.into()), Ok(text.into()));
     }
 
     #[test]
     fn path_data_that_does_not_open_with_a_move_is_refused() {
         for text in ["e", "1 2", "zz", "L1 1", "z M3 3"] {
             assert_eq!(
-                path_data(text.into()),
-                Err(Refused::Mark(text.into())),
+                path_data("mark", text.into()),
+                Err(Refused::Mark {
+                    key: "mark",
+                    text: text.into()
+                }),
                 "{text:?}"
             );
         }
@@ -511,7 +526,10 @@ text = "#f3f1e8"
     fn a_mark_that_is_not_path_data_is_refused_in_the_spec() {
         assert_eq!(
             refused(&SPEC.replace("M3 3h18v18H3z", "M3 3;")),
-            Refused::Mark("M3 3;".into())
+            Refused::Mark {
+                key: "mark",
+                text: "M3 3;".into()
+            }
         );
     }
 
@@ -571,7 +589,13 @@ text = "#f3f1e8"
     fn each_refusal_shows_the_text_it_refused() {
         for (refused, quoted) in [
             (Refused::Name("a\u{1}b".into()), r#""a\u{1}b""#),
-            (Refused::Mark("e".into()), r#""e""#),
+            (
+                Refused::Mark {
+                    key: "mark",
+                    text: "e".into(),
+                },
+                r#""e""#,
+            ),
             (
                 Refused::Color {
                     key: "dark.accent",
@@ -603,6 +627,16 @@ text = "#f3f1e8"
     }
 
     #[test]
+    fn a_refused_mark_shows_its_key() {
+        let shown = Refused::Mark {
+            key: "small_mark",
+            text: "e".into(),
+        }
+        .to_string();
+        assert!(shown.contains("small_mark"), "{shown}");
+    }
+
+    #[test]
     fn a_refused_length_shows_its_key() {
         let shown = Refused::Length {
             key: "mark_size",
@@ -614,7 +648,11 @@ text = "#f3f1e8"
 
     #[test]
     fn a_spec_error_shows_what_was_refused() {
-        let shown = SpecError::Refused(Refused::Mark("e".into())).to_string();
+        let shown = SpecError::Refused(Refused::Mark {
+            key: "mark",
+            text: "e".into(),
+        })
+        .to_string();
         assert!(shown.contains(r#""e""#), "{shown}");
     }
 
@@ -742,6 +780,33 @@ text = "#f3f1e8"
         assert_eq!(
             attr(&favicon_svg(&spec()), "path", "d").as_deref(),
             Some("M3 3h18v18H3z")
+        );
+    }
+
+    #[test]
+    fn a_brand_s_small_mark_is_its_favicon_s_alone() {
+        let text = SPEC.replacen("mark_size", "small_mark = \"M1 1h22v22H1z\"\nmark_size", 1);
+        let spec = Spec::parse(&text).unwrap();
+        assert_eq!(
+            [
+                mark_svg(&spec),
+                favicon_svg(&spec),
+                lockup_svg(&spec, &laid_out(&spec), &spec.light),
+            ]
+            .map(|svg| attr(&svg, "path:first-of-type", "d")),
+            ["M3 3h18v18H3z", "M1 1h22v22H1z", "M3 3h18v18H3z"].map(|d| Some(d.to_string()))
+        );
+    }
+
+    #[test]
+    fn a_small_mark_that_is_not_path_data_is_refused_by_its_key() {
+        let text = SPEC.replacen("mark_size", "small_mark = \"M3 3;\"\nmark_size", 1);
+        assert_eq!(
+            refused(&text),
+            Refused::Mark {
+                key: "small_mark",
+                text: "M3 3;".into()
+            }
         );
     }
 

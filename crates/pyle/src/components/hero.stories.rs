@@ -3,7 +3,7 @@
 use leptos::prelude::*;
 use theoria::{Choice, Story, story};
 
-use super::brand_stories::{SAMPLE, arg};
+use super::brand_stories::{PYLE, arg};
 use super::button_link_stories::sample_buttons;
 use super::gallery_stories::{StorySite, framed};
 use super::{Badge, Hero, HeroNote, HeroTagline, LandingPage, Shows};
@@ -123,7 +123,7 @@ pub fn for_site(site: StorySite) -> Vec<Story> {
     name = "Hero/Playground",
     current = Choice::new([Snapshot::Dev, RELEASE]),
     title = "What it does, in a few words",
-    brand = Some(arg::Brand::of(SAMPLE)),
+    brand = Some(arg::Brand::of(PYLE)),
     tagline = "How the project does it, in a line or two.",
     note = "A detail under it, smaller and fainter.",
     badges = SAMPLE_BADGES.to_vec()
@@ -162,10 +162,10 @@ fn playground(
     })
 }
 
-/// pyle's own gallery: the hero under the default theme, and the
+/// pyle's own gallery: the hero under pyle's brand and the default theme, and the
 /// playground.
 pub fn stories() -> Vec<Story> {
-    let mut stories = for_site(StorySite::default());
+    let mut stories = for_site(StorySite::of_pyle());
     stories.push(playground());
     stories
 }

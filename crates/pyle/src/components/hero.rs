@@ -107,10 +107,10 @@ impl Shows {
 ///
 /// ```
 /// use leptos::prelude::*;
-/// use pyle::{Badge, Brand, ButtonLink, Hero, HeroNote, HeroTagline, LandingPage, Shows, Snapshot};
+/// use pyle::{Badge, Brand, ButtonLink, Glyph, Hero, HeroNote, HeroTagline, LandingPage, Shows, Snapshot};
 ///
 /// # const BRAND: Brand = Brand {
-/// #     name: "asbuilt", mark: "M3 3h18v18H3z", mark_size: "1.25em",
+/// #     name: "asbuilt", mark: Glyph::Path("M3 3h18v18H3z"), small_mark: None, mark_size: "1.25em",
 /// #     class: "", wordmark: &[], gap: "0.3em",
 /// # };
 /// const BADGES: &[Badge] = &[Badge {

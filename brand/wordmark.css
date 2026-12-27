@@ -1,0 +1,15 @@
+/* pyle's wordmark, set in Commissioner. Its weight and flare are the
+   wordmark's `axes`, in the brand's `const`. The font's URL is relative to
+   the built stylesheet: copy fonts/ beside it. */
+
+@font-face {
+  font-family: "Commissioner";
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("fonts/commissioner.woff2") format("woff2");
+}
+
+.wordmark {
+  font-family: "Commissioner", system-ui, sans-serif;
+}

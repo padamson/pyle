@@ -80,13 +80,19 @@ async fn show(page: &Page, origin: &str, name: &str) -> Result<String> {
 /// share (each palette's `accent`) is found once. A control's name is its
 /// label where it has one (a tab's `label`), and its arg's name otherwise.
 fn control(page: &Page, path: &[&str]) -> Locator {
+    input(page, "text", path)
+}
+
+/// The input of type `kind` of the playground's control at `path`, which is
+/// as [`control`]'s.
+fn input(page: &Page, kind: &str, path: &[&str]) -> Locator {
     let (name, groups) = path.split_last().expect("a control's name");
     let scope: String = groups
         .iter()
         .map(|group| format!(r#" [role=group][aria-label="{group}"]"#))
         .collect();
     page.locator(format!(
-        r#".theoria-controls{scope} input[type=text][aria-label="{name}"]"#
+        r#".theoria-controls{scope} input[type={kind}][aria-label="{name}"]"#
     ))
 }
 
@@ -618,6 +624,62 @@ async fn an_edit_to_the_icon_s_path_changes_its_path_data_and_redraws_nothing() 
             .await
             .context("the icon draws the tick")?;
         nothing_was_redrawn(page).await
+    })
+    .await
+}
+
+/// How wide the first lockup's wordmark in the stage is, once every font the
+/// page has asked for has loaded.
+const WORDMARK_WIDTH: &str = "document.fonts.ready.then(() => \
+    document.querySelector('.theoria-stage .pyle-wordmark').getBoundingClientRect().width)";
+
+#[tokio::test]
+#[ignore = "needs the built gallery and Chromium; run with --run-ignored all after cargo theoria build"]
+async fn the_wordmark_is_drawn_in_commissioner_at_the_weight_the_playground_sets() -> Result<()> {
+    with_gallery(async |page: &Page, origin: &str| {
+        show(page, origin, "Brand/Playground").await?;
+        after_the_next_frame(page).await?;
+        let start: f64 = page
+            .evaluate(WORDMARK_WIDTH, ())
+            .await
+            .context("measure the wordmark as it starts")?;
+        let loaded: Vec<String> = page
+            .evaluate(
+                "[...document.fonts].filter((face) => face.status === 'loaded')\
+                 .map((face) => face.family.replaceAll('\"', ''))",
+                (),
+            )
+            .await
+            .context("list the faces loaded")?;
+        ensure!(
+            loaded == ["Commissioner"],
+            "the faces loaded are {loaded:?}"
+        );
+        input(
+            page,
+            "range",
+            &[
+                "brand",
+                "wordmark",
+                "wordmark[0]",
+                "axes",
+                "axes[0]",
+                "value",
+            ],
+        )
+        .fill("100", None)
+        .await
+        .context("move the weight to its lightest")?;
+        after_the_next_frame(page).await?;
+        let thin: f64 = page
+            .evaluate(WORDMARK_WIDTH, ())
+            .await
+            .context("measure the wordmark at its lightest")?;
+        ensure!(
+            thin < start,
+            "the wordmark is {thin}px wide at weight 100 and {start}px as it starts"
+        );
+        Ok(())
     })
     .await
 }

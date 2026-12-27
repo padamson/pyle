@@ -912,7 +912,10 @@ pub(crate) mod tests {
             Error::NothingDeployed(path.clone()),
             Error::NotAFile(path.clone()),
             Error::Spec {
-                source: SpecError::Refused(Refused::Mark("e".into())),
+                source: SpecError::Refused(Refused::Mark {
+                    key: "mark",
+                    text: "e".into(),
+                }),
                 path: path.clone(),
             },
             Error::Font {

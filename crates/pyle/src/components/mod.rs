@@ -27,7 +27,7 @@ mod section;
 mod step_panel;
 mod version_bar;
 
-pub use brand::{Brand, Lockup, Mark, Wordmark, WordmarkPart};
+pub use brand::{Brand, Glyph, Lockup, Mark, Wordmark, WordmarkPart};
 pub use button_link::ButtonLink;
 pub use callout::{Callout, Receipt};
 pub use card::{Card, CardFoot};

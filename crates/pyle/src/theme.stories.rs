@@ -24,8 +24,8 @@ const START: Theme = Theme {
 /// that draws with every field: the bar on `surface`, the label in
 /// `text_muted`, the menu on `surface_strong` with `border` and `radius`,
 /// the notice in `accent`, and its link in `accent_hover` under the pointer.
-/// The hero's lockup has its mark and the wordmark's first part in
-/// `accent` and the rest in `text`, its title is in `text`, its tagline in
+/// The hero's lockup has its mark in `accent` and its wordmark in
+/// `text`, its title is in `text`, its tagline in
 /// `text_muted`, and its buttons are a filled one, in `on_accent` on
 /// `accent` (`accent_hover` under the pointer), and two outlined ones, in
 /// `text` inside a faded `accent` border at twice the `radius`. The section's heading is in
@@ -43,7 +43,7 @@ const START: Theme = Theme {
 fn playground(theme: Signal<Theme>) -> impl IntoView {
     view! {
         <PyleStyles theme />
-        {sample_sections(StorySite::default())}
+        {sample_sections(StorySite::of_pyle())}
     }
 }
 

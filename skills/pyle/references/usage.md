@@ -243,17 +243,25 @@ of intent, and the mistake a first use makes.
   radius: round for any radius above zero, square for zero. Optional:
   `class`, and a data attribute for a site's tests
   (`attr:data-unreleased-badge=""`).
-- `Brand { name, mark, mark_size, class, wordmark, gap }`: a site's
-  brand, as a `const`. `mark` is SVG path data on a 24-unit square;
-  `wordmark` is `&[WordmarkPart { text, class, accent }]`, each part's
+- `Brand { name, mark, small_mark, mark_size, class, wordmark, gap }`: a site's
+  brand, as a `const`. `mark` is a `Glyph` on a 24-unit square:
+  `Glyph::Path("M3 3...")` for SVG path data, or `Glyph::Gate(Gate { post,
+  taper, capital, flutes, flute, lintel, dentils, overhang, arch, gap, corner })` for a gate drawn from those
+  settings, each an `f64` (`flutes` and `dentils` a `u8` count) held to its
+  range (`Gate::POST` and so on), with `..Gate::PLAIN` for any left out;
+  `wordmark` is `&[WordmarkPart { text, class, axes, accent }]`, each part's
   letters with the class the brand's stylesheet sets its face on, in the
-  `accent` or in `text`; `class` goes on the wordmark's outer element;
+  `accent` or in `text`; `axes` sets a variable font's axes, as in
+  `&[("wght", 700.0)]`, replacing the
+  stylesheet's `font-variation-settings` whole (`&[]` leaves them); `class` goes on the wordmark's outer element;
   `mark_size` (the mark's height beside the letters) and `gap` (between
   the two) are `em` lengths. The faces are the brand's: the site loads
   its `brand/wordmark.css` and fonts in `index.html` and in
   `theoria.toml`, and outside pyle's layer they outrank pyle's colors.
 - `<Mark brand />`: the mark alone, in the color of the text around it,
-  an image named by `brand.name`. Optional: `size` (1.25em when unset)
+  an image named by `brand.name`. Optional: `small` (draws the brand's
+  `small_mark`, a simpler mark for a favicon's size, where it has one),
+  `size` (1.25em when unset)
   and `class`.
 - `<Wordmark brand />`: the wordmark's parts in a `<span>` with
   `pyle-wordmark`, the brand's `class`, then the site's `class`; an
@@ -267,10 +275,10 @@ of intent, and the mistake a first use makes.
   Copy button for the result as Rust (a list where the site writes
   `&[..]`).
 - `pyle brand brand/brand.toml`: writes `mark.svg` (the mark in the light
-  accent), `favicon.svg` (the mark in the light accent, and in the dark
+  accent), `favicon.svg` (the `small_mark`, or else the mark, in the light accent, and in the dark
   one under `prefers-color-scheme: dark`), and `lockup-light.svg` and
   `lockup-dark.svg` (the lockup with its letters as outlines) beside the
-  spec. The spec holds `name`, `mark`, `mark_size`, and `gap` (the same
+  spec. The spec holds `name`, `mark`, `small_mark` (optional), `mark_size`, and `gap` (the same
   as the `Brand` `const`'s, lengths in `em`), a `[[wordmark]]` table per
   part (`text`, `font`, `axes` such as `{ wght = 700 }`, and `accent`,
   false unless set), and `[light]` and `[dark]` tables with a hex
@@ -499,6 +507,8 @@ and here.
   first, drawn as a filled button (`ButtonLink`, with `filled`).
 - **callout**: a section set off from the others in a tinted box, for the
   one claim a page wants noticed (`Callout`).
+- **capital**: the top of a gate's post: a square slab under the lintel, on
+  a rounded cushion (`Gate::capital`).
 - **caption**: a short label above a block of code that says what the
   code is (`CodeBlock`, with `caption`).
 - **card**: one item of a grid, in a box set off from the page (`Card`).
@@ -510,17 +520,22 @@ and here.
 - **column**: one of a roadmap's three lists: Now, what the next release
   holds; Next, the one after; and Later, what is under consideration
   (`roadmap::Horizon`).
+- **dentils**: a row of small blocks along a gate's lintel, under its
+  cornice, the slab at its top (`Gate::dentils`).
 - **favicon**: the small image a browser shows for a site in its tab
   and its bookmarks: the brand's mark, drawn by `pyle brand`.
 - **feature card**: one feature of a project in a card, with its code,
   marked when it is unreleased (`FeatureCard`).
 - **figure**: a drawing or an image in a box, over a caption that says
   what it shows (`Figure`).
+- **flutes**: the grooves down a gate's posts (`Gate::flutes`).
 - **foot**: what a card holds at its bottom, ending on one line with the
   feet of the cards beside it (`CardFoot`).
 - **footer**: the last part of a landing page: links, what the site says
   about itself, and the project's license (`Footer`).
-- **glyph**: a small drawn symbol, such as an arrow or a project's logo.
+- **gate**: a mark drawn from settings: two posts under a lintel (`Gate`).
+- **glyph**: a small drawn symbol, such as an arrow or a project's logo; a
+  brand's is path data or a gate (`Glyph`).
 - **hero**: the opening section of a landing page (`Hero`).
 - **highlighted code**: code drawn with each token in its own color, set
   by the site's build before the page loads (`Syntax`).
@@ -529,6 +544,7 @@ and here.
   build the page is: main's from main, at the build's commit where the
   site gives it, and a release its own version (`Install`,
   `InstallLine`).
+- **lintel**: the beam across the tops of a gate's posts (`Gate::lintel`).
 - **lockup**: a brand's mark and wordmark side by side, as one image
   (`Lockup`; `pyle brand` draws it as SVG).
 - **mark**: a brand's glyph, drawn alone or beside its wordmark (`Mark`).
