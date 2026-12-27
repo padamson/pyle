@@ -14,7 +14,7 @@ workspace = true
 
 [dependencies]
 leptos = { workspace = true }
-pyle = { path = "../pyle" }
+pyle = { workspace = true }
 
 [build-dependencies]
 # Checks SITE_VERSION when the site builds.

@@ -1606,21 +1606,28 @@ dependencies = [
 ]
 
 [[package]]
+name = "pyle-brand"
+version = "0.1.0"
+dependencies = [
+ "harfrust",
+ "html-escape",
+ "pyle",
+ "scraper",
+ "tempfile",
+]
+
+[[package]]
 name = "pyle-cli"
 version = "0.1.0"
 dependencies = [
  "build-commit",
  "clap",
- "harfrust",
  "html-escape",
  "proc-macro2",
  "pyle-core",
- "scraper",
- "serde",
  "serde_json",
  "syn 3.0.10",
  "tempfile",
- "toml",
 ]
 
 [[package]]

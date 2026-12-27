@@ -1,4 +1,4 @@
-# Fonts for `pyle brand`'s tests
+# Fonts for `pyle-brand`'s tests
 
 Cabin, from google/fonts (`ofl/cabin/Cabin[wdth,wght].ttf`), under the SIL
 Open Font License (`OFL.txt`), cut down to the letters `AVHTaedgrlpy`, the

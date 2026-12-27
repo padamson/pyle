@@ -12,8 +12,9 @@ the details of each.
 
 - `pyle`: Leptos components for a project's landing page
 - `pyle-cli`: the `pyle` binary, which deploys a site one folder per
-  version, draws its brand's files, and checks its roadmap
+  version and checks its roadmap
 - `pyle-highlight`: highlights a site's code snippets at build time
+- `pyle-brand`: draws a brand's mark, favicon, and lockups as SVG files
 - `pyle-core`: the version and roadmap types the others share
 - `padamson/pyle/deploy`: a GitHub Action that deploys one version of a site
 

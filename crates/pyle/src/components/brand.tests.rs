@@ -3,32 +3,17 @@
 
 use leptos::prelude::*;
 
-use super::{Brand, Gate, Glyph, Lockup, Mark, Wordmark, WordmarkPart};
+use super::{Brand, Lockup, Mark, Wordmark, WordmarkPart};
 use crate::components::test_support::{accessibility, declarations};
 
-/// A mark given as path data.
+/// A mark, as path data.
 const SQUARE: &str = "M3 3h18v18H3z";
-
-/// A mark given as settings.
-const GATE: Gate = Gate {
-    post: 4.0,
-    taper: 1.0,
-    capital: 0.5,
-    flutes: 1,
-    flute: 1.0,
-    lintel: 3.0,
-    dentils: 5,
-    overhang: 1.0,
-    arch: 0.0,
-    gap: 0.0,
-    corner: 0.0,
-};
 
 /// A brand with a face of its own on the wordmark and on each part, its
 /// first part in the accent.
 const BRAND: Brand = Brand {
     name: "asbuilt",
-    mark: Glyph::Path(SQUARE),
+    mark: SQUARE,
     small_mark: None,
     mark_size: "1.25em",
     class: "wordmark",
@@ -86,24 +71,9 @@ fn a_mark_draws_the_brand_s_path() {
 }
 
 #[test]
-fn a_mark_given_as_settings_is_drawn_from_them() {
-    let brand = Brand {
-        mark: Glyph::Gate(GATE),
-        ..BRAND
-    };
-    let dom = leptotes::dom(|| view! { <Mark brand /> <Lockup brand /> });
-    let drawn = GATE.path();
-    assert_eq!(
-        dom.attrs("svg > path", "d"),
-        [Some(drawn.as_str()); 2],
-        "{dom}"
-    );
-}
-
-#[test]
 fn only_a_mark_asked_for_small_is_the_brand_s_small_mark() {
     let brand = Brand {
-        small_mark: Some(Glyph::Path("M1 1h22v22H1z")),
+        small_mark: Some("M1 1h22v22H1z"),
         ..BRAND
     };
     let dom = leptotes::dom(|| {

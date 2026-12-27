@@ -49,7 +49,15 @@ examine_globs = ["crates/*/src/**/*.rs"]
 # check it. Its src/example.rs and src/walk.rs, which only build.rs and
 # their own unit tests compile, are left out too: sweep a change to them by
 # hand.
-exclude_globs = ["crates/*/src/**/*.stories.rs", "crates/site/**"]
+#
+# pyle's own mark (gate.rs) is the gallery's code too, and its shape is
+# judged by eye. Its tests hold what every slider position must keep to, not
+# each coordinate, so most of its mutants would survive.
+exclude_globs = [
+    "crates/*/src/**/*.stories.rs",
+    "crates/pyle/src/components/gate.rs",
+    "crates/site/**",
+]
 
 # Every exclude carries its equivalence argument next to it.
 # exclude_re = [

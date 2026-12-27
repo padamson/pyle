@@ -1,4 +1,6 @@
-//! A mark drawn from settings: a gate, as path data on a 24-unit square.
+//! pyle's own mark as it is designed: a gate drawn from settings, as path
+//! data on a 24-unit square. Compiled only under the `stories` feature, so
+//! no site ships it: what a site takes is the finished `PYLE`.
 
 use std::fmt::Write;
 use std::ops::RangeInclusive;
@@ -18,7 +20,7 @@ const CORNICE: f64 = 1.0;
 /// One outside its range is drawn at the range's nearest end.
 ///
 /// ```
-/// use pyle_core::Gate;
+/// use pyle::design::Gate;
 ///
 /// let gate = Gate { overhang: 0.0, gap: 2.0, ..Gate::PLAIN };
 /// assert_eq!(
@@ -58,6 +60,34 @@ pub struct Gate {
     /// How far the outer corners are rounded, up to half the width of the
     /// post or the lintel each is on.
     pub corner: f64,
+}
+
+/// pyle's mark, as its files are drawn. To change it, shape it in the
+/// playground, paste what Copy gives here, and run the script
+/// (`brand/README.md`).
+pub const MARK: Gate = Gate {
+    post: 5.0,
+    taper: 1.5,
+    capital: 0.5,
+    flutes: 3,
+    flute: 0.5,
+    lintel: 5.0,
+    dentils: 9,
+    overhang: 1.0,
+    arch: 0.0,
+    gap: 0.0,
+    corner: 0.0,
+};
+
+/// `mark` for small sizes, such as a favicon's: with no flutes or dentils,
+/// which blur there.
+#[must_use]
+pub const fn small(mark: Gate) -> Gate {
+    Gate {
+        flutes: 0,
+        dentils: 0,
+        ..mark
+    }
 }
 
 /// A corner of an outline: where it is, and how far from it each of its

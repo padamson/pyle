@@ -3,49 +3,12 @@
 //! Compiled only under the `stories` feature.
 
 use leptos::prelude::*;
-use pyle_core::Gate;
 use theoria::{Story, story};
 
 use super::gallery_stories::{StorySite, in_each_palette};
-use super::{Brand, Glyph, Lockup, Mark, Wordmark, WordmarkPart};
+use super::{Brand, Lockup, Mark, PYLE, Wordmark, WordmarkPart};
 use crate::Theme;
 use crate::theme::{DARK, DEFAULT};
-
-/// pyle's mark, as it stands.
-const GATE: Gate = Gate {
-    post: 5.0,
-    taper: 1.5,
-    capital: 0.5,
-    flutes: 3,
-    flute: 0.5,
-    lintel: 5.0,
-    dentils: 9,
-    overhang: 1.0,
-    arch: 0.0,
-    gap: 0.0,
-    corner: 0.0,
-};
-
-/// pyle's own brand, as it stands, which pyle's gallery shows and the
-/// playgrounds start on: pyle is Greek for gate, so its mark is one.
-pub(crate) const PYLE: Brand = Brand {
-    name: "pyle",
-    mark: Glyph::Gate(GATE),
-    small_mark: Some(Glyph::Gate(Gate {
-        flutes: 0,
-        dentils: 0,
-        ..GATE
-    })),
-    mark_size: "1em",
-    class: "wordmark",
-    wordmark: &[WordmarkPart {
-        text: "pyle",
-        class: "",
-        axes: &[("wght", 450.0), ("FLAR", 100.0)],
-        accent: false,
-    }],
-    gap: "0.1em",
-};
 
 /// What the mark's story shows, for any site's brand.
 const MARK_SHOWN: &str = "The mark at 24, 48, and 128 pixels, and the small mark, where the \
@@ -63,7 +26,7 @@ const WHY_A_GATE: &str = "pyle is from the Greek πύλη, \"gate\". A landing p
 /// parts differ by color alone.
 pub(crate) const SAMPLE: Brand = Brand {
     name: "Project name",
-    mark: Glyph::Path("M8 3h8v5H8zM6 10h12v5H6zM3 17h18v5H3z"),
+    mark: "M8 3h8v5H8zM6 10h12v5H6zM3 17h18v5H3z",
     small_mark: None,
     mark_size: "1.25em",
     class: "",
@@ -132,6 +95,17 @@ fn accent_mark(brand: Brand, size: &'static str, small: bool) -> impl IntoView {
     }
 }
 
+/// `brand`'s mark at 128 pixels, and its small one at a favicon's 32 and 16,
+/// in a row.
+pub(crate) fn accent_marks(brand: Brand) -> impl IntoView {
+    view! {
+        <div style="display: flex; align-items: end; gap: 1.5rem">
+            {[("128px", false), ("32px", true), ("16px", true)]
+                .map(|(size, small)| accent_mark(brand, size, small))}
+        </div>
+    }
+}
+
 /// `brand`'s small mark as a browser draws a favicon: 16 pixels square beside
 /// the page's name in a tab, and 32 on a screen with twice the pixels.
 fn favicon(brand: Brand) -> impl IntoView {
@@ -147,7 +121,7 @@ fn favicon(brand: Brand) -> impl IntoView {
 }
 
 /// `brand`'s lockup at the sizes a page draws it: a hero's, and a header's.
-fn lockups(brand: Brand) -> impl IntoView {
+pub(crate) fn lockups(brand: Brand) -> impl IntoView {
     view! {
         <div style="display: grid; gap: 1.5rem; justify-items: start">
             <Lockup brand size="3rem" />
@@ -192,11 +166,8 @@ fn described(site: StorySite, mark: &'static str) -> Vec<Story> {
 
 /// The playground's brand: [`Brand`] as a site writes it, with a list in
 /// place of the slice, since theoria has a control for a `Vec` and none
-/// for a slice, and a gate's numbers on sliders. The hero's playground
-/// takes one too.
+/// for a slice. The hero's playground takes one too.
 pub(crate) mod arg {
-    use std::ops::RangeInclusive;
-
     use theoria::{Bounded, StoryArg};
 
     #[derive(Clone, Debug, StoryArg)]
@@ -205,11 +176,12 @@ pub(crate) mod arg {
         /// The project's name, which a screen reader reads in place of the
         /// brand.
         name: &'static str,
-        /// The mark: path data, or a gate drawn from its settings.
-        mark: Glyph,
+        /// The mark, as SVG path data on a 24-unit square.
+        #[story_arg(lines)]
+        mark: &'static str,
         /// A simpler mark for small sizes, such as a favicon's. Off, the
         /// mark is drawn at every size.
-        small_mark: Option<Glyph>,
+        small_mark: Option<SmallMark>,
         /// How tall the mark is in a lockup, in em, so it scales with the
         /// lockup's size.
         #[story_arg(length(min = 0.5, max = 2, step = 0.05, unit = "em"))]
@@ -222,6 +194,16 @@ pub(crate) mod arg {
         /// it scales with the lockup's size.
         #[story_arg(length(min = 0, max = 1, step = 0.01, unit = "em"))]
         gap: &'static str,
+    }
+
+    /// The small mark, a struct of its own since theoria has no control for
+    /// an `Option` of words.
+    #[derive(Clone, Debug, StoryArg)]
+    #[story_arg(seed = SmallMark { path: "M3 3h18v18H3z" })]
+    pub(crate) struct SmallMark {
+        /// SVG path data on a 24-unit square.
+        #[story_arg(lines)]
+        path: &'static str,
     }
 
     /// One run of the wordmark's letters.
@@ -247,49 +229,6 @@ pub(crate) mod arg {
         tag: &'static str,
         /// Where the part is set on it.
         value: Bounded,
-    }
-
-    #[derive(Clone, Debug, StoryArg)]
-    #[story_arg(seed = Glyph::Gate(Gate::default()))]
-    #[expect(
-        clippy::large_enum_variant,
-        reason = "theoria has no control for a Box, and the gallery holds one or two"
-    )]
-    pub(crate) enum Glyph {
-        /// SVG path data on a 24-unit square.
-        Path(#[story_arg(lines, name = "path")] &'static str),
-        /// Two posts under a lintel, in units of the mark's 24-unit square.
-        Gate(Gate),
-    }
-
-    #[derive(Clone, Debug, StoryArg)]
-    pub(crate) struct Gate {
-        /// How wide each post is at its foot.
-        post: Bounded,
-        /// How much narrower each post is at its top, up to half its width.
-        taper: Bounded,
-        /// How far each post's capital, the slab and cushion at its top,
-        /// reaches out on each side. 0 is none.
-        capital: Bounded,
-        /// How many flutes, the grooves down a column, each post has.
-        flutes: Bounded,
-        /// How wide each flute is, in widths of the strips between them.
-        flute: Bounded,
-        /// How thick the lintel, the beam across the posts, is.
-        lintel: Bounded,
-        /// How many dentils the lintel has: a row of blocks under a cornice,
-        /// as far apart as they are wide. 0 is a plain lintel.
-        dentils: Bounded,
-        /// How far the lintel reaches past each post, at its widest.
-        overhang: Bounded,
-        /// How round the top of the opening is: 0 is square, and 1 half a
-        /// circle.
-        arch: Bounded,
-        /// The space between the lintel and the posts.
-        gap: Bounded,
-        /// How far the outer corners are rounded, up to half the width of
-        /// what each is on.
-        corner: Bounded,
     }
 
     impl Axis {
@@ -357,95 +296,13 @@ pub(crate) mod arg {
         }
     }
 
-    impl Glyph {
-        fn of(glyph: crate::Glyph) -> Self {
-            match glyph {
-                crate::Glyph::Path(path) => Self::Path(path),
-                crate::Glyph::Gate(gate) => Self::Gate(Gate::of(gate)),
-            }
-        }
-
-        fn drawn(&self) -> crate::Glyph {
-            match self {
-                Self::Path(path) => crate::Glyph::Path(path),
-                Self::Gate(gate) => crate::Glyph::Gate(gate.drawn()),
-            }
-        }
-
-        /// The glyph as a site writes it in a brand's field.
-        fn written(&self) -> String {
-            match self {
-                Self::Path(path) => format!("Glyph::Path({path:?})"),
-                Self::Gate(gate) => {
-                    format!("Glyph::Gate({:#?})", gate.drawn()).replace('\n', "\n    ")
-                }
-            }
-        }
-    }
-
-    impl Gate {
-        fn of(gate: crate::Gate) -> Self {
-            let slider = |value: f64, range: RangeInclusive<f64>, step: f64| {
-                Bounded::new(value)
-                    .min(*range.start())
-                    .max(*range.end())
-                    .step(step)
-            };
-            let count = |value: u8, range: RangeInclusive<u8>| {
-                let (low, high) = range.into_inner();
-                slider(value.into(), low.into()..=high.into(), 1.0)
-            };
-            Self {
-                post: slider(gate.post, crate::Gate::POST, 0.25),
-                taper: slider(gate.taper, crate::Gate::TAPER, 0.25),
-                capital: slider(gate.capital, crate::Gate::CAPITAL, 0.25),
-                flutes: count(gate.flutes, crate::Gate::FLUTES),
-                flute: slider(gate.flute, crate::Gate::FLUTE, 0.25),
-                lintel: slider(gate.lintel, crate::Gate::LINTEL, 0.25),
-                dentils: count(gate.dentils, crate::Gate::DENTILS),
-                overhang: slider(gate.overhang, crate::Gate::OVERHANG, 0.25),
-                arch: slider(gate.arch, crate::Gate::ARCH, 0.05),
-                gap: slider(gate.gap, crate::Gate::GAP, 0.25),
-                corner: slider(gate.corner, crate::Gate::CORNER, 0.25),
-            }
-        }
-
-        #[expect(
-            clippy::cast_possible_truncation,
-            clippy::cast_sign_loss,
-            reason = "a count's slider holds it to a whole number a u8 can hold"
-        )]
-        fn drawn(&self) -> crate::Gate {
-            crate::Gate {
-                post: self.post.value(),
-                taper: self.taper.value(),
-                capital: self.capital.value(),
-                flutes: self.flutes.value() as u8,
-                flute: self.flute.value(),
-                lintel: self.lintel.value(),
-                dentils: self.dentils.value() as u8,
-                overhang: self.overhang.value(),
-                arch: self.arch.value(),
-                gap: self.gap.value(),
-                corner: self.corner.value(),
-            }
-        }
-    }
-
-    /// Where the gate starts when the menu turns to it from path data.
-    impl Default for Gate {
-        fn default() -> Self {
-            Self::of(crate::Gate::PLAIN)
-        }
-    }
-
     impl Brand {
         /// `brand`, as the playground's controls start on it.
         pub(crate) fn of(brand: crate::Brand) -> Self {
             Self {
                 name: brand.name,
-                mark: Glyph::of(brand.mark),
-                small_mark: brand.small_mark.map(Glyph::of),
+                mark: brand.mark,
+                small_mark: brand.small_mark.map(|path| SmallMark { path }),
                 mark_size: brand.mark_size,
                 class: brand.class,
                 wordmark: brand.wordmark.iter().map(Part::of).collect(),
@@ -459,8 +316,8 @@ pub(crate) mod arg {
         pub(crate) fn drawn(self) -> crate::Brand {
             crate::Brand {
                 name: self.name,
-                mark: self.mark.drawn(),
-                small_mark: self.small_mark.as_ref().map(Glyph::drawn),
+                mark: self.mark,
+                small_mark: self.small_mark.map(|small| small.path),
                 mark_size: self.mark_size,
                 class: self.class,
                 wordmark: self
@@ -476,11 +333,7 @@ pub(crate) mod arg {
 
     /// The brand as a site's `const` holds it.
     pub(super) fn as_a_site_writes_it(brand: &Brand) -> String {
-        let mark = brand.mark.written();
-        let small_mark = match &brand.small_mark {
-            Some(glyph) => format!("Some({})", glyph.written()),
-            None => "None".to_string(),
-        };
+        let small_mark = brand.small_mark.as_ref().map(|small| small.path);
         let parts: String = brand
             .wordmark
             .iter()
@@ -488,14 +341,15 @@ pub(crate) mod arg {
             .collect();
         let Brand {
             name,
+            mark,
             mark_size,
             class,
             gap,
             ..
         } = brand;
         format!(
-            "Brand {{\n    name: {name:?},\n    mark: {mark},\n    \
-             small_mark: {small_mark},\n    mark_size: {mark_size:?},\n    \
+            "Brand {{\n    name: {name:?},\n    mark: {mark:?},\n    \
+             small_mark: {small_mark:?},\n    mark_size: {mark_size:?},\n    \
              class: {class:?},\n    wordmark: &[\n{parts}    ],\n    gap: {gap:?},\n}}"
         )
     }
@@ -534,9 +388,10 @@ pub(crate) mod arg {
 /// lockup at `size`, the mark at 128 pixels, and the small mark at 32 and
 /// 16 (a favicon's sizes), in light and in dark.
 ///
-/// - `brand`: the brand as a site writes it. Each of a gate's settings
-///   draws a whole gate wherever it stands. Copy gives the Rust for a
-///   site's `const`.
+/// - `brand`: the brand as a site writes it. Copy gives the Rust for a
+///   site's `const`. A mark is path data here: to shape one with sliders,
+///   see "Brand/Shape the mark", which
+///   shapes pyle's.
 /// - `light` and `dark`: the `accent` and `text` of the theme's two
 ///   palettes. The rest of each is the default theme's.
 /// - `size`: the lockup's letters, as a CSS length. A site sets it where it
@@ -546,7 +401,7 @@ pub(crate) mod arg {
 /// gallery loads. Each part's `axes` are its settings: `wght` its weight,
 /// and `FLAR` how far its strokes widen toward their ends.
 #[story(
-    name = "Brand/Playground",
+    name = "Brand/Shape the lockup",
     brand = arg::Brand::of(PYLE),
     light = arg::Colors::of(DEFAULT.palette),
     dark = arg::Colors::of(DARK),
@@ -573,10 +428,7 @@ fn playground(
                 view! {
                     <div style="display: grid; gap: 1.5rem; justify-items: start">
                         <Lockup brand size=size.get() />
-                        <div style="display: flex; align-items: end; gap: 1.5rem">
-                            {[("128px", false), ("32px", true), ("16px", true)]
-                                .map(|(size, small)| accent_mark(brand, size, small))}
-                        </div>
+                        {accent_marks(brand)}
                     </div>
                 }
             }
@@ -590,6 +442,7 @@ pub fn stories() -> Vec<Story> {
     // Leaked once, as the gallery starts: a description is `'static`.
     let mark = format!("{WHY_A_GATE}\n\n{MARK_SHOWN}").leak();
     let mut stories = described(StorySite::of_pyle(), mark);
+    stories.push(super::gate_stories::mark_playground());
     stories.push(playground());
     stories
 }
@@ -744,11 +597,11 @@ mod tests {
 
     #[test]
     fn the_favicon_and_the_mark_s_smallest_sizes_are_the_small_mark() {
-        let small = PYLE.small_mark.map(|glyph| glyph.path());
+        let small = PYLE.small_mark;
         let is_small = |dom: &Dom| -> Vec<bool> {
             dom.attrs("svg > path", "d")
                 .into_iter()
-                .map(|path| path == small.as_deref())
+                .map(|path| path == small)
                 .collect()
         };
         assert_eq!(
@@ -800,52 +653,11 @@ mod tests {
     }
 
     #[test]
-    fn a_gate_s_setting_moved_in_the_playground_is_drawn_with_no_small_mark_everywhere() {
-        let dom = leptotes::dom(|| {
-            playground().view_after(|c| {
-                c.arg("brand").field("small_mark").set_switch(false);
-                let gate = c.arg("brand").field("mark").field("0");
-                gate.field("post").set_num(3.0);
-                gate.field("taper").set_num(0.75);
-                gate.field("capital").set_num(0.25);
-                gate.field("flutes").set_num(2.0);
-                gate.field("flute").set_num(2.0);
-                gate.field("lintel").set_num(2.0);
-                gate.field("dentils").set_num(7.0);
-                gate.field("overhang").set_num(2.0);
-                gate.field("arch").set_num(0.5);
-                gate.field("gap").set_num(0.5);
-                gate.field("corner").set_num(0.25);
-            })
-        });
-        let gate = Gate {
-            post: 3.0,
-            taper: 0.75,
-            capital: 0.25,
-            flutes: 2,
-            flute: 2.0,
-            lintel: 2.0,
-            dentils: 7,
-            overhang: 2.0,
-            arch: 0.5,
-            gap: 0.5,
-            corner: 0.25,
-        };
-        assert_eq!(
-            dom.attrs("svg > path", "d"),
-            [Some(gate.path().as_str()); 8],
-            "{dom}"
-        );
-    }
-
-    #[test]
     fn a_mark_typed_as_path_data_in_the_playground_is_the_one_drawn() {
         let dom = leptotes::dom(|| {
             playground().view_after(|c| {
                 c.arg("brand").field("small_mark").set_switch(false);
-                let mark = c.arg("brand").field("mark");
-                mark.select(0);
-                mark.field("0").set_text("M1 1h22v22H1z");
+                c.arg("brand").field("mark").set_text("M1 1h22v22H1z");
             })
         });
         assert_eq!(
@@ -878,38 +690,26 @@ mod tests {
     }
 
     #[test]
-    fn the_playground_s_copy_is_the_brand_as_a_site_writes_it() {
-        Owner::new().with(|| {
-            assert_eq!(
-                playground().controls().arg("brand").code(),
-                r#"Brand {
+    fn the_playground_copies_the_brand_as_a_site_writes_it() {
+        assert_eq!(
+            playground().controls().arg("brand").code(),
+            arg::as_a_site_writes_it(&arg::Brand::of(PYLE))
+        );
+    }
+
+    #[test]
+    fn a_brand_with_a_small_mark_and_axes_is_copied_as_a_site_writes_it() {
+        let brand = Brand {
+            mark: "M3 3h18v18H3z",
+            small_mark: Some("M1 1h22v22H1z"),
+            ..PYLE
+        };
+        assert_eq!(
+            arg::as_a_site_writes_it(&arg::Brand::of(brand)),
+            r#"Brand {
     name: "pyle",
-    mark: Glyph::Gate(Gate {
-        post: 5.0,
-        taper: 1.5,
-        capital: 0.5,
-        flutes: 3,
-        flute: 0.5,
-        lintel: 5.0,
-        dentils: 9,
-        overhang: 1.0,
-        arch: 0.0,
-        gap: 0.0,
-        corner: 0.0,
-    }),
-    small_mark: Some(Glyph::Gate(Gate {
-        post: 5.0,
-        taper: 1.5,
-        capital: 0.5,
-        flutes: 0,
-        flute: 0.5,
-        lintel: 5.0,
-        dentils: 0,
-        overhang: 1.0,
-        arch: 0.0,
-        gap: 0.0,
-        corner: 0.0,
-    })),
+    mark: "M3 3h18v18H3z",
+    small_mark: Some("M1 1h22v22H1z"),
     mark_size: "1em",
     class: "wordmark",
     wordmark: &[
@@ -925,17 +725,16 @@ mod tests {
     ],
     gap: "0.1em",
 }"#
-            );
-        });
+        );
     }
 
     #[test]
-    fn a_brand_with_path_data_no_small_mark_and_no_axes_is_copied_as_a_site_writes_it() {
+    fn a_brand_with_no_small_mark_and_no_axes_is_copied_as_a_site_writes_it() {
         assert_eq!(
             arg::as_a_site_writes_it(&arg::Brand::of(SAMPLE)),
             r#"Brand {
     name: "Project name",
-    mark: Glyph::Path("M8 3h8v5H8zM6 10h12v5H6zM3 17h18v5H3z"),
+    mark: "M8 3h8v5H8zM6 10h12v5H6zM3 17h18v5H3z",
     small_mark: None,
     mark_size: "1.25em",
     class: "",
@@ -962,9 +761,10 @@ mod tests {
     fn a_small_mark_edited_in_the_playground_is_the_favicon_s_alone() {
         let dom = leptotes::dom(|| {
             playground().view_after(|c| {
-                let small = c.arg("brand").field("small_mark");
-                small.select(0);
-                small.field("0").set_text("M1 1h22v22H1z");
+                c.arg("brand")
+                    .field("small_mark")
+                    .field("path")
+                    .set_text("M1 1h22v22H1z");
             })
         });
         let small: Vec<bool> = dom

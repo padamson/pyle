@@ -27,7 +27,7 @@ mod section;
 mod step_panel;
 mod version_bar;
 
-pub use brand::{Brand, Glyph, Lockup, Mark, Wordmark, WordmarkPart};
+pub use brand::{Brand, Lockup, Mark, PYLE, Wordmark, WordmarkPart};
 pub use button_link::ButtonLink;
 pub use callout::{Callout, Receipt};
 pub use card::{Card, CardFoot};
@@ -328,8 +328,15 @@ mod install_stories;
 mod brand_stories;
 
 #[cfg(any(test, feature = "stories"))]
+pub(crate) mod gate;
+
+#[cfg(any(test, feature = "stories"))]
+#[path = "gate.stories.rs"]
+mod gate_stories;
+
+#[cfg(any(test, feature = "stories"))]
 #[path = "landing_page.stories.rs"]
 mod landing_page_stories;
 
 #[cfg(any(test, feature = "stories"))]
-pub use gallery_stories::{StorySite, stories, stories_for};
+pub use gallery_stories::{StorySite, in_each_palette, stories, stories_for};

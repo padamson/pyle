@@ -53,7 +53,7 @@ impl StorySite {
     /// so a site that has given none is not shown pyle's.
     pub(crate) fn of_pyle() -> Self {
         Self {
-            brand: brand_stories::PYLE,
+            brand: crate::PYLE,
             ..Self::default()
         }
     }
@@ -90,7 +90,7 @@ pub(crate) fn palettes(theme: Theme) -> Vec<(Option<&'static str>, Palette)> {
 /// pyle's styles under `theme`, then what `draw` draws once in each of the
 /// theme's palettes, side by side, each on its own page color and under
 /// its name: the frame for a story that compares light with dark.
-pub(crate) fn in_each_palette<V: IntoView>(theme: Theme, draw: impl Fn() -> V) -> impl IntoView {
+pub fn in_each_palette<V: IntoView>(theme: Theme, draw: impl Fn() -> V) -> impl IntoView {
     let boxes = palettes(theme)
         .into_iter()
         .map(|(name, palette)| {
@@ -106,7 +106,9 @@ pub(crate) fn in_each_palette<V: IntoView>(theme: Theme, draw: impl Fn() -> V) -
                             {name}
                         </p>
                     })}
-                    {draw()}
+                    // Erased, since a story's whole view as a type here is deeper
+                    // than rustc follows with every Leptos runtime on.
+                    {draw().into_any()}
                 </div>
             }
         })

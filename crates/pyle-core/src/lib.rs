@@ -8,8 +8,7 @@
 //! agree on what a version is and which one is newest.
 //!
 //! The site's roadmap, which its build copies into every snapshot beside
-//! the build, is [`roadmap`]'s, and [`Gate`] draws a brand's mark from
-//! settings, for the page and for `pyle brand` alike.
+//! the build, is [`roadmap`]'s.
 //!
 //! ```
 //! use pyle_core::{Manifest, Prefix, Snapshot, Version};
@@ -27,10 +26,7 @@ use std::str::FromStr;
 
 use serde::{Deserialize, Serialize};
 
-mod gate;
 pub mod roadmap;
-
-pub use gate::Gate;
 
 /// A release version, `MAJOR.MINOR.PATCH`.
 ///

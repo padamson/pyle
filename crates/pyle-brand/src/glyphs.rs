@@ -12,7 +12,7 @@ use harfrust::{Buffer, ClusterLevel, GlyphId, ShapeOptions, ShaperFont};
 /// The units a lockup is drawn in: a thousandth of an em.
 pub(crate) const EM: f64 = 1000.0;
 
-/// What `pyle brand` refuses in a wordmark part's font.
+/// What [`crate::draw`] refuses in a wordmark part's font.
 #[derive(Debug, PartialEq)]
 pub enum FontProblem {
     /// The file is not a TrueType or OpenType font that can be read, such

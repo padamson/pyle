@@ -250,13 +250,14 @@ fn App() -> impl IntoView {
                             <CodeBlock code=Code::html(snippets::GALLERY_RS) />
                         </CardFoot>
                     </FeatureCard>
-                    <FeatureCard title="A brand from one file" attr:id="feature-brand">
+                    <FeatureCard title="A brand shaped by hand" attr:id="feature-brand">
                         <Prose>
-                            "The favicon and the lockups are drawn as SVG from the site's "
-                            <code>"brand.toml"</code> ": its mark, its wordmark's fonts, and its colors."
+                            "Put a mark's settings on sliders in a theoria gallery, keep the ones you "
+                            "like, and a script draws the favicon and the lockups as SVG. The design "
+                            "stays in your repo, and the page ships only the result."
                         </Prose>
                         <CardFoot slot>
-                            <CodeBlock code=Code::html(snippets::BRAND_SH) />
+                            <CodeBlock code=Code::html(snippets::BRAND_RS) />
                         </CardFoot>
                     </FeatureCard>
                 </CardGrid>

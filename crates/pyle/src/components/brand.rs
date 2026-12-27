@@ -2,7 +2,6 @@
 //! the wordmark alone, and the two side by side.
 
 use leptos::prelude::*;
-use pyle_core::Gate;
 
 use super::{Icon, classes, given};
 
@@ -20,11 +19,11 @@ pub(crate) const CSS: &str = include_str!("brand.css");
 /// pyle's layer outranks them where it sets its own.
 ///
 /// ```
-/// use pyle::{Brand, Glyph, WordmarkPart};
+/// use pyle::{Brand, WordmarkPart};
 ///
 /// const ASBUILT: Brand = Brand {
 ///     name: "asbuilt",
-///     mark: Glyph::Path("M14.24 3.21L17.61 1.26L21.97 8.81L18.6 10.76z"),
+///     mark: "M14.24 3.21L17.61 1.26L21.97 8.81L18.6 10.76z",
 ///     small_mark: None,
 ///     mark_size: "1.25em",
 ///     class: "wordmark",
@@ -40,12 +39,12 @@ pub(crate) const CSS: &str = include_str!("brand.css");
 pub struct Brand {
     /// The project's name as a reader who cannot see the brand hears it.
     pub name: &'static str,
-    /// The mark: the brand's glyph, drawn in the color of the text around
-    /// it.
-    pub mark: Glyph,
+    /// The mark: the brand's glyph, as SVG path data on a 24-unit square
+    /// (`viewBox="0 0 24 24"`), drawn in the color of the text around it.
+    pub mark: &'static str,
     /// A simpler mark for sizes at which the mark's detail blurs, such as
     /// a favicon's. `None` is the mark at every size.
-    pub small_mark: Option<Glyph>,
+    pub small_mark: Option<&'static str>,
     /// How tall the mark is beside the wordmark in a lockup, as a CSS
     /// length in `em`, so it follows the letters' size.
     pub mark_size: &'static str,
@@ -59,26 +58,25 @@ pub struct Brand {
     pub gap: &'static str,
 }
 
-/// What a brand's mark is drawn from, on a 24-unit square
-/// (`viewBox="0 0 24 24"`): path data, or settings that pyle draws the
-/// path from.
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub enum Glyph {
-    /// SVG path data, for a mark drawn elsewhere.
-    Path(&'static str),
-    /// A gate, drawn from its settings.
-    Gate(Gate),
-}
-
-impl Glyph {
-    /// The glyph as SVG path data.
-    pub fn path(&self) -> String {
-        match self {
-            Self::Path(path) => (*path).to_string(),
-            Self::Gate(gate) => gate.path(),
-        }
-    }
-}
+/// pyle's own brand, which its gallery wears. pyle is from the Greek for
+/// gate, so its mark is one. A script, `crates/pyle-brand/examples/pyle.rs`
+/// in pyle's repository, draws both marks.
+///
+/// Its wordmark is set in Commissioner, which `brand/wordmark.css` declares.
+pub const PYLE: Brand = Brand {
+    name: "pyle",
+    mark: include_str!("../../../../brand/mark.path").trim_ascii(),
+    small_mark: Some(include_str!("../../../../brand/small-mark.path").trim_ascii()),
+    mark_size: "1em",
+    class: "wordmark",
+    wordmark: &[WordmarkPart {
+        text: "pyle",
+        class: "",
+        axes: &[("wght", 450.0), ("FLAR", 100.0)],
+        accent: false,
+    }],
+    gap: "0.1em",
+};
 
 /// One run of a wordmark's letters, set in one face and one color, such as
 /// asbuilt's AS beside its BUILT.
@@ -104,10 +102,10 @@ pub struct WordmarkPart {
 ///
 /// ```
 /// use leptos::prelude::*;
-/// use pyle::{Brand, Glyph, Mark};
+/// use pyle::{Brand, Mark};
 ///
 /// # const BRAND: Brand = Brand {
-/// #     name: "project-name", mark: Glyph::Path("M3 3h18v18H3z"), small_mark: None, mark_size: "1em",
+/// #     name: "project-name", mark: "M3 3h18v18H3z", small_mark: None, mark_size: "1em",
 /// #     class: "", wordmark: &[], gap: "0.3em",
 /// # };
 /// # let _ = || {
@@ -130,7 +128,7 @@ pub fn Mark(
     class: String,
 ) -> impl IntoView {
     let glyph = brand.small_mark.filter(|_| small).unwrap_or(brand.mark);
-    view! { <Icon path=glyph.path() size label=brand.name class /> }
+    view! { <Icon path=glyph size label=brand.name class /> }
 }
 
 /// The wordmark: the project's name set in the brand's faces, its parts in
@@ -139,10 +137,10 @@ pub fn Mark(
 ///
 /// ```
 /// use leptos::prelude::*;
-/// use pyle::{Brand, Glyph, Wordmark};
+/// use pyle::{Brand, Wordmark};
 ///
 /// # const BRAND: Brand = Brand {
-/// #     name: "project-name", mark: Glyph::Path("M3 3h18v18H3z"), small_mark: None, mark_size: "1em",
+/// #     name: "project-name", mark: "M3 3h18v18H3z", small_mark: None, mark_size: "1em",
 /// #     class: "", wordmark: &[], gap: "0.3em",
 /// # };
 /// # let _ = || {
@@ -166,10 +164,10 @@ pub fn Wordmark(
 ///
 /// ```
 /// use leptos::prelude::*;
-/// use pyle::{Brand, Glyph, Lockup};
+/// use pyle::{Brand, Lockup};
 ///
 /// # const BRAND: Brand = Brand {
-/// #     name: "project-name", mark: Glyph::Path("M3 3h18v18H3z"), small_mark: None, mark_size: "1em",
+/// #     name: "project-name", mark: "M3 3h18v18H3z", small_mark: None, mark_size: "1em",
 /// #     class: "", wordmark: &[], gap: "0.3em",
 /// # };
 /// # let _ = || {
@@ -200,7 +198,7 @@ pub fn Lockup(
     };
     view! {
         <span class=classes("pyle-lockup", &class) role="img" aria-label=brand.name style=style>
-            <Icon path=brand.mark.path() size=brand.mark_size />
+            <Icon path=brand.mark size=brand.mark_size />
             {wordmark(brand, "", false)}
         </span>
     }

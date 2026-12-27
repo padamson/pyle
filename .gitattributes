@@ -4,3 +4,6 @@
 # The highlighted sample is embedded with `include_str!` and compared byte
 # for byte, on every OS.
 *.html text eol=lf
+# The brand's files are compared byte for byte with what its script draws.
+*.path text eol=lf
+*.svg text eol=lf

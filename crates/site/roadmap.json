@@ -57,7 +57,7 @@
     {
       "id": "roadmap-now-brand",
       "title": "Brand",
-      "blurb": "A site's mark, wordmark, and lockup, drawn on the page and written out as SVG files with pyle brand.",
+      "blurb": "A site's mark, wordmark, and lockup, drawn on the page and written out as SVG files by the script that designs them.",
       "horizon": "now",
       "status": "done",
       "acceptance": [
@@ -67,8 +67,8 @@
           "done": true
         },
         {
-          "criterion": "pyle brand writes the mark, the favicon, and the lockups",
-          "test": "crates/pyle-cli/tests/cli.rs::brand_writes_the_mark_the_favicon_and_the_lockups_beside_the_spec",
+          "criterion": "A script draws the mark, the favicon, and the lockups from a site's Brand",
+          "test": "crates/pyle-brand/src/lib.rs::draw_writes_the_mark_the_favicon_and_the_lockups_and_nothing_else",
           "done": true
         }
       ]

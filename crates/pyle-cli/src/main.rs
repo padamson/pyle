@@ -6,7 +6,7 @@ use pyle_cli::{Error, INDEX_FILE};
 use pyle_core::{MANIFEST_FILE, Prefix, Snapshot};
 
 /// Deploy a static site one folder per version, into a directory such as
-/// a gh-pages checkout, and draw a brand's files from its spec.
+/// a gh-pages checkout, and check a site's roadmap.
 #[derive(Parser)]
 #[command(name = "pyle", version = env!("CRATE_VERSION_WITH_BUILD"))]
 struct Cli {
@@ -32,12 +32,6 @@ enum Command {
     Manifest {
         #[command(flatten)]
         site: Site,
-    },
-    /// Draw a brand's mark, favicon, and lockups from its spec, into the
-    /// spec's folder
-    Brand {
-        /// The brand's spec, such as `brand/brand.toml`
-        spec: PathBuf,
     },
     /// Check a site's roadmap.json against the repository it describes
     Roadmap {
@@ -132,12 +126,6 @@ fn run(command: Command) -> Result<ExitCode, Error> {
         }
         Command::Manifest { site } => {
             update(&site)?;
-            Ok(ExitCode::SUCCESS)
-        }
-        Command::Brand { spec } => {
-            for written in pyle_cli::brand(&spec)? {
-                println!("wrote {}", written.display());
-            }
             Ok(ExitCode::SUCCESS)
         }
     }

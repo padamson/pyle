@@ -13,10 +13,9 @@ tag, and it is not published to crates.io.
 
 The workspace has one crate per job:
 
-- `crates/pyle-core`: what a version is, which one is newest, and
-  the `versions.json` shape, the `roadmap.json` shape with the checks
-  on it that read no file, and `Gate`, which draws a brand's mark from
-  settings. No Leptos and no filesystem, so it builds
+- `crates/pyle-core`: what a version is, which one is newest,
+  the `versions.json` shape, and the `roadmap.json` shape with the checks
+  on it that read no file. No Leptos and no filesystem, so it builds
   for the browser and for the CLI alike. It holds only what the
   components share with a build-time tool: the CLI, or a site's
   `build.rs`.
@@ -38,9 +37,9 @@ The workspace has one crate per job:
   dev-dependency, to test that every class it gives has a rule.
 - `crates/pyle-cli`: the `pyle` binary, which copies a build into a
   static site one folder per version and writes `versions.json` and the
-  root redirect, draws a brand's files from its `brand.toml`, and checks a
-  roadmap against the tests it names (`pyle roadmap check`, which a test in
-  `tests/cli.rs` runs over pyle's own). Checking out and pushing the site
+  root redirect, and checks a roadmap against the tests it names (`pyle
+  roadmap check`, which a test in `tests/cli.rs` runs over pyle's own).
+  Checking out and pushing the site
   stay in each site's workflow.
 - `crates/site`: pyle's own landing page, built with Trunk from pyle's
   components and nothing else, its highlighted code from `snippets/`
@@ -54,8 +53,17 @@ The workspace has one crate per job:
   lines pin. Its `csr`
   feature is on in Trunk's build and off in a plain workspace build, so
   `cargo nextest run` tests pyle with no Leptos runtime turned on.
-- `brand/`: pyle's wordmark stylesheet and its font, which `theoria.toml`
-  loads into the gallery. Its README says how the font was cut.
+- `crates/pyle-brand`: `draw`, which writes a brand's mark, favicon, and
+  lockups as SVG from a site's `Brand`, `Theme`, and fonts, for the script
+  a project keeps its design in.
+  `examples/pyle.rs` is pyle's own script, which writes `brand/`.
+- `brand/`: the wordmark's stylesheet and font, which `theoria.toml` loads
+  into the gallery, and the files the script draws, whose `.path` files
+  `pyle::PYLE` includes (tests fail when any is out of date). The design
+  itself is in `crates/pyle`, under `stories`: `gate.rs` draws the mark
+  from settings, its `MARK` holds the ones chosen, and `gate.stories.rs`
+  puts them on sliders. `Brand` takes only finished path data, so a design
+  setting never goes in it. `brand/README.md` has the steps.
 - `tools/gallery`: the theoria CLI, built in the workspace so it comes
   from the theoria commit `Cargo.lock` holds for the stories. `cargo
   theoria` (an alias in `.cargo/config.toml`) runs it.
@@ -106,6 +114,7 @@ prek run cargo-deny-e2e --all-files  # the same for crates/pyle-e2e, outside the
 prek run cargo-lockpatrol --all-files  # advisories in every tracked Cargo.lock (ignore list: deny.toml)
 cargo vet                # supply chain review
 cargo theoria serve      # the component gallery, http://localhost:8081
+cargo run -p pyle-brand --example pyle  # draw pyle's brand's files from its settings
 (cd crates/site && trunk serve)  # pyle's landing page, http://localhost:8080
 ```
 

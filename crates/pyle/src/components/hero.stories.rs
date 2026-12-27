@@ -3,10 +3,10 @@
 use leptos::prelude::*;
 use theoria::{Choice, Story, story};
 
-use super::brand_stories::{PYLE, arg};
+use super::brand_stories::arg;
 use super::button_link_stories::sample_buttons;
 use super::gallery_stories::{StorySite, framed};
-use super::{Badge, Hero, HeroNote, HeroTagline, LandingPage, Shows};
+use super::{Badge, Hero, HeroNote, HeroTagline, LandingPage, PYLE, Shows};
 use crate::{Snapshot, Version};
 
 /// The release the stories' page is when it is not main's build.

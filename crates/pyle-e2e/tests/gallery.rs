@@ -637,7 +637,7 @@ const WORDMARK_WIDTH: &str = "document.fonts.ready.then(() => \
 #[ignore = "needs the built gallery and Chromium; run with --run-ignored all after cargo theoria build"]
 async fn the_wordmark_is_drawn_in_commissioner_at_the_weight_the_playground_sets() -> Result<()> {
     with_gallery(async |page: &Page, origin: &str| {
-        show(page, origin, "Brand/Playground").await?;
+        show(page, origin, "Brand/Shape the lockup").await?;
         after_the_next_frame(page).await?;
         let start: f64 = page
             .evaluate(WORDMARK_WIDTH, ())
