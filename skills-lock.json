@@ -1,0 +1,19 @@
+{
+  "skills": {
+    "leptotes": {
+      "commit": "c2316f5eb8f866d0ddba2b7c5e66410772656f59",
+      "computedHash": "7224ce8e5375235edfdd51d02b0e48129e7d692249253d815e081fcd70ba2a70",
+      "skillPath": "skills/leptotes/SKILL.md",
+      "source": "padamson/leptotes",
+      "sourceType": "github"
+    },
+    "theoria-usage": {
+      "commit": "8c71edf617d53c99269c18a47057df46c83d0d5f",
+      "computedHash": "82d882550eecc7c1d55eb8419dfba678f9f7e5868fee1f55a5619ad49c3deffa",
+      "skillPath": "skills/theoria-usage/SKILL.md",
+      "source": "padamson/theoria",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}
