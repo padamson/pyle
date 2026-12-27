@@ -11,6 +11,8 @@ use pyle::{
 };
 
 #[cfg(test)]
+mod example;
+#[cfg(test)]
 mod walk;
 
 /// The snapshot this build is, from `SITE_VERSION` at build time.
@@ -72,8 +74,15 @@ mod snippets {
     include!(concat!(env!("OUT_DIR"), "/snippets.rs"));
 }
 
+/// This page's own source, which `build.rs` cut from this file: `EXAMPLE`,
+/// each component's name and the highlighted code of its element here.
+mod shown {
+    include!(concat!(env!("OUT_DIR"), "/example.rs"));
+}
+
 /// The walk a test takes through this page, which `build.rs` cut from the
-/// test: `WALK`, each step's label, picture, and highlighted code.
+/// test: `WALK`, each step's label, picture, and highlighted code, and
+/// `LINE`, the line of the test's file the first step is on.
 mod walked {
     include!(concat!(env!("OUT_DIR"), "/walk.rs"));
 }
@@ -90,6 +99,12 @@ const WALK_ALTS: [&str; walked::WALK.len()] = [
 /// The cascade layers a site and pyle write their rules in, drawn in the
 /// theme's colors.
 const CASCADE_SVG: &str = include_str!("../figures/cascade.svg");
+
+/// The address on GitHub of `file`, as it was in the commit this build is
+/// made from.
+fn source_of(file: &str) -> String {
+    format!("{REPOSITORY}/blob/{}/{file}", SITE_COMMIT.unwrap_or("main"))
+}
 
 #[component]
 fn App() -> impl IntoView {
@@ -113,6 +128,16 @@ fn App() -> impl IntoView {
         ),
         ("versions.json", Code::html(snippets::VERSIONS_JSON)),
     ];
+    let example: Vec<(&'static str, Code)> = shown::EXAMPLE
+        .into_iter()
+        .map(|(component, code)| (component, Code::html(code)))
+        .collect();
+    let source = source_of("crates/site/src/main.rs");
+    let test = format!(
+        "{}#L{}",
+        source_of("crates/pyle-e2e/tests/site.rs"),
+        walked::LINE
+    );
     let steps: Vec<Step> = walked::WALK
         .into_iter()
         .zip(WALK_ALTS)
@@ -129,7 +154,8 @@ fn App() -> impl IntoView {
             <VersionSwitcher current prefix=Prefix::new(PREFIX) />
             <Hero title="pyle">
                 <HeroTagline slot>
-                    "The Leptos components my project landing pages are built from, so a fix lands once for every site."
+                    "The Leptos components my project landing pages are built from, "
+                    "so a fix lands once for every site. This page is one of them."
                 </HeroTagline>
                 <ButtonLink href="https://github.com/padamson/pyle" filled=true>
                     <Icon path=icons::GITHUB />
@@ -145,6 +171,15 @@ fn App() -> impl IntoView {
                     " says how to pin a commit, and how to build a page."
                 </Prose>
             </Section>
+            <Section id="example" title="This page is the example" narrow=true>
+                <Prose>
+                    "The bar above and every section here is a pyle component. The words, the "
+                    "drawing, and the order are this page's own. Here is the code that draws four "
+                    "of them, cut from " <a href=source>"this page's source"</a>
+                    " when it was built."
+                </Prose>
+                <CodeTabs tabs=example />
+            </Section>
             <Section id="deploy" title="Deploy" narrow=true>
                 <Prose>
                     "Each version of a site is a folder on the branch that serves it. "
@@ -159,8 +194,9 @@ fn App() -> impl IntoView {
                 <CardGrid>
                     <FeatureCard title="A switcher for every version" attr:id="feature-switcher">
                         <Prose>
-                            "Each release is a folder of its own, and the bar lists every one, "
-                            "newest first, with main's build marked as unreleased."
+                            "Each release is a folder of its own, and the bar at the top of this "
+                            "page lists every one, newest first, with main's build marked as "
+                            "unreleased."
                         </Prose>
                         <FeatureLinks slot>
                             <a href="#deploy">"Deploy a version"</a>
@@ -186,7 +222,8 @@ fn App() -> impl IntoView {
                         <Prose>
                             <code>"pyle-highlight"</code>
                             " colors a site's snippets in its " <code>"build.rs"</code>
-                            ", so the page ships no highlighter, and the theme colors the tokens."
+                            ", so the page ships no highlighter, and the theme colors the tokens. "
+                            "This page's own snippets are colored that way."
                         </Prose>
                         <CardFoot slot>
                             <CodeBlock code=Code::html(snippets::HIGHLIGHT_RS) caption="build.rs" />
@@ -236,7 +273,8 @@ fn App() -> impl IntoView {
             </Section>
             <Section id="walkthrough" title="Watch a test use this page">
                 <Prose>
-                    "One of this page's tests, written in Rust with "
+                    <a href=test>"One of this page's tests"</a>
+                    ", written in Rust with "
                     <a href="https://playwright-rust.dev">"playwright-rs"</a>
                     ", opens it in Chromium and walks through it as a visitor would. "
                     "Each step shows the test's own code, with what it does and what it checks, "
@@ -271,7 +309,7 @@ fn App() -> impl IntoView {
             />
             <Footer license="MIT or Apache-2.0" links=FOOTER_LINKS>
                 <Prose attr:id="credits">
-                    "Built with Leptos and Trunk. The components are tested with "
+                    "Built with pyle, Leptos, and Trunk. The components are tested with "
                     <a href="https://github.com/padamson/leptotes">"leptotes"</a>
                     " and "
                     <a href="https://playwright-rust.dev">"playwright-rs"</a>

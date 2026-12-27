@@ -3,7 +3,7 @@
 //! a step shows is the code that ran.
 
 /// What a line that starts a step begins with, before the step's label.
-const STEP: &str = "// Step: ";
+pub const STEP: &str = "// Step: ";
 
 /// The call that takes a step's picture, which ends its code.
 const SHOOT: &str = "shoot(";
@@ -61,7 +61,7 @@ pub fn cut(source: &str) -> Result<Vec<Cut<'_>>, Error<'_>> {
 }
 
 /// `lines` as one text, with the indentation they share taken off.
-fn dedent(lines: &[&str]) -> String {
+pub fn dedent(lines: &[&str]) -> String {
     let shared = lines
         .iter()
         .filter(|line| !line.trim().is_empty())

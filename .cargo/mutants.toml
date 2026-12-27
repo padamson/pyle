@@ -46,8 +46,9 @@ examine_globs = ["crates/*/src/**/*.rs"]
 #
 # pyle's landing page (crates/site) is one `main` and the components it
 # mounts, which run only in a browser; the site tests in crates/pyle-e2e
-# check it. Its src/walk.rs, which only build.rs and its own unit tests
-# compile, is left out too: sweep a change to it by hand.
+# check it. Its src/example.rs and src/walk.rs, which only build.rs and
+# their own unit tests compile, are left out too: sweep a change to them by
+# hand.
 exclude_globs = ["crates/*/src/**/*.stories.rs", "crates/site/**"]
 
 # Every exclude carries its equivalence argument next to it.

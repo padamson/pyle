@@ -1235,6 +1235,37 @@ async fn a_visitor_s_walk_leaves_its_receipts_in_every_build() -> Result<()> {
     Ok(())
 }
 
+#[tokio::test]
+#[ignore = "needs the built site and Chromium; run with --run-ignored all after ./scripts/site.sh"]
+async fn the_example_s_hero_tab_shows_the_code_of_this_page_s_hero() -> Result<()> {
+    with_site("/pyle/dev/", "", async |page: &Page, _| {
+        let title = page.locator("#hero h1").inner_text().await?;
+        page.locator("#example [data-lang='Hero']")
+            .click(None)
+            .await?;
+        expect(page.locator("#example [role=tabpanel]"))
+            .to_contain_text(&format!("<Hero title=\"{title}\">"))
+            .await
+            .context("the panel opens on the hero's element")
+    })
+    .await
+}
+
+#[tokio::test]
+#[ignore = "needs the built site and Chromium; run with --run-ignored all after ./scripts/site.sh"]
+async fn the_example_s_code_is_highlighted() -> Result<()> {
+    with_site("/pyle/dev/", "", async |page: &Page, _| {
+        expect(
+            page.locator("#example [role=tabpanel] [class^='pyle-token-']")
+                .first(),
+        )
+        .to_be_visible()
+        .await
+        .context("the first tab's code holds a token")
+    })
+    .await
+}
+
 /// The page holds no receipt the walk does not leave, and misses none. The
 /// addresses have no leading slash, so each version shows its own.
 #[tokio::test]
@@ -1252,6 +1283,27 @@ async fn the_page_shows_every_receipt_the_walk_leaves() -> Result<()> {
         let left = RECEIPTS.map(|receipt| format!("receipts/{receipt}"));
         ensure!(shown == left, "the page shows {shown:?}");
         Ok(())
+    })
+    .await
+}
+
+#[tokio::test]
+#[ignore = "needs the built site and Chromium; run with --run-ignored all after ./scripts/site.sh"]
+async fn the_walkthrough_links_to_its_first_step_in_this_file() -> Result<()> {
+    let first = include_str!("site.rs")
+        .lines()
+        .position(|line| line.trim_start().starts_with("// Step: "))
+        .context("the walk has a step")?;
+    let file = format!(
+        "https://github.com/padamson/pyle/blob/{}/crates/pyle-e2e/tests/site.rs#L{}",
+        head()?,
+        first + 1
+    );
+    with_site("/pyle/dev/", "", async |page: &Page, _| {
+        expect(page.locator("#walkthrough .pyle-prose a").first())
+            .to_have_attribute("href", &file)
+            .await
+            .context("the walkthrough's words link to the test")
     })
     .await
 }

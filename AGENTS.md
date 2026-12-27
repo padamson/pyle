@@ -44,7 +44,8 @@ The workspace has one crate per job:
 - `crates/site`: pyle's own landing page, built with Trunk from pyle's
   components and nothing else, its highlighted code from `snippets/`
   through `pyle-highlight` in its `build.rs`, its drawing from `figures/`, its roadmap from
-  `roadmap.json`, which `build.rs` checks, and its walkthrough's code from
+  `roadmap.json`, which `build.rs` checks, its example's code from its own
+  `src/main.rs`, which `src/example.rs` cuts, and its walkthrough's code from
   the walk in `crates/pyle-e2e/tests/site.rs`, which `src/walk.rs` cuts at
   each `// Step:` line. `SITE_VERSION` at build time names the
   snapshot it is (`dev` when unset), checked when it builds, and
