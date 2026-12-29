@@ -268,7 +268,7 @@ of intent, and the mistake a first use makes.
   then the wordmark, `gap` apart, as one image named by `brand.name`
   (both parts hidden from assistive technology). Optional: `size` (the
   letters' size; unset, the text around it) and `class`.
-  "Brand/Shape the lockup" in pyle's gallery sets a brand's wordmark, spacing,
+  "Brand/Shape the lockup" (in `pyle::playgrounds()`) sets a brand's wordmark, spacing,
   and colors by hand, with a Copy button for the result as Rust.
 - Designing a mark: keep the design in the project's repo, not in the
   `Brand`. Write a function that draws the mark as path data from its
@@ -314,7 +314,8 @@ of intent, and the mistake a first use makes.
 
 ## Designing a theme
 
-- By hand: in a clone of pyle, `cargo theoria serve`, then the story
+- By hand: add `pyle::playgrounds()` to the site's gallery,
+  `theoria serve`, then the story
   "Theme/Playground" at http://localhost:8081. One control per field (a
   color picker per palette field, the radius as a slider in rem, the font
   as CSS text, and `dark` as a group with a switch, off at the start, whose
@@ -351,6 +352,14 @@ of intent, and the mistake a first use makes.
   color against `surface`. A site that wants a status to match another
   color writes the same value.
   Nothing in pyle checks it.
+- `pyle::playgrounds()`: "Theme/Playground" and "Brand/Shape the lockup",
+  which a new site chains onto `stories_for` in its gallery to design its
+  `Theme` and `Brand`. They start on pyle's, Copy gives each as Rust for a
+  `const` (import `Brand`, `Palette`, `Syntax`, and `WordmarkPart`), and the
+  site takes them out once it has both. Replace or turn off `small_mark`
+  too, and turn `dark` on for a dark palette: Copy otherwise keeps pyle's
+  small mark and drops the dark look. The README's
+  "Starting a site" has a new site's files.
 - `StorySite { prefix, theme, brand, ..StorySite::default() }` and
   `pyle::stories_for(site) -> theoria::Stories` (the
   `stories` feature): every component in each state, under the site's

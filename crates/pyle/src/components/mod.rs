@@ -339,4 +339,4 @@ mod gate_stories;
 mod landing_page_stories;
 
 #[cfg(any(test, feature = "stories"))]
-pub use gallery_stories::{StorySite, in_each_palette, stories, stories_for};
+pub use gallery_stories::{StorySite, in_each_palette, playgrounds, stories, stories_for};

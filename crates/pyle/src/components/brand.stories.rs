@@ -389,17 +389,19 @@ pub(crate) mod arg {
 /// 16 (a favicon's sizes), in light and in dark.
 ///
 /// - `brand`: the brand as a site writes it. Copy gives the Rust for a
-///   site's `const`. A mark is path data here: to shape one with sliders,
-///   see "Brand/Shape the mark", which
-///   shapes pyle's.
+///   site's `const`. A mark is path data here: pyle's own gallery has a
+///   playground that shapes its mark with sliders. `small_mark` is drawn at
+///   small sizes in place of `mark`, so change or turn off both.
 /// - `light` and `dark`: the `accent` and `text` of the theme's two
 ///   palettes. The rest of each is the default theme's.
 /// - `size`: the lockup's letters, as a CSS length. A site sets it where it
 ///   places a lockup, so Copy leaves it out.
 ///
-/// The wordmark's face comes from pyle's `brand/wordmark.css`, which this
-/// gallery loads. Each part's `axes` are its settings: `wght` its weight,
-/// and `FLAR` how far its strokes widen toward their ends.
+/// The wordmark's face comes from the stylesheet its `class` is in, pyle's
+/// `brand/wordmark.css` at the start. A gallery that does not load it draws
+/// the letters in the theme's font. Each part's `axes` are the settings of a
+/// variable font, and do nothing in a font without them: `wght` is its
+/// weight, and `FLAR` how far its strokes widen toward their ends.
 #[story(
     name = "Brand/Shape the lockup",
     brand = arg::Brand::of(PYLE),

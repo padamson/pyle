@@ -69,7 +69,7 @@ pub use versions::{Notice, VersionOption, notice, version_options};
 #[cfg(any(test, feature = "stories"))]
 pub use components::stories as all_stories;
 #[cfg(any(test, feature = "stories"))]
-pub use components::{StorySite, in_each_palette, stories_for};
+pub use components::{StorySite, in_each_palette, playgrounds, stories_for};
 
 /// How pyle's own mark is designed, which only its gallery and the script
 /// that draws its files use (requires the `stories` feature).

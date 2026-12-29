@@ -51,6 +51,202 @@ theoria` when it moves the pin: pyle's stories may use a part of theoria
 newer than the commit its lockfile records. A site without the feature has
 no theoria to update.
 
+## Starting a site
+
+From an empty folder to a page with its own look. The design words used
+here, such as hero and lockup, are defined under [Terms](#terms). A site is
+written in
+Rust and runs in the browser as WebAssembly, so besides
+[Rust](https://rustup.rs) you need three things, installed once:
+
+```bash
+# Lets Rust compile for the browser.
+rustup target add wasm32-unknown-unknown
+# Trunk, which builds the page and serves it while you work.
+cargo install --locked trunk
+# theoria, which shows the components and playgrounds in a gallery.
+cargo install --locked --git https://github.com/padamson/theoria theoria-cli
+```
+
+[theoria](https://github.com/padamson/theoria) is not on crates.io yet, so
+it comes from git here and in the site's `Cargo.toml`. The two have to
+match: when you update the site's (`cargo update -p theoria`), run the
+install again. Its README has the rest of what a gallery can do.
+
+### 1. A page
+
+A site is a small crate of five files. The first is `Cargo.toml`. Replace
+`<sha>` with the id of the newest commit on
+[pyle's main](https://github.com/padamson/pyle/commits/main), so your site
+changes only when you move it to a newer one:
+
+```toml
+[package]
+name = "my-site"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+leptos = "0.8"
+pyle = { version = "0.1", git = "https://github.com/padamson/pyle", rev = "<sha>" }
+theoria = { git = "https://github.com/padamson/theoria", branch = "main", optional = true }
+
+[features]
+csr = ["leptos/csr", "pyle/csr", "theoria?/csr"]
+stories = ["dep:theoria", "pyle/stories"]
+```
+
+`index.html`:
+
+```html
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>my-project</title>
+    <link data-trunk rel="rust" data-bin="my-site" data-cargo-features="csr" />
+  </head>
+  <body></body>
+</html>
+```
+
+`src/main.rs`:
+
+```rust
+fn main() {
+    leptos::mount::mount_to_body(my_site::App);
+}
+```
+
+`src/lib.rs`, the page and the site's gallery:
+
+```rust
+use leptos::prelude::*;
+use pyle::{
+    ButtonLink, Hero, HeroTagline, LandingPage, Prose, PyleStyles, Section, Snapshot, Theme,
+};
+
+#[component]
+pub fn App() -> impl IntoView {
+    view! {
+        <PyleStyles theme=Theme::default() />
+        <LandingPage current=Snapshot::Dev>
+            <Hero title="my-project">
+                <HeroTagline slot>"What it does, in a line."</HeroTagline>
+                <ButtonLink href="https://github.com/me/my-project" filled=true>"Source"</ButtonLink>
+            </Hero>
+            <Section id="why" title="Why" narrow=true>
+                <Prose>"What a visitor gets from it."</Prose>
+            </Section>
+        </LandingPage>
+    }
+}
+
+#[cfg(feature = "stories")]
+pub fn all_stories() -> theoria::Stories {
+    pyle::stories_for(pyle::StorySite::default())
+        .into_iter()
+        .chain(pyle::playgrounds())
+        .collect()
+}
+```
+
+And `theoria.toml`:
+
+```toml
+[gallery]
+crate = "my-site"
+path = "."
+aggregator = "my_site::all_stories"
+features = ["stories"]
+```
+
+`trunk serve` shows the page at http://localhost:8080, in pyle's default
+theme. To call the crate something else, change `my-site` and `my_site`
+(the same name as Rust code spells it) in all five files.
+
+### 2. A theme and a brand
+
+`theoria serve` shows the site's gallery at http://localhost:8081: every
+component, and two playgrounds to design a look in. They start on pyle's
+own, for you to change.
+
+**The theme.** In "Theme/Playground", set the colors, the corners, and the
+font. Turn `dark` on to design the colors for visitors whose system is set
+to dark; left off, everyone gets the light ones.
+
+**The brand.** In "Brand/Shape the lockup", set the project's name and its
+wordmark (the name as it is drawn), and draw your mark (the symbol beside
+it):
+
+- `mark` is SVG path data, the text in the `d="…"` of an SVG file's
+  `<path>`. Draw it in an SVG editor on a square 24 units wide, as one
+  filled path (convert strokes and shapes to a path, and combine them),
+  and paste that text in. To put a shape of your own on sliders instead, as
+  pyle does with its gate, see Designing a brand, below.
+- `small_mark` is a simpler mark for small sizes. Turn it off or draw your
+  own, or your site keeps pyle's.
+- The wordmark starts with the class and the `axes` (weight and flare) of
+  pyle's font, which your site does not load. Clear `class` and remove the
+  axes, or load a font (below).
+
+Copy gives each one as Rust. Keep them in `src/lib.rs`, and add the types
+they name to its imports:
+
+```rust
+use pyle::{Brand, Palette, Syntax, WordmarkPart};
+
+const THEME: Theme = /* what "Theme/Playground" copied */;
+const BRAND: Brand = /* what "Brand/Shape the lockup" copied */;
+```
+
+Then give them to the page:
+
+```rust
+<PyleStyles theme=THEME />
+<Hero title="What it does, in a few words" brand=BRAND>
+```
+
+and to the gallery, which no longer needs the playgrounds and now shows
+every component in your look:
+
+```rust
+#[cfg(feature = "stories")]
+pub fn all_stories() -> theoria::Stories {
+    pyle::stories_for(pyle::StorySite {
+        theme: THEME,
+        brand: BRAND,
+        ..pyle::StorySite::default()
+    })
+}
+```
+
+For a wordmark in a font of its own, write a stylesheet that declares the
+font and sets it on the wordmark's `class`, with the font files in a
+folder beside it (pyle's is [`brand/wordmark.css`](brand/wordmark.css)).
+Load both in the `<head>` of `index.html`:
+
+```html
+<link data-trunk rel="css" href="brand/wordmark.css" />
+<link data-trunk rel="copy-dir" href="brand/fonts" />
+```
+
+and in `theoria.toml`:
+
+```toml
+stylesheets = ["brand/wordmark.css"]
+copy-dirs = ["brand/fonts"]
+```
+
+### 3. The rest of the page
+
+Add sections in the order you want them. The parts below say what there
+is, the gallery shows each one, and pyle's own page
+([`crates/site`](crates/site/src/main.rs)) uses most of them. To serve
+several versions with a switcher between them, see Deploying a versioned
+site.
+
 ## Building a page
 
 Mount `PyleStyles` once with the site's theme, then a `LandingPage` with
@@ -433,7 +629,8 @@ steps):
 3. Write a theoria story that puts each setting on a slider and draws the
    mark in a `Lockup` and at a favicon's size, in light and in dark
    (`pyle::in_each_palette`, under the `stories` feature). pyle's is
-   [`gate.stories.rs`](crates/pyle/src/components/gate.stories.rs). `cargo theoria serve`
+   [`gate.stories.rs`](crates/pyle/src/components/gate.stories.rs). `theoria serve`
+   (`cargo theoria serve` in pyle's clone)
    shows it, with a Copy button for the settings. Keep both behind the
    feature your stories are, so the page ships neither.
 4. Shape the mark there, and paste the settings into a `const`.
@@ -446,7 +643,7 @@ steps):
    before the first run.
 
 For the wordmark, the space beside the mark, and the colors, open
-"Brand/Shape the lockup" in pyle's gallery. It starts on pyle's own brand, has a
+"Brand/Shape the lockup", one of `pyle::playgrounds()`. It starts on pyle's own brand, has a
 slider for each of a part's axes, and gives the brand as Rust, with a Copy
 button.
 
@@ -625,8 +822,8 @@ the `syntax` colors of highlighted code), an optional second palette for
 visitors whose system asks for dark, a corner radius, and a font stack.
 Each field is CSS, so `"#f2d16b"` and `"rgb(36 56 50 / 0.8)"` both work.
 
-To design one, run pyle's gallery (`cargo theoria serve` in a clone, under
-Development below) and open "Theme/Playground". Each control is one
+To design one, add `pyle::playgrounds()` to the site's gallery (Starting a
+site, above) and open "Theme/Playground". Each control is one
 field: a color for each part of the palette, the radius as a slider in
 rem, and the font stack as CSS text. `dark` starts off; turn it on to
 design the second palette, which starts at the default theme's dark one,

@@ -283,6 +283,21 @@ pub fn stories_for(site: StorySite) -> Stories {
         .collect()
 }
 
+/// The playgrounds a new site's theme and brand are designed in, for its own
+/// theoria gallery: "Theme/Playground" and "Brand/Shape the lockup". They
+/// start on pyle's, and Copy gives the site's `Theme` and `Brand`. A site
+/// takes them out of its gallery once it has both.
+///
+/// ```
+/// let names: Vec<_> = pyle::playgrounds().iter().map(|story| story.name()).collect();
+/// assert_eq!(names, ["Theme/Playground", "Brand/Shape the lockup"]);
+/// ```
+pub fn playgrounds() -> Vec<theoria::Story> {
+    let mut playgrounds = crate::theme::stories::stories();
+    playgrounds.push(brand_stories::playground());
+    playgrounds
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
