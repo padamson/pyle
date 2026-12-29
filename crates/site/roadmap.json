@@ -218,6 +218,7 @@
       "title": "pyle's own page",
       "blurb": "This page, with every section pyle has, deployed with pyle's own action.",
       "horizon": "now",
+      "status": "in-progress",
       "acceptance": [
         {
           "criterion": "The page shows every section pyle has",
@@ -225,7 +226,8 @@
         },
         {
           "criterion": "The page wears pyle's brand",
-          "test": "crates/pyle-e2e/tests/site.rs::the_hero_shows_pyle_s_lockup"
+          "test": "crates/pyle-e2e/tests/site.rs::the_hero_shows_pyle_s_lockup",
+          "done": true
         }
       ]
     },

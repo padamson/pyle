@@ -6,10 +6,14 @@
     <title>pyle: landing pages from Leptos components</title>
     <meta
       name="description"
-      content="The Leptos components my project landing pages are built from, so a fix lands once for every site."
+      content="pyle holds the Leptos components my project landing pages are built from, so a fix lands once for every site."
     />
-    <!-- No stylesheet: the page is pyle's components, and PyleStyles puts
-         pyle's styles in the page. -->
+    <link data-trunk rel="icon" href="../../brand/favicon.svg" />
+    <!-- The wordmark's face, and the font it finds in fonts/ beside it. The
+         rest of the page's styles are pyle's, which PyleStyles puts in the
+         page. -->
+    <link data-trunk rel="css" href="../../brand/wordmark.css" />
+    <link data-trunk rel="copy-dir" href="../../brand/fonts" />
     <link data-trunk rel="rust" data-cargo-features="csr" data-wasm-opt="0" />
     <!-- Into every snapshot, so main's is at dev/roadmap.json for each
          release build to read. -->

@@ -58,9 +58,10 @@ pub struct Brand {
     pub gap: &'static str,
 }
 
-/// pyle's own brand, which its gallery wears. pyle is from the Greek for
-/// gate, so its mark is one. A script, `crates/pyle-brand/examples/pyle.rs`
-/// in pyle's repository, draws both marks.
+/// pyle's own brand, which its landing page and its gallery wear. pyle is
+/// from the Greek for gate, so its mark is one. A script,
+/// `crates/pyle-brand/examples/pyle.rs` in pyle's repository, draws both
+/// marks.
 ///
 /// Its wordmark is set in Commissioner, which `brand/wordmark.css` declares.
 pub const PYLE: Brand = Brand {

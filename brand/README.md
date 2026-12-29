@@ -30,8 +30,9 @@ give it a slider.
 
 ## The font
 
-`wordmark.css` sets the wordmark's face, Commissioner, and pyle's gallery
-loads it (`theoria.toml`).
+`wordmark.css` sets the wordmark's face, Commissioner. pyle's gallery
+loads it (`theoria.toml`), and so does its landing page
+(`crates/site/index.html`).
 
 Commissioner is from google/fonts
 (`ofl/commissioner/Commissioner[FLAR,VOLM,slnt,wght].ttf`), under the SIL

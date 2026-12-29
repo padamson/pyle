@@ -6,7 +6,7 @@ use leptos::prelude::*;
 use pyle::{
     ButtonLink, Callout, CardFoot, CardGrid, Code, CodeBlock, CodeTabs, Columns, Commit,
     FeatureCard, FeatureLinks, Figure, Footer, FooterLink, Hero, HeroTagline, Icon, Install,
-    InstallLine, LandingPage, Package, Prefix, Prose, PyleStyles, Receipt, Releases, Roadmap,
+    InstallLine, LandingPage, PYLE, Package, Prefix, Prose, PyleStyles, Receipt, Releases, Roadmap,
     Section, Shows, Snapshot, Step, StepPanel, VersionSwitcher, icons, roadmap,
 };
 
@@ -138,6 +138,8 @@ fn App() -> impl IntoView {
         source_of("crates/pyle-e2e/tests/site.rs"),
         walked::LINE
     );
+    // The walkthrough and the callout under it each link to the test.
+    let receipts_test = test.clone();
     let steps: Vec<Step> = walked::WALK
         .into_iter()
         .zip(WALK_ALTS)
@@ -152,10 +154,10 @@ fn App() -> impl IntoView {
         <PyleStyles />
         <LandingPage current>
             <VersionSwitcher current prefix=Prefix::new(PREFIX) />
-            <Hero title="pyle">
+            <Hero title="Landing pages from Leptos components" brand=PYLE>
                 <HeroTagline slot>
-                    "The Leptos components my project landing pages are built from, "
-                    "so a fix lands once for every site. This page is one of them."
+                    "pyle holds the components my project landing pages are built from, "
+                    "so a fix lands once for every site. This page is built from them too."
                 </HeroTagline>
                 <ButtonLink href="https://github.com/padamson/pyle" filled=true>
                     <Icon path=icons::GITHUB />
@@ -168,7 +170,9 @@ fn App() -> impl IntoView {
                 <Prose note=true>
                     "The "
                     <a href="https://github.com/padamson/pyle#readme">"README"</a>
-                    " says how to pin a commit, and how to build a page."
+                    " says how to pin a commit, and its guide, "
+                    <a href="https://github.com/padamson/pyle#starting-a-site">"Starting a site"</a>
+                    ", goes from an empty folder to a page with its own look."
                 </Prose>
             </Section>
             <Section id="example" title="This page is the example" narrow=true>
@@ -244,7 +248,8 @@ fn App() -> impl IntoView {
                     <FeatureCard title="Your theme in a gallery" attr:id="feature-gallery">
                         <Prose>
                             "A site's theoria gallery shows every component of pyle under the "
-                            "site's own theme and brand."
+                            "site's own theme and brand. A new site adds pyle's playgrounds to it, "
+                            "to design them in."
                         </Prose>
                         <CardFoot slot>
                             <CodeBlock code=Code::html(snippets::GALLERY_RS) />
@@ -284,7 +289,13 @@ fn App() -> impl IntoView {
                 <StepPanel steps />
             </Section>
             <Callout id="receipts" title="The receipts of that walk">
-                <Prose>"The run that took those pictures also left these files."</Prose>
+                <Prose>
+                    "The "
+                    <a href="https://playwright-rust.dev">"playwright-rs"</a>
+                    " "
+                    <a href=receipts_test>"test"</a>
+                    " that took the walkthrough pictures also left these files."
+                </Prose>
                 <CardGrid columns=Columns::Three>
                     <Receipt title="Trace" href="receipts/trace.zip">
                         <Prose>
@@ -299,7 +310,7 @@ fn App() -> impl IntoView {
                         </Prose>
                     </Receipt>
                     <Receipt title="Accessibility tree" href="receipts/aria-snapshot.txt">
-                        <Prose>"The page as a screen reader is given it."</Prose>
+                        <Prose>"The page as a screen reader sees it."</Prose>
                     </Receipt>
                 </CardGrid>
             </Callout>

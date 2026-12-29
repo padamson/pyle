@@ -58,12 +58,12 @@ The workspace has one crate per job:
   a project keeps its design in.
   `examples/pyle.rs` is pyle's own script, which writes `brand/`.
 - `brand/`: the wordmark's stylesheet and font, which `theoria.toml` loads
-  into the gallery, and the files the script draws, whose `.path` files
-  `pyle::PYLE` includes (tests fail when any is out of date). The design
-  itself is in `crates/pyle`, under `stories`: `gate.rs` draws the mark
-  from settings, its `MARK` holds the ones chosen, and `gate.stories.rs`
-  puts them on sliders. `Brand` takes only finished path data, so a design
-  setting never goes in it. `brand/README.md` has the steps.
+  into the gallery and `crates/site/index.html` into the page, and the
+  files the script draws, whose `.path` files `pyle::PYLE` includes (tests
+  fail when any is out of date). The design itself is in `crates/pyle`,
+  under `stories`: `gate.rs` draws the mark from settings, its `MARK` holds
+  the ones chosen, and `gate.stories.rs` puts them on sliders. `Brand`
+  takes only finished path data, so a design setting never goes in it. `brand/README.md` has the steps.
 - `tools/gallery`: the theoria CLI, built in the workspace so it comes
   from the theoria commit `Cargo.lock` holds for the stories. `cargo
   theoria` (an alias in `.cargo/config.toml`) runs it.

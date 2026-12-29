@@ -1,25 +1,55 @@
-# pyle
+<h1>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="brand/lockup-dark.svg" />
+    <img src="brand/lockup-light.svg" alt="pyle" height="72" />
+  </picture>
+</h1>
 
-pyle holds the Leptos components my project landing pages are built from,
-so a fix lands once for every site. A site's landing page is made of pyle
-components and nothing else.
+**Landing pages from Leptos components.** pyle holds the components my
+project landing pages are built from, so a fix lands once for every site.
+A site's landing page is made of pyle components and nothing else, and so
+is pyle's own ([`crates/site`](crates/site/src/main.rs)).
 
-**Status:** the `pyle` binary that deploys a site's versions, a GitHub
-Action that runs it, and the components for a page's
-version switcher, hero, sections, code, cards, figures, walkthroughs,
-callouts, brand, roadmap, and footer are in place. It is not on crates.io.
+pyle has no release yet and is not on crates.io: a site takes it from git,
+pinned to a commit ([Installation](#installation)). To build a page of your
+own, begin at [Starting a site](#starting-a-site).
 
-## What goes here
+## What you get
+
+- **A switcher for every version.** Each release is a folder of its own,
+  and a bar at the top of the page lists every one
+  ([Using the version switcher](#using-the-version-switcher)). The `pyle`
+  binary, or the GitHub Action that runs it, deploys them
+  ([Deploying a versioned site](#deploying-a-versioned-site)).
+- **One theme, every section.** A theme is the site's palettes, a corner
+  radius, and a font. pyle's rules sit in one cascade layer, so a site's own
+  stylesheet can outrank them ([Choosing a theme](#choosing-a-theme)).
+- **Code highlighted in the build.** `pyle-highlight` colors a site's
+  snippets in its `build.rs`, so the page ships no highlighter
+  ([Highlighting code](#highlighting-code)).
+- **A roadmap that names its tests.** Each ticked criterion names the test
+  that proves it, and a check fails when that test is missing
+  ([Showing the roadmap](#showing-the-roadmap)).
+- **Your theme in a gallery.** A site can have a gallery, built with
+  [theoria](https://github.com/padamson/theoria), that shows every
+  component under its own theme and brand. A new site adds pyle's
+  playgrounds to it, to design them in
+  ([A theme and a brand](#2-a-theme-and-a-brand)).
+- **A brand shaped by hand.** Write a function that draws your mark and a
+  story that puts its settings on sliders. Then a short script of yours
+  calls `pyle-brand`, which draws the favicon and the lockups as SVG
+  ([Designing a brand](#designing-a-brand)).
+
+## Why one library
 
 The sites that use pyle each started as a copy of another, and the copies
 drifted: the version switcher's fix for sending a visitor back to an older
-release had to land three times. So the whole landing page comes from
-pyle: section components (the version switcher, a hero, a feature grid,
-code blocks and tabs, a data-driven roadmap, the footer, and the banner),
-and a page component that frames them. A site supplies its content, its
-`Theme`, and the order of its sections, and puts them together by
-composition. When a site needs a section pyle does not have, the section
-is built in pyle, even if only one site uses it.
+release had to land three times. Now each section is a component here: the
+version switcher, the hero, install lines, code blocks and tabs, cards,
+figures, walkthroughs, callouts, the roadmap, and the footer. A page
+component frames them. A site supplies its content, its `Theme`, and the
+order of its sections. When a site needs a section pyle does not have, the
+section is built in pyle, even if only one site uses it.
 
 Sites still look different. Each picks its own sections and their order,
 its own theme, and its own settings on each component: square or rounded
@@ -295,8 +325,7 @@ sections; each section sets its own width. It also takes over the
 `SITE_VERSION`), and the sections read it from the page: the hero draws
 the badges for that build, the footer the links for it, and `Install` the
 line that installs it.
-pyle's own landing page (`crates/site`) is built this way and nothing
-else.
+pyle's own landing page (`crates/site`) is built this way.
 
 The hero is the page's `<header>`, centered: the site's `Brand` as a lockup
 (`brand`), the `title`, a tagline and a note under it (the slots
@@ -423,6 +452,8 @@ The example is the site's own snippet, highlighted in its build like
 any other, in the line's language (`sh` after a tool, `yaml` after an
 Action). Line and example are colored as the whole block would be.
 
+### Highlighting code
+
 The highlighted HTML comes from `pyle-highlight`, at build time, so the
 site's page gets none of the highlighter. It wraps each token in a class of
 its kind (`pyle-token-keyword`), which pyle's stylesheet colors from the
@@ -453,6 +484,8 @@ Each constant is named for its file (`install-dev.sh` is
 `include!(concat!(env!("OUT_DIR"), "/snippets.rs"))`. The language comes
 from the file's extension, from bat's syntaxes (TOML among them); a file
 in one with no syntax there (Turtle) comes out as plain text, escaped.
+
+### Cards, figures, and walkthroughs
 
 A row of rules goes in a `CardGrid` of `Card`s: two
 cards to a row where the grid is wide enough unless `columns` says three
@@ -682,9 +715,12 @@ count of parts, and a font that cannot be read, that lacks an axis a part
 sets (or a part sets it outside its range), or that lacks a letter of its
 part or an outline for one. Where anything is refused, nothing is written.
 
-The site's `index.html` links the favicon (`<link rel="icon"
-type="image/svg+xml" href="favicon.svg">`, at the path its build copies it
-to).
+The site's `index.html` links the favicon, and Trunk copies it into the
+build:
+
+```html
+<link data-trunk rel="icon" href="brand/favicon.svg" />
+```
 
 ## Using the version switcher
 
@@ -693,30 +729,6 @@ served under. It reads `versions.json` from under the prefix and lists `dev`
 and every release, newest first. On main's build it says so (`dev_notice`
 sets the words), and on an older release it links to the newest.
 `VersionBar` is the same bar with the manifest passed in.
-
-pyle's styles are its own CSS: classes named `pyle-*`, written against
-`--pyle-*` variables that `Theme` sets on `:root`, all in the cascade
-layer `pyle`. A site can set any of the variables in its own CSS, outside
-any layer or in a layer it ranks above `pyle` (one set in a lower layer,
-such as `base`, loses to the theme's), and can pass classes to a
-component's `class`. For those classes to win, the
-site's stylesheet has to rank the layer below its utilities, and above
-its reset, before pyle's styles arrive. In a Tailwind v4 `input.css`
-that is one line above the import:
-
-```css
-@layer theme, base, components, pyle, utilities;
-@import "tailwindcss";
-```
-
-A site with its own `base` and `utilities` layers writes `@layer base,
-pyle, utilities;`. Without the line, pyle's layer is declared last and
-outranks the utilities.
-
-A reset outside any layer outranks every rule of pyle's, so put it in a
-layer below `pyle`. One that zeroes padding (`* { padding: 0 }`, or
-Tailwind v3's) would otherwise take the room the version menu keeps for
-its arrow, and the version would run under it.
 
 ## Showing the roadmap
 
@@ -854,6 +866,30 @@ pyle's own gallery holds no site's theme or brand, so a site that changes
 its look changes one place. The brand's stories draw the site's mark at
 the sizes a page and a browser draw it, its wordmark, and its lockup, in
 each of its palettes side by side.
+
+pyle's styles are its own CSS: classes named `pyle-*`, written against
+`--pyle-*` variables that `Theme` sets on `:root`, all in the cascade
+layer `pyle`. A site can set any of the variables in its own CSS, outside
+any layer or in a layer it ranks above `pyle` (one set in a lower layer,
+such as `base`, loses to the theme's), and can pass classes to a
+component's `class`. For those classes to win, the
+site's stylesheet has to rank the layer below its utilities, and above
+its reset, before pyle's styles arrive. In a Tailwind v4 `input.css`
+that is one line above the import:
+
+```css
+@layer theme, base, components, pyle, utilities;
+@import "tailwindcss";
+```
+
+A site with its own `base` and `utilities` layers writes `@layer base,
+pyle, utilities;`. Without the line, pyle's layer is declared last and
+outranks the utilities.
+
+A reset outside any layer outranks every rule of pyle's, so put it in a
+layer below `pyle`. One that zeroes padding (`* { padding: 0 }`, or
+Tailwind v3's) would otherwise take the room the version menu keeps for
+its arrow, and the version would run under it.
 
 ## Deploying a versioned site
 

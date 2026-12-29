@@ -1237,6 +1237,56 @@ async fn a_visitor_s_walk_leaves_its_receipts_in_every_build() -> Result<()> {
 
 #[tokio::test]
 #[ignore = "needs the built site and Chromium; run with --run-ignored all after ./scripts/site.sh"]
+async fn the_hero_shows_pyle_s_lockup() -> Result<()> {
+    with_site("/pyle/dev/", "", async |page: &Page, _| {
+        expect(page.locator("#hero-brand"))
+            .to_be_visible()
+            .await
+            .context("the hero draws the lockup")?;
+        expect(page.locator("#hero-brand"))
+            .to_contain_text("pyle")
+            .await
+            .context("the lockup names pyle")?;
+        // The wordmark falls back to the system's font when the site's
+        // build leaves the brand's stylesheet or its font behind.
+        let loaded: Vec<String> = page
+            .evaluate(
+                "document.fonts.ready.then(() => [...document.fonts]\
+                 .filter((face) => face.status === 'loaded')\
+                 .map((face) => face.family.replaceAll('\"', '')))",
+                (),
+            )
+            .await
+            .context("list the faces loaded")?;
+        ensure!(
+            loaded == ["Commissioner"],
+            "the faces loaded are {loaded:?}"
+        );
+        Ok(())
+    })
+    .await
+}
+
+#[tokio::test]
+#[ignore = "needs the built site and Chromium; run with --run-ignored all after ./scripts/site.sh"]
+async fn the_page_s_icon_is_served_with_it() -> Result<()> {
+    with_site("/pyle/dev/", "", async |page: &Page, _| {
+        let kind: String = page
+            .evaluate(
+                "fetch(document.querySelector('link[rel=icon]').href)\
+                 .then((icon) => `${icon.status} ${icon.headers.get('content-type')}`)",
+                (),
+            )
+            .await
+            .context("fetch the icon the page names")?;
+        ensure!(kind == "200 image/svg+xml", "the icon came as {kind:?}");
+        Ok(())
+    })
+    .await
+}
+
+#[tokio::test]
+#[ignore = "needs the built site and Chromium; run with --run-ignored all after ./scripts/site.sh"]
 async fn the_example_s_hero_tab_shows_the_code_of_this_page_s_hero() -> Result<()> {
     with_site("/pyle/dev/", "", async |page: &Page, _| {
         let title = page.locator("#hero h1").inner_text().await?;
@@ -1244,7 +1294,7 @@ async fn the_example_s_hero_tab_shows_the_code_of_this_page_s_hero() -> Result<(
             .click(None)
             .await?;
         expect(page.locator("#example [role=tabpanel]"))
-            .to_contain_text(&format!("<Hero title=\"{title}\">"))
+            .to_contain_text(&format!("<Hero title=\"{title}\""))
             .await
             .context("the panel opens on the hero's element")
     })
