@@ -92,8 +92,8 @@ of intent, and the mistake a first use makes.
   `narrow=true` (a 48rem column, for one column of text and code) and
   `class`.
 - `<Prose>{text, <code>, <a>}</Prose>`: a paragraph of the site's words
-  in `text_muted`, 48rem at most. A code span is set in a monospace font
-  and the `accent`; a link is underlined in the palette's `link`.
+  in `text_muted`, as wide as the column it is in. A code span is set in a
+  monospace font and the `accent`; a link is underlined in the palette's `link`.
   Optional: `note=true` (0.875rem, in `text_muted` at 80%, for a detail under
   the part above it, such as the features under an install snippet) and
   `class`. Rich text is children, never an HTML string.

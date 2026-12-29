@@ -10,7 +10,8 @@ pub(crate) const CSS: &str = include_str!("prose.css");
 /// Prose: a paragraph of running text, as opposed to a heading, a list, or
 /// a block of code, in the theme's `text_muted`. Its children are text,
 /// `<code>`, and `<a>`; pyle sets a code span in a monospace font and the
-/// theme's `accent`, and a link in its `link` color, underlined. A note is
+/// theme's `accent`, and a link in its `link` color, underlined. It fills
+/// the column it is in, such as its section's. A note is
 /// prose that adds a detail to the part above it, such as the features
 /// under an install snippet: smaller, and fainter than prose.
 ///

@@ -35,6 +35,7 @@
 }
 
 .pyle-hero-inner > .pyle-hero-note {
+  max-width: 42rem;
   margin: 0.75rem 0 0;
   color: color-mix(in srgb, var(--pyle-text-muted) 60%, transparent);
   font-size: 0.75rem;

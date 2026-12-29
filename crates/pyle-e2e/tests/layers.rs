@@ -763,16 +763,17 @@ async fn a_narrow_section_s_title_starts_1_5rem_inside_its_column() -> Result<()
     .await
 }
 
-/// A paragraph wider than about 48rem is hard to read, and the wide
-/// column is 64rem.
+/// The wide column is 64rem with 1.5rem of padding on each side. A
+/// paragraph that stopped short of it would not line up with the cards or
+/// the steps under it.
 #[tokio::test]
 #[ignore = "needs Chromium; run with --run-ignored all"]
-async fn prose_in_a_wide_section_is_at_most_48rem_wide() -> Result<()> {
+async fn prose_in_a_wide_section_fills_its_column() -> Result<()> {
     on(page_with("", ""), async |page: &Page| {
         let width = drawn_width(page, PROSE).await?;
         ensure!(
-            (width - 768.0).abs() < 0.5,
-            "the paragraph is {width}px wide, not 48rem (768px)"
+            (width - 976.0).abs() < 0.5,
+            "the paragraph is {width}px wide, not 61rem (976px)"
         );
         Ok(())
     })
@@ -957,10 +958,10 @@ async fn a_note_is_in_the_theme_s_muted_text_faded_to_80_percent() -> Result<()>
     .await
 }
 
-/// The hero's tagline is prose, and prose's rule would let it run 48rem.
+/// The hero's tagline is prose, which fills the column it is in: 61rem here.
 #[tokio::test]
 #[ignore = "needs Chromium; run with --run-ignored all"]
-async fn the_hero_s_tagline_is_42rem_wide_where_prose_s_would_be_48rem() -> Result<()> {
+async fn the_hero_s_tagline_is_42rem_wide_where_prose_would_fill_the_column() -> Result<()> {
     on(page_with("", ""), async |page: &Page| {
         let width = drawn_width(page, "#hero-tagline").await?;
         ensure!(
@@ -968,6 +969,20 @@ async fn the_hero_s_tagline_is_42rem_wide_where_prose_s_would_be_48rem() -> Resu
             "the tagline is {width}px wide, not 42rem (672px)"
         );
         Ok(())
+    })
+    .await
+}
+
+/// A long note under the tagline stops where the tagline does. This page's
+/// note is a few words, so the limit is read from its style.
+#[tokio::test]
+#[ignore = "needs Chromium; run with --run-ignored all"]
+async fn the_hero_s_note_is_no_wider_than_its_tagline() -> Result<()> {
+    on(page_with("", ""), async |page: &Page| {
+        expect(page.locator("#hero-note"))
+            .to_have_css("max-width", "672px")
+            .await
+            .context("the note stops at 42rem, as the tagline does")
     })
     .await
 }
