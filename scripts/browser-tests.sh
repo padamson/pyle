@@ -18,19 +18,34 @@ die() {
   exit 2
 }
 
-# Unpacks a release archive into a folder once its SHA-256 matches the one
-# recorded here, so a file replaced upstream is never run.
+# Unpacks a release archive into a folder of its own once its SHA-256 is the
+# one recorded here, so a file replaced upstream is never run. The folder
+# keeps the hash it was checked against, and one missing it or the binary is
+# fetched again.
 fetch_checked() {
-  local url=$1 sha256=$2 dir=$3 archive
-  archive="$dir/${url##*/}"
-  mkdir -p "$dir"
-  curl -fsSLo "$archive" "$url" || die "cannot download $url"
-  if ! echo "$sha256  $archive" | shasum -a 256 -c - >/dev/null 2>&1; then
-    rm -f "$archive"
-    die "$url does not match its recorded SHA-256, $sha256"
+  local url=$1 sha256=$2 dir=$3 strip=$4 binary=$5 archive sum got
+  if [ -x "$dir/$binary" ] && [ "$(cat "$dir/.sha256" 2>/dev/null)" = "$sha256" ]; then return; fi
+  if command -v sha256sum >/dev/null; then
+    sum=(sha256sum)
+  elif command -v shasum >/dev/null; then
+    sum=(shasum -a 256)
+  else
+    die "checking a download needs sha256sum or shasum"
   fi
-  tar -xzf "$archive" -C "$dir" --strip-components="$4" || die "cannot unpack $archive"
+  echo "browser-tests: fetching $url into $dir" >&2
+  rm -rf "$dir"
+  mkdir -p "$dir"
+  archive="$dir/${url##*/}"
+  curl -fsSLo "$archive" "$url" || die "cannot download $url"
+  # Not `-c`: macOS's sha256sum exits 0 on a hash that is not 64 hex digits.
+  got=$("${sum[@]}" <"$archive" | cut -d' ' -f1)
+  if [ "$got" != "$sha256" ]; then
+    rm -f "$archive"
+    die "$url has the SHA-256 $got, not the recorded $sha256"
+  fi
+  tar -xzf "$archive" -C "$dir" --strip-components="$strip" || die "cannot unpack $archive"
   rm -f "$archive"
+  echo "$sha256" >"$dir/.sha256"
 }
 
 browsers=(chrome firefox)
@@ -61,18 +76,15 @@ wasm_bindgen_runner() {
     *) die "wasm-bindgen has no release for $(uname -sm)" ;;
   esac
   dir="$tools/wasm-bindgen-$version"
-  if [ ! -x "$dir/wasm-bindgen-test-runner" ]; then
-    case "$version-$triple" in
-      0.2.130-aarch64-apple-darwin) sha256=b90ddb9357f584b1af897d58ad77e4cce2b48fc17e2a967bc249a87f72809444 ;;
-      0.2.130-x86_64-apple-darwin) sha256=eb209c115b7cb95832423c1aa3f4d06d6c53f63ef74fc4b6fb79ef0b2eea5f10 ;;
-      0.2.130-x86_64-unknown-linux-musl) sha256=9687f3bb551b9f66f37ed32a40d7913a00f7962db653054e56857bc306c3227f ;;
-      0.2.130-aarch64-unknown-linux-gnu) sha256=cc8dd8e90aa9111758168d30c63a14b7f0276997d9d60d3e160a1fb5e7d3b919 ;;
-      *) die "no SHA-256 recorded for wasm-bindgen $version; add its release's digests to $0" ;;
-    esac
-    echo "browser-tests: fetching wasm-bindgen $version into $dir" >&2
-    fetch_checked "https://github.com/wasm-bindgen/wasm-bindgen/releases/download/$version/wasm-bindgen-$version-$triple.tar.gz" \
-      "$sha256" "$dir" 1
-  fi
+  case "$version-$triple" in
+    0.2.130-aarch64-apple-darwin) sha256=b90ddb9357f584b1af897d58ad77e4cce2b48fc17e2a967bc249a87f72809444 ;;
+    0.2.130-x86_64-apple-darwin) sha256=eb209c115b7cb95832423c1aa3f4d06d6c53f63ef74fc4b6fb79ef0b2eea5f10 ;;
+    0.2.130-x86_64-unknown-linux-musl) sha256=9687f3bb551b9f66f37ed32a40d7913a00f7962db653054e56857bc306c3227f ;;
+    0.2.130-aarch64-unknown-linux-gnu) sha256=cc8dd8e90aa9111758168d30c63a14b7f0276997d9d60d3e160a1fb5e7d3b919 ;;
+    *) die "no SHA-256 recorded for wasm-bindgen $version; add its release's digests to $0" ;;
+  esac
+  fetch_checked "https://github.com/wasm-bindgen/wasm-bindgen/releases/download/$version/wasm-bindgen-$version-$triple.tar.gz" \
+    "$sha256" "$dir" 1 wasm-bindgen-test-runner
   echo "$dir/wasm-bindgen-test-runner"
 }
 
@@ -124,11 +136,8 @@ geckodriver_path() {
   if [ ! -d /Applications/Firefox.app ] && ! command -v firefox >/dev/null; then
     die "Firefox is not installed"
   fi
-  if [ ! -x "$dir/geckodriver" ]; then
-    echo "browser-tests: fetching geckodriver $geckodriver_version into $dir" >&2
-    fetch_checked "https://github.com/mozilla/geckodriver/releases/download/v$geckodriver_version/geckodriver-v$geckodriver_version-$platform.tar.gz" \
-      "$sha256" "$dir" 0
-  fi
+  fetch_checked "https://github.com/mozilla/geckodriver/releases/download/v$geckodriver_version/geckodriver-v$geckodriver_version-$platform.tar.gz" \
+    "$sha256" "$dir" 0 geckodriver
   echo "$dir/geckodriver"
 }
 
