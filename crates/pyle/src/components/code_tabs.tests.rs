@@ -1,7 +1,8 @@
 //! leptotes tests for the code tabs: what their first render holds, and
-//! which tab the keys pick. What a click does is
-//! the browser's, in `crates/pyle-e2e/tests/site.rs`, and what a pick
-//! keeps across an edit to the tabs is in `gallery.rs` beside it.
+//! which tab the keys pick. What the tabs do with a click, a key press, or
+//! a change to their list is in `crates/pyle/tests/browser.rs`, and where
+//! the focus and the scroll go is in `crates/pyle-e2e/tests/site.rs`. That
+//! a pick stays while its label is edited is in `gallery.rs` beside it.
 
 use leptos::prelude::*;
 use leptotes::Dom;

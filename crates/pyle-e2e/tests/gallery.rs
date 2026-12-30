@@ -1,10 +1,9 @@
 //! The theoria gallery built from pyle's stories, in Chromium: that every
 //! story renders with pyle's styles, that the code it highlights is what a
 //! site's build would hand over, that a story stubs the navigation a site
-//! would do, that a pick between a plain code tab and a highlighted one
-//! builds or clears the tokens, that a step panel shows the step picked, and what an edit in a playground redraws. A site sets its
-//! theme once, so only a playground changes it on an open page, and only
-//! the gallery shows it.
+//! would do, that a step panel's Next keeps the focus on the last step, and
+//! what an edit in a playground redraws. A site sets its theme once, so only
+//! a playground changes it on an open page, and only the gallery shows it.
 //!
 //! Every test needs the built gallery and Chromium, so each is `#[ignore]`d
 //! and fails, naming the build command, when run without the gallery.
@@ -94,15 +93,6 @@ fn input(page: &Page, kind: &str, path: &[&str]) -> Locator {
     page.locator(format!(
         r#".theoria-controls{scope} input[type={kind}][aria-label="{name}"]"#
     ))
-}
-
-/// Clicks the button named `name` in the playground's controls, such as
-/// "Remove tabs[1]" or "Add to tabs".
-async fn click_the_control(page: &Page, name: &str) -> Result<()> {
-    page.locator(format!(r#".theoria-controls [aria-label="{name}"]"#))
-        .click(None)
-        .await
-        .with_context(|| format!("click {name}"))
 }
 
 /// Waits for the next frame and the task after it, so that a change the
@@ -431,106 +421,6 @@ async fn a_tab_picked_in_the_code_tabs_playground_stays_shown_while_its_label_is
             .to_have_text("Terminal")
             .await
             .context("the renamed tab is still the one shown")
-    })
-    .await
-}
-
-#[tokio::test]
-#[ignore = "needs the built gallery and Chromium; run with --run-ignored all after cargo theoria build"]
-async fn the_picked_tab_taken_out_of_the_code_tabs_playground_leaves_the_last_one_shown()
--> Result<()> {
-    with_gallery(async |page: &Page, origin: &str| {
-        pick_shell_in_the_code_tabs_playground(page, origin).await?;
-        click_the_control(page, "Remove tabs[1]").await?;
-        expect(page.locator(PICKED_TAB))
-            .to_have_text("main.rs")
-            .await
-            .context("main.rs, the last tab left, is shown")
-    })
-    .await
-}
-
-#[tokio::test]
-#[ignore = "needs the built gallery and Chromium; run with --run-ignored all after cargo theoria build"]
-async fn a_tab_added_where_the_picked_one_was_taken_out_is_not_shown() -> Result<()> {
-    with_gallery(async |page: &Page, origin: &str| {
-        pick_shell_in_the_code_tabs_playground(page, origin).await?;
-        click_the_control(page, "Remove tabs[1]").await?;
-        click_the_control(page, "Add to tabs").await?;
-        // Read once the new tab is drawn, so the pick read is the one after it.
-        expect(page.locator(".theoria-stage [role=tab]"))
-            .to_have_count(2)
-            .await
-            .context("the new tab is drawn")?;
-        expect(page.locator(PICKED_TAB))
-            .to_have_text("main.rs")
-            .await
-            .context("main.rs is still the one shown")
-    })
-    .await
-}
-
-/// The code tabs' panel on the stage.
-const TABS_PANEL: &str = ".theoria-stage [role=tabpanel]";
-
-/// Picks the tab labelled `label` on the stage.
-async fn pick_the_tab(page: &Page, label: &str) -> Result<()> {
-    page.locator(format!(".theoria-stage [role=tab][data-lang='{label}']"))
-        .click(None)
-        .await
-        .with_context(|| format!("pick the {label} tab"))
-}
-
-// "Code tabs/Three tabs" opens on its highlighted main.rs, the sample Rust,
-// beside plain Cargo.toml and Shell tabs. pyle's own page has no plain tab
-// to hold these two on.
-#[tokio::test]
-#[ignore = "needs the built gallery and Chromium; run with --run-ignored all after cargo theoria build"]
-async fn picking_a_highlighted_tab_after_a_plain_one_builds_its_tokens() -> Result<()> {
-    with_gallery(async |page: &Page, origin: &str| {
-        show(page, origin, "Code tabs/Three tabs").await?;
-        pick_the_tab(page, "Cargo.toml").await?;
-        expect(page.locator(TABS_PANEL))
-            .to_contain_text("[dependencies]")
-            .await
-            .context("the panel holds the plain Cargo.toml")?;
-        pick_the_tab(page, "main.rs").await?;
-        expect(page.locator(TABS_PANEL))
-            .to_contain_text("struct Page;")
-            .await
-            .context("the panel holds the sample Rust again")?;
-        let drawn: String = page
-            .locator(TABS_PANEL)
-            .evaluate(WITHOUT_COMMENTS, ())
-            .await
-            .context("read the panel's markup")?;
-        assert_eq!(format!("{drawn}\n"), SAMPLE_HTML);
-        Ok(())
-    })
-    .await
-}
-
-#[tokio::test]
-#[ignore = "needs the built gallery and Chromium; run with --run-ignored all after cargo theoria build"]
-async fn picking_a_plain_tab_after_a_highlighted_one_leaves_no_token_behind() -> Result<()> {
-    with_gallery(async |page: &Page, origin: &str| {
-        show(page, origin, "Code tabs/Three tabs").await?;
-        expect(
-            page.locator(format!("{TABS_PANEL} .pyle-token-keyword"))
-                .first(),
-        )
-        .to_be_visible()
-        .await
-        .context("the panel opens on the highlighted main.rs")?;
-        pick_the_tab(page, "Shell").await?;
-        expect(page.locator(TABS_PANEL))
-            .to_have_text("cargo run")
-            .await
-            .context("the panel holds the plain Shell")?;
-        expect(page.locator(format!("{TABS_PANEL} *")))
-            .to_have_count(0)
-            .await
-            .context("the panel holds text and no element")
     })
     .await
 }

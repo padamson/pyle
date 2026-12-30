@@ -22,7 +22,8 @@ The workspace has one crate per job:
 - `crates/pyle`: the components, each in `src/components/` as
   `<name>.rs` beside its rules (`<name>.css`), its theoria stories
   (`<name>.stories.rs`), and its leptotes tests (`<name>.tests.rs`).
-  `tests/browser.rs` holds what a component does with an event, run in a
+  `tests/browser.rs` holds what a component does with an event or a change
+  to its inputs, run in a
   browser by leptotes.
   `gallery.stories.rs` holds what the stories share and gathers them,
   for pyle's gallery and for a site's. `versions.rs` decides what the
@@ -83,8 +84,7 @@ the code the gallery highlights is what a site's build would hand over
 `code_block.stories.rs` holds to `pyle-highlight` on every OS, so both
 come from the workspace's lock), that
 the version bar's stories stub its navigation (they say where a visitor
-would land and stay in the gallery), that a pick between a plain code tab
-and a highlighted one builds or clears the tokens, that a step panel's
+would land and stay in the gallery), that a step panel's
 Next keeps the keyboard's focus on the last step, and, for each playground whose edit
 must leave the rest of its story as it was (the theme, the icon, the
 code tab or the step picked), what
@@ -305,12 +305,12 @@ reached although the browser keeps the rows, so it needs a
 `crates/pyle-e2e` test. A control that feeds only a `prop:` or `bind:`
 attribute or an `Effect` never reaches the HTML, so it goes in the
 test's expected list with a comment saying why. What
-one component does with a click, a key press, or typed text is a leptotes
+one component does with a click, a key press, typed text, or a change to
+its inputs is a leptotes
 browser test (`crates/pyle/tests/browser.rs`). What only the whole page
 decides (the cascade, a fetch, a navigation, focus, visibility) is a test in `crates/pyle-e2e`: against pyle's own site when a
 real deploy shows it, against a static page for the cascade, and against
-a story for what the gallery itself does and for a state pyle's page no
-longer shows (a plain code tab beside a highlighted one). Every design decision about the components gets
+a story for what the gallery itself does and for a step panel's focus. Every design decision about the components gets
 its test here, not in a site. A test that only restates a CSS value is
 not one: test what the browser decides (the cascade, wrapping, alignment,
 hover), and judge sizes and spacing in the gallery. A site's theme is the
