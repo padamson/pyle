@@ -110,7 +110,7 @@ The `supply-chain /` and `mutation /` prefixes are the calling jobs in
 `security.yml`; the jobs themselves live in `padamson/rust-ci-workflows`.
 `semver-preview / Semver preview` stays off the list. It compares a crate
 with its latest crates.io release, and pyle has none.
-`dependabot-auto-merge.yml`'s three jobs, `Hold a PR that edits this
+`dependabot-auto-merge.yml`'s three jobs, `Hold a PR that edits a held
 workflow`, `Turn off auto-merge on a held PR`, and `Enable auto-merge`,
 stay off too: they run only on PRs, so they never report on `main`'s HEAD,
 which the script waits on (below). The hold's red, or the
@@ -146,7 +146,7 @@ tag still works through the admin bypass.
 
 ### Release environment
 
-`release.yml`'s last job, which creates the GitHub Release, runs in an
+`release.yml`'s `release` job, which creates the GitHub Release, runs in an
 environment named `release`, and the script lets only tags matching
 `on.push.tags` deploy to it (no branches). To approve each release by
 hand, add required reviewers to the environment (**Settings >
@@ -159,7 +159,7 @@ this environment too, so a run from a branch can't get a publish token.
 The script turns on immutable releases. A published release's tag can't be
 moved or deleted, so a site that pins the tag keeps the commit it was
 tested with, and the release takes no new files. `release.yml` attaches
-none, and creates the release last, once every check has passed on the
+none, and creates the release only once every check has passed on the
 tag.
 
 ### Dependabot auto-merge
@@ -172,9 +172,12 @@ run. Until the App and its secrets exist, minting the token fails, so
 every Dependabot PR shows a red **Enable auto-merge** check and waits for
 you to merge it by hand. That check is not required, so the red is a
 reminder, not a block. A Dependabot PR that edits
-`dependabot-auto-merge.yml` itself shows a red **Hold a PR that edits this
+`dependabot-auto-merge.yml` itself shows a red **Hold a PR that edits a held
 workflow** check instead, and **Enable auto-merge** is skipped: a bump of
-the token action would otherwise run with the App's key before review.
+the token action would otherwise run with the App's key before review. So
+does one that edits `pages-deploy.yml`, whose job can write to the repo on
+every push to `main`; its two actions are `actions/checkout` and
+`actions/download-artifact`.
 The same check goes red on a pre-commit bump of any hook but
 cargo-lockpatrol's and rust-ci-workflows': a hook runs on your machine,
 outside the Claude Code sandbox, so only a publisher whose release tags
@@ -185,9 +188,9 @@ If an earlier push had already armed the PR, **Turn off auto-merge on a
 held PR** turns auto-merge off, since GitHub keeps it on across pushes.
 It does the same after a push you make to a Dependabot PR. Neither check
 is required (Branch protection, above), so read the bump and merge it by
-hand. `dependabot.yml` keeps that action out
-of the weekly actions group, so its bump arrives as a PR of its own and
-the rest of the week's action bumps still merge on their own.
+hand. `dependabot.yml` keeps those three actions out of the weekly actions
+group, so each one's bump arrives as a PR of its own and the rest of the
+week's action bumps still merge on their own.
 
 The script turns on **Allow auto-merge** (with it off, the workflow's `gh
 pr merge --auto` fails and nothing merges) and **Automatically delete

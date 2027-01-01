@@ -75,7 +75,8 @@ deploys the site's snapshots with pyle-cli and tests them, and its walk
 through main's page and v0.1.0's leaves receipts (a screenshot per step,
 a trace, a HAR, the accessibility tree) in each build's `receipts/`,
 until `scripts/site.sh` builds it again, for the page's walkthrough and
-callout to show, `layers.rs`
+callout to show, `ship.rs` (behind the `ship` feature) tests the one build
+`.github/workflows/pages.yml` is about to deploy, `layers.rs`
 tests the cascade between a site's stylesheet and pyle's on static pages
 (two of them built by Tailwind and committed under `tests/fixtures/`), and
 `gallery.rs` checks that every story renders with pyle's styles, that
@@ -125,6 +126,15 @@ cargo run --manifest-path crates/pyle-e2e/Cargo.toml --example install-browsers 
 cargo theoria build
 ./scripts/site.sh        # target/site/dev, v0.1.0, and v0.2.0
 cargo nextest run --manifest-path crates/pyle-e2e/Cargo.toml --config-file .config/nextest.toml --run-ignored all
+```
+
+The site tests compare the page's pinned commit with `HEAD`, so run
+`scripts/site.sh` again after a commit. The build the Pages workflow deploys
+has tests of its own, which need the receipts the run above leaves:
+
+```bash
+./scripts/site.sh ship dev  # target/site/ship/dev; a version for a release's
+cargo nextest run --manifest-path crates/pyle-e2e/Cargo.toml --config-file .config/nextest.toml --run-ignored all --features ship -E 'binary(ship)'
 ```
 
 The tests of what a component does with an event need Chrome and Firefox
@@ -347,8 +357,16 @@ To release X.Y.Z:
    immutable, so once the release exists its tag can't move.
 
 `release.yml` runs on the tag. It fails at once if the tag is not pyle's
-version or the CHANGELOG has no notes for it, then runs all of `test.yml`
-and the supply-chain checks, and creates the release last. Publishing any
-part of pyle to crates.io (the version switcher is the likely one) is a
-separate decision. It starts by removing `publish = false`, and
-rust-project-template's `release.yml` has the jobs for it.
+version, the version has a suffix (`0.2.0-rc.1`), or the CHANGELOG has no
+notes for it, then runs all of `test.yml`
+and the supply-chain checks, creates the release, and then calls
+`pages.yml`, which deploys pyle's page as `v<version>/` on `gh-pages`. A
+deploy that fails is run again with `gh workflow run pages.yml --ref
+vX.Y.Z`. A push to `main` deploys `dev/`, but only once `gh-pages` exists,
+so the first release is what puts the page online. After that one, once:
+run `gh workflow run pages.yml --ref main` for `dev/`, and turn Pages on
+(**Settings > Pages > Deploy from a branch**, `gh-pages`, `/ (root)`).
+
+Publishing any part of pyle to crates.io (the version switcher is the
+likely one) is a separate decision. It starts by removing `publish =
+false`, and rust-project-template's `release.yml` has the jobs for it.

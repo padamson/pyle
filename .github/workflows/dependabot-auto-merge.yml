@@ -2,12 +2,12 @@ name: Dependabot auto-merge
 
 # Dependabot opens PRs but never merges them. This enables auto-merge on
 # every Dependabot PR so it merges once the required status checks pass,
-# except a PR that edits this file, one that bumps a pre-commit hook from
-# an untrusted publisher, or one whose latest push someone else made (all
-# below). Applies to all update types
-# (major, minor, patch); the status checks are the gate, so a bump that
-# breaks the build simply won't merge. Every job that should block a bump
-# must be a required status check.
+# except a PR that edits this file or pages-deploy.yml, one that bumps a
+# pre-commit hook from an untrusted publisher, or one whose latest push
+# someone else made (all below). Applies to all update types (major,
+# minor, patch); the status checks are the gate, so a bump that breaks the
+# build simply won't merge. Every job that should block a bump must be a
+# required status check.
 #
 # Auto-merge is enabled with a GitHub App token, not GITHUB_TOKEN. A merge
 # made with GITHUB_TOKEN triggers no workflows, so main would get no push
@@ -33,11 +33,16 @@ name: Dependabot auto-merge
 # new release with the App's private key before anyone reviewed it, and
 # that key mints tokens for every repo the App is installed on.
 # dependabot.yml keeps that bump out of the actions group, so its PR edits
-# this file from its first push and is never set to auto-merge. The check
-# is a job of its own, and the merge job needs it: the runner downloads
-# every action in a job and runs any `pre:` hook, with the inputs (the
-# private key among them) already evaluated, before the job's first step,
-# so a check inside the merge job would come too late.
+# this file from its first push and is never set to auto-merge.
+#
+# A PR that edits pages-deploy.yml is merged by hand for a like reason: its
+# job runs on every push to main, an auto-merge included, with a token that
+# can write to the repo. The actions it runs are kept out of the group too.
+#
+# The check is a job of its own, and the merge job needs it: the runner
+# downloads every action in a job and runs any `pre:` hook, with the
+# inputs (the private key among them) already evaluated, before the job's
+# first step, so a check inside the merge job would come too late.
 #
 # GitHub keeps auto-merge on across later pushes by anyone with write
 # access, so a PR armed at one push would otherwise merge after a later
@@ -57,7 +62,7 @@ name: Dependabot auto-merge
 #
 # Any action added anywhere in this file goes in dependabot.yml's
 # exclude-patterns too. Otherwise its bump joins the actions group, edits
-# this file, and holds the whole group.
+# this file, and holds the whole group. The same goes for pages-deploy.yml.
 #
 # Private repos on a free plan have no branch protection and no native
 # auto-merge; use the self-gating variant from rust-service-template there.
@@ -68,7 +73,7 @@ permissions: {}
 
 jobs:
   hold:
-    name: Hold a PR that edits this workflow
+    name: Hold a PR that edits a held workflow
     runs-on: ubuntu-latest
     timeout-minutes: 5
     # Every push to a PR Dependabot wrote, whoever made the push, so that a
@@ -100,22 +105,22 @@ jobs:
       # dropped, and the PR passes only when every name is one of the two
       # trusted hooks, so a stray extra line can only hold it. The list
       # matches dependabot.yml's `hooks` group; change both together.
-      - name: Fail when the PR edits this workflow or bumps an untrusted hook
+      - name: Fail when the PR edits a held workflow or bumps an untrusted hook
         run: |
           files="$(gh api "repos/$REPO/compare/$BASE_SHA...$HEAD_SHA" --jq '{count: (.files | length), names: [(.files // [])[] | .filename, (.previous_filename // empty)]}')"
           count="$(jq '.count' <<<"$files")"
-          edits="$(jq 'any(.names[]; . == ".github/workflows/dependabot-auto-merge.yml")' <<<"$files")"
+          edits="$(jq -r 'first(.names[] | select(IN(".github/workflows/dependabot-auto-merge.yml", ".github/workflows/pages-deploy.yml"))) // "none"' <<<"$files")"
           hooks="$(jq 'any(.names[]; test("(^|/)\\.pre-commit-config\\.ya?ml$"))' <<<"$files")"
           if ! [ "$count" -gt 0 ]; then
-            echo "::error::The compare lists no files, so it cannot show whether this PR edits dependabot-auto-merge.yml. Review the PR and merge it by hand."
+            echo "::error::The compare lists no files, so it cannot show whether this PR edits a held workflow. Review the PR and merge it by hand."
             exit 1
           fi
           if ! [ "$count" -lt 300 ]; then
-            echo "::error::The compare lists 300 files, its limit, so it may leave out dependabot-auto-merge.yml. Review the PR and merge it by hand."
+            echo "::error::The compare lists 300 files, its limit, so it may leave out a held workflow. Review the PR and merge it by hand."
             exit 1
           fi
-          if [ "$edits" != false ]; then
-            echo "::error::This PR edits dependabot-auto-merge.yml. Review the bump and merge it by hand."
+          if [ "$edits" != none ]; then
+            echo "::error::This PR edits $edits. Review the bump and merge it by hand."
             exit 1
           fi
           if [ "$hooks" = false ]; then

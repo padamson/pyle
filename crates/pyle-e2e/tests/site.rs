@@ -25,8 +25,7 @@ use pyle::{DEFAULT_DEV_NOTICE, Prefix, Snapshot};
 use tempfile::TempDir;
 use tower_http::services::ServeDir;
 
-/// Where the site is served, as `crates/site` says.
-const PREFIX: &str = "/pyle";
+use common::{PREFIX, RECEIPT_LINKS, serve_deploy, with_deploy};
 
 /// Each snapshot `scripts/site.sh` builds, as its folder and the snapshot
 /// it is: two releases, so one is older, and main's build.
@@ -72,14 +71,7 @@ fn deploy_of(snapshots: &[(&str, &str)]) -> Result<TempDir> {
 /// The site, deployed and served under [`PREFIX`]: its folder, which must
 /// outlive the test, and the server's origin.
 async fn serve_site() -> Result<(TempDir, String)> {
-    serve(deploy()?).await
-}
-
-/// `site`, served under [`PREFIX`], as [`serve_site`] serves the deploy.
-async fn serve(site: TempDir) -> Result<(TempDir, String)> {
-    let origin =
-        common::serve(Router::new().nest_service(PREFIX, ServeDir::new(site.path()))).await?;
-    Ok((site, origin))
+    serve_deploy(deploy()?).await
 }
 
 /// Runs `body` on the deployed site opened at `path`, once the version bar
@@ -91,28 +83,6 @@ async fn with_site(
     body: impl AsyncFnOnce(&Page, &str) -> Result<()>,
 ) -> Result<()> {
     with_deploy(deploy()?, path, init, body).await
-}
-
-/// [`with_site`] on `site`, a deploy the test has changed.
-async fn with_deploy(
-    site: TempDir,
-    path: &str,
-    init: &str,
-    body: impl AsyncFnOnce(&Page, &str) -> Result<()>,
-) -> Result<()> {
-    let (_site, origin) = serve(site).await?;
-    let url = format!("{origin}{path}");
-    common::with_page(init, async |page: &Page| {
-        page.goto(&url, None)
-            .await
-            .with_context(|| format!("open {url}"))?;
-        expect(page.locator("#version-switcher"))
-            .to_be_visible()
-            .await
-            .context("the page mounts the version bar")?;
-        body(page, &origin).await
-    })
-    .await
 }
 
 /// Waits for the bar to read the deployed manifest: until then the menu
@@ -1269,9 +1239,9 @@ async fn the_page_shows_every_receipt_the_walk_leaves() -> Result<()> {
     with_site("/pyle/dev/", "", async |page: &Page, _| {
         let shown: Vec<String> = page
             .evaluate(
-                "[...document.querySelectorAll('#walkthrough img, #receipts a[download]')]
+                "(links) => [...document.querySelectorAll(links)]
                     .map((e) => e.getAttribute('src') ?? e.getAttribute('href'))",
-                (),
+                RECEIPT_LINKS,
             )
             .await
             .context("read the page's receipts")?;

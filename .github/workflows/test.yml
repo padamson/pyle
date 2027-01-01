@@ -156,7 +156,7 @@ jobs:
       - name: Run clippy (pyle-e2e)
         env:
           PLAYWRIGHT_SKIP_DRIVER_DOWNLOAD: "1"
-        run: cargo clippy --locked --manifest-path crates/pyle-e2e/Cargo.toml --all-targets -- -D warnings
+        run: cargo clippy --locked --manifest-path crates/pyle-e2e/Cargo.toml --all-targets --all-features -- -D warnings
 
       # A stale sibling requirement is wrong from the commit that leaves
       # it. Checked only on the release tag, it would fail once the tag is
@@ -326,3 +326,12 @@ jobs:
       # `--run-ignored all`; each fails if what it serves is not built.
       - name: Run e2e
         run: cargo nextest run --locked --manifest-path crates/pyle-e2e/Cargo.toml --config-file .config/nextest.toml --profile ci --run-ignored all
+
+      # The build pages.yml deploys, with the receipts the step above left,
+      # as a release (pages.yml covers main's). Here so that it is tested
+      # before release.yml creates a release, whose tag can't move.
+      - name: Build the page as a release ships it
+        run: ./scripts/site.sh ship 0.3.0
+
+      - name: Test the page that ships
+        run: cargo nextest run --locked --manifest-path crates/pyle-e2e/Cargo.toml --config-file .config/nextest.toml --profile ci --run-ignored all --features ship -E 'binary(ship)'

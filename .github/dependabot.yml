@@ -83,7 +83,8 @@ updates:
     # except create-github-app-token, the one action dependabot-auto-merge.yml
     # runs. Its bump gets a PR of its own, which that workflow holds for a
     # hand merge from its first push. Inside the group it would hold every
-    # other bump with it.
+    # other bump with it. The two actions pages-deploy.yml runs, with a
+    # token that can write, are kept out and held the same way.
     #
     # The padamson/rust-ci-workflows pins stay in the group and auto-merge,
     # though their required checks are the shared workflows judging their
@@ -98,6 +99,8 @@ updates:
           - "*"
         exclude-patterns:
           - "actions/create-github-app-token"
+          - "actions/checkout"
+          - "actions/download-artifact"
 
   # Hook revs in .pre-commit-config.yaml: cargo-lockpatrol's and
   # rust-ci-workflows' move here, their CI pins in the actions PR above, so

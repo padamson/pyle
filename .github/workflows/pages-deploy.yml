@@ -1,0 +1,78 @@
+name: Deploy the page
+
+# The deploy half of pages.yml, which calls it with the page it built and
+# tested. It runs on every push to main with a token that can write, so a
+# Dependabot PR that edits this file is held for a hand merge
+# (dependabot-auto-merge.yml). Any action added here goes in
+# dependabot.yml's exclude-patterns too, or its bump holds the whole
+# actions group.
+
+on:
+  workflow_call:
+    inputs:
+      folder:
+        description: The snapshot's folder in the `page` artifact, `dev` or a release's tag.
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    name: Deploy the page
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write # push to gh-pages
+    steps:
+      # With its credentials, which the action pushes with.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      # Fetched and checked on every run, so the runs before the first
+      # release prove this much of its deploy.
+      - name: Fetch the page
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: page
+          path: ${{ runner.temp }}/page
+
+      - name: Check the page arrived
+        env:
+          FOLDER: ${{ inputs.folder }}
+        run: test -f "$RUNNER_TEMP/page/$FOLDER/index.html"
+
+      # The page goes live with the first release, whose deploy makes the
+      # branch. A tag needs its GitHub Release, which release.yml creates
+      # only once the tag has passed every check, so a run by hand can't
+      # deploy one that failed. `ls-remote` exits 2 when there is no branch,
+      # and any other failure is a failure.
+      - name: Hold the page until its release
+        id: release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          live=true
+          if [ "$GITHUB_REF_TYPE" = tag ]; then
+            gh release view "$GITHUB_REF_NAME" > "$RUNNER_TEMP/release.txt"
+          else
+            status=0
+            git ls-remote --exit-code origin refs/heads/gh-pages || status=$?
+            case $status in
+              0) ;;
+              2)
+                live=false
+                echo "::notice::no gh-pages branch until the first release, so nothing is deployed"
+                ;;
+              *) exit "$status" ;;
+            esac
+          fi
+          echo "live=$live" >> "$GITHUB_OUTPUT"
+
+      - name: Deploy it
+        if: steps.release.outputs.live == 'true'
+        uses: ./deploy
+        with:
+          build: ${{ runner.temp }}/page/${{ inputs.folder }}
+          snapshot: ${{ inputs.folder }}

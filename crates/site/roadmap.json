@@ -229,6 +229,11 @@
           "criterion": "The page wears pyle's brand",
           "test": "crates/pyle-e2e/tests/site.rs::the_hero_shows_pyle_s_lockup",
           "done": true
+        },
+        {
+          "criterion": "The build that ships opens with its receipts",
+          "test": "crates/pyle-e2e/tests/ship.rs::the_build_that_ships_opens_with_its_receipts",
+          "done": true
         }
       ]
     },

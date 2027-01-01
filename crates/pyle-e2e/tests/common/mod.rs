@@ -7,8 +7,10 @@ use std::path::PathBuf;
 
 use anyhow::{Context, Result};
 use axum::Router;
-use playwright_rs::LaunchOptions;
 use playwright_rs::protocol::{Browser, Page, Playwright};
+use playwright_rs::{LaunchOptions, expect};
+use tempfile::TempDir;
+use tower_http::services::ServeDir;
 
 /// The repository's `target/`, where the gallery and the site are built.
 pub fn target_dir() -> PathBuf {
@@ -26,6 +28,43 @@ pub async fn serve(app: Router) -> Result<String> {
         axum::serve(listener, app).await.expect("serve");
     });
     Ok(origin)
+}
+
+/// Where pyle's landing page is served, as `crates/site` says.
+pub const PREFIX: &str = "/pyle";
+
+/// What shows or links to each of the walk's receipts on that page.
+pub const RECEIPT_LINKS: &str = "#walkthrough img, #receipts a[download]";
+
+/// `site`, a deploy of the landing page, served under [`PREFIX`]: its
+/// folder, which must outlive the test, and the server's origin.
+pub async fn serve_deploy(site: TempDir) -> Result<(TempDir, String)> {
+    let origin = serve(Router::new().nest_service(PREFIX, ServeDir::new(site.path()))).await?;
+    Ok((site, origin))
+}
+
+/// Runs `body` on `site`, a deploy of the landing page, opened at `path`
+/// once the version bar is in the page. `body` is also given the server's
+/// origin. `init` runs in the page before any of its own scripts.
+pub async fn with_deploy(
+    site: TempDir,
+    path: &str,
+    init: &str,
+    body: impl AsyncFnOnce(&Page, &str) -> Result<()>,
+) -> Result<()> {
+    let (_site, origin) = serve_deploy(site).await?;
+    let url = format!("{origin}{path}");
+    with_page(init, async |page: &Page| {
+        page.goto(&url, None)
+            .await
+            .with_context(|| format!("open {url}"))?;
+        expect(page.locator("#version-switcher"))
+            .to_be_visible()
+            .await
+            .context("the page mounts the version bar")?;
+        body(page, &origin).await
+    })
+    .await
 }
 
 /// Runs `body` on a new page in Chromium, with `init` run in the page
