@@ -903,20 +903,35 @@ cargo install --git https://github.com/padamson/pyle --rev <sha> --locked pyle-c
 pyle add dist --as 0.15.0 --site gh --prefix /cqa-grader --title cqa-grader
 ```
 
-In a GitHub workflow, the action in `deploy/` does that on `gh-pages` and
-pushes; [`deploy/action.yml`](deploy/action.yml) lists its inputs and what
-the job needs:
+In a GitHub workflow, two actions do that. The one in `snapshot/` names
+the snapshot from the branch or tag the workflow runs on, so the site is
+built for the folder it lands in:
 
 ```yaml
-- uses: padamson/pyle/deploy@<sha>
-  with:
-    build: crates/site/dist
-    snapshot: dev
+- uses: padamson/pyle/snapshot@<sha>
+  id: snapshot
+- working-directory: crates/site
+  env:
+    SITE_VERSION: ${{ steps.snapshot.outputs.version }}
+    PUBLIC_URL: ${{ steps.snapshot.outputs.public-url }}
+  run: trunk build --release --public-url "$PUBLIC_URL"
 ```
 
-Build the site for the folder it lands in (`trunk build --public-url
-/cqa-grader/dev/`), and pin the action to the same commit as the site's
-`pyle` dependency.
+The one in `deploy/` puts the build on `gh-pages` and pushes:
+
+```yaml
+- if: steps.snapshot.outputs.deploy == 'true'
+  uses: padamson/pyle/deploy@<sha>
+  with:
+    build: crates/site/dist
+    snapshot: ${{ steps.snapshot.outputs.folder }}
+```
+
+The condition skips the deploy on a pull request, and on any branch but
+`main` (or the one the `branch` input names). [`snapshot/action.yml`](snapshot/action.yml)
+and [`deploy/action.yml`](deploy/action.yml) list their inputs and what
+the job needs. Pin both to the same commit as the site's `pyle`
+dependency.
 
 ## Terms
 

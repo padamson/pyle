@@ -484,6 +484,16 @@ of intent, and the mistake a first use makes.
 
 ## Deploying
 
+- `uses: padamson/pyle/snapshot@<sha>` in the build job, before the
+  build: names the snapshot from the ref the workflow runs on, a release
+  from its `vX.Y.Z` tag and `dev` from anything else. Its outputs are
+  `version` (the build's `SITE_VERSION`), `public-url` (Trunk's
+  `--public-url`), `folder` (the deploy action's `snapshot`), and `deploy`
+  (`false` on a pull request, or any branch but `main` or the one its
+  `branch` input names, which is built and not deployed). Test it as
+  `if: steps.<id>.outputs.deploy == 'true'`, since the string `'false'` is
+  truthy. A tag that is not a release fails. A site on its own
+  domain gives both actions `prefix: /`.
 - `uses: padamson/pyle/deploy@<sha>` with `build` and `snapshot` (`dev`,
   or a release with or without its `v`): puts the build in `dev/` or
   `v<version>/` on `gh-pages`, rewrites `versions.json` and the root

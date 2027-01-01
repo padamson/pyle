@@ -1,0 +1,48 @@
+# A site's build job runs this before it builds, and its deploy job hands
+# `folder` to padamson/pyle/deploy. Pin both to the commit of the site's
+# `pyle` dependency.
+#
+# A `workflow_run` runs on the default branch's ref, so `deploy` is `true`
+# even when a pull request's run started it. Build the default checkout
+# there, never `workflow_run.head_sha`, which may not be merged.
+
+name: Name a pyle snapshot
+description: >-
+  Say which snapshot of a site this run builds: a release from its tag
+  (v<version>), and `dev` from anything else. A tag that is not a release
+  fails.
+
+inputs:
+  prefix:
+    description: "The path the site is served under: /<repo> for GitHub project Pages (the default), / for a custom domain. The same as the deploy action's."
+    required: false
+    default: ""
+  branch:
+    description: The branch deployed as `dev`.
+    required: false
+    default: main
+
+outputs:
+  version:
+    description: "`dev`, or the release with no `v`: the build's SITE_VERSION."
+    value: ${{ steps.snapshot.outputs.version }}
+  folder:
+    description: "`dev`, or the release's tag: the folder it is deployed to, and the deploy action's `snapshot`."
+    value: ${{ steps.snapshot.outputs.folder }}
+  public-url:
+    description: "Where the folder is served, such as /<repo>/dev/: Trunk's --public-url."
+    value: ${{ steps.snapshot.outputs.public-url }}
+  deploy:
+    description: "`true` on a release's tag and on `branch`, and `false` on a pull request or any other branch, which a site only builds. Compare it with `'true'`: the string `'false'` is truthy in an `if`."
+    value: ${{ steps.snapshot.outputs.deploy }}
+
+runs:
+  using: composite
+  steps:
+    - name: Name the snapshot
+      id: snapshot
+      shell: bash
+      env:
+        PYLE_PREFIX: ${{ inputs.prefix }}
+        PYLE_BRANCH: ${{ inputs.branch }}
+      run: bash "$GITHUB_ACTION_PATH/snapshot.sh"

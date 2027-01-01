@@ -238,6 +238,45 @@ jobs:
         with:
           persist-credentials: false
 
+      # snapshot/, the action a site's build names its snapshot with.
+      # crates/pyle-cli/tests/snapshot.rs covers the script; this covers
+      # action.yml: its defaults, and each output by name. release.yml runs
+      # this job on a tag.
+      - name: Name the snapshot
+        id: snapshot
+        uses: ./snapshot
+
+      - name: Check what the snapshot is named
+        env:
+          NAMED: ${{ steps.snapshot.outputs.version }} ${{ steps.snapshot.outputs.folder }} ${{ steps.snapshot.outputs.public-url }} ${{ steps.snapshot.outputs.deploy }}
+          MAIN: ${{ github.ref == 'refs/heads/main' }}
+        run: |
+          expected="dev dev /pyle/dev/ $MAIN"
+          if [ "$GITHUB_REF_TYPE" = tag ]; then
+            expected="${GITHUB_REF_NAME#v} $GITHUB_REF_NAME /pyle/$GITHUB_REF_NAME/ true"
+          fi
+          test "$NAMED" = "$expected"
+
+      # Each input, set so its output differs from the default's. `branch`
+      # is the run's own but on main, where it is another, so `deploy` is the
+      # opposite of the step above. A pull request never deploys and a tag
+      # always does, whatever the branch, so neither can show it arrived.
+      - name: Name it for a site on its own domain
+        id: own-domain
+        uses: ./snapshot
+        with:
+          prefix: /
+          branch: ${{ github.ref == 'refs/heads/main' && 'not-main' || github.ref_name }}
+
+      - name: Check the inputs reach the name
+        env:
+          NAMED: ${{ steps.own-domain.outputs.public-url }} ${{ steps.own-domain.outputs.deploy }}
+          DEPLOY: ${{ github.ref != 'refs/heads/main' && github.event_name != 'pull_request' }}
+        run: |
+          folder=dev
+          if [ "$GITHUB_REF_TYPE" = tag ]; then folder=$GITHUB_REF_NAME; fi
+          test "$NAMED" = "/$folder/ $DEPLOY"
+
       - name: Point origin at a bare repository, and make a build
         run: |
           git init --bare -b main "$RUNNER_TEMP/origin.git"

@@ -16,6 +16,8 @@ the details of each.
 - `pyle-highlight`: highlights a site's code snippets at build time
 - `pyle-brand`: draws a brand's mark, favicon, and lockups as SVG files
 - `pyle-core`: the version and roadmap types the others share
+- `padamson/pyle/snapshot`: a GitHub Action that names the version of a
+  site a workflow run builds, from its branch or tag
 - `padamson/pyle/deploy`: a GitHub Action that deploys one version of a site
 
 [Unreleased]: https://github.com/padamson/pyle/commits/main

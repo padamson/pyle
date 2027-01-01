@@ -40,8 +40,12 @@ The workspace has one crate per job:
   static site one folder per version and writes `versions.json` and the
   root redirect, and checks a roadmap against the tests it names (`pyle
   roadmap check`, which a test in `tests/cli.rs` runs over pyle's own).
-  Checking out and pushing the site
-  stay in each site's workflow.
+  Two composite actions sit beside the crates for a site's workflow:
+  `snapshot/` names the snapshot a run builds from its ref, and `deploy/`
+  puts the build on the branch that serves it with this binary. Each is a
+  script, which this crate's `tests/snapshot.rs` and `tests/deploy.rs`
+  test, and an `action.yml`, which `test.yml`'s `Deploy action` job runs.
+  Building the site and its tests stay in each site's workflow.
 - `crates/site`: pyle's own landing page, built with Trunk from pyle's
   components and nothing else, its highlighted code from `snippets/`
   through `pyle-highlight` in its `build.rs`, its drawing from `figures/`, its roadmap from

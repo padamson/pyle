@@ -41,21 +41,15 @@ jobs:
     timeout-minutes: 45
     outputs:
       folder: ${{ steps.snapshot.outputs.folder }}
+      deploy: ${{ steps.snapshot.outputs.deploy }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
 
-      # The folder it is deployed to: `dev`, or a release's tag.
       - name: Name the snapshot
         id: snapshot
-        run: |
-          set -euo pipefail
-          folder=dev
-          if [ "$GITHUB_REF_TYPE" = tag ]; then
-            folder=$GITHUB_REF_NAME
-          fi
-          echo "folder=$folder" >> "$GITHUB_OUTPUT"
+        uses: ./snapshot
 
       - name: Install Rust
         uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master
@@ -90,8 +84,8 @@ jobs:
 
       - name: Build the page that ships
         env:
-          FOLDER: ${{ steps.snapshot.outputs.folder }}
-        run: ./scripts/site.sh ship "${FOLDER#v}"
+          VERSION: ${{ steps.snapshot.outputs.version }}
+        run: ./scripts/site.sh ship "$VERSION"
 
       - name: Test the page that ships
         run: cargo nextest run --locked --manifest-path crates/pyle-e2e/Cargo.toml --config-file .config/nextest.toml --profile ci --run-ignored all --features ship -E 'binary(ship)'
@@ -107,7 +101,7 @@ jobs:
   deploy:
     name: Deploy
     needs: [build]
-    if: github.ref_type == 'tag' || github.ref == 'refs/heads/main'
+    if: needs.build.outputs.deploy == 'true'
     permissions:
       contents: write # push to gh-pages
     uses: ./.github/workflows/pages-deploy.yml
