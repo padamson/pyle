@@ -1825,7 +1825,7 @@ checksum = "f6b464fbc74e149a392436b17d523f769e057cb6877f6a5c4618bc6f11800548"
 [[package]]
 name = "playwright-rs"
 version = "0.22.0"
-source = "git+https://github.com/padamson/playwright-rust?branch=main#454af0552db6e69c00f7fd56e5d11f2ea947d10a"
+source = "git+https://github.com/padamson/playwright-rust?branch=main#4175e4c938f3c970b750ab086f3cdcfa24ca365d"
 dependencies = [
  "async-trait",
  "base64 0.23.1",
@@ -1858,7 +1858,7 @@ dependencies = [
 [[package]]
 name = "playwright-rs-macros"
 version = "0.1.2"
-source = "git+https://github.com/padamson/playwright-rust?branch=main#454af0552db6e69c00f7fd56e5d11f2ea947d10a"
+source = "git+https://github.com/padamson/playwright-rust?branch=main#4175e4c938f3c970b750ab086f3cdcfa24ca365d"
 dependencies = [
  "proc-macro2",
  "quote",
@@ -3524,7 +3524,6 @@ dependencies = [
  "typed-path",
  "windows-sys 0.61.2",
  "zeroize",
- "zopfli",
 ]
 
 [[package]]
@@ -3538,15 +3537,3 @@ name = "zmij"
 version = "1.0.23"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "29666d0abbfad1e3dc4dcf6144730dd3a3ab225bbbdac83319345b1b44ccfc1b"
-
-[[package]]
-name = "zopfli"
-version = "0.8.4"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "aaf7fc5d30c28483d93805c4a5e12b05bbb52407fa67c5f8bd552374cd01fb11"
-dependencies = [
- "bumpalo",
- "crc32fast",
- "log",
- "simd-adler32",
-]
