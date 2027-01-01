@@ -176,8 +176,9 @@ reminder, not a block. A Dependabot PR that edits
 workflow** check instead, and **Enable auto-merge** is skipped: a bump of
 the token action would otherwise run with the App's key before review. So
 does one that edits `pages-deploy.yml`, whose job can write to the repo on
-every push to `main`; its two actions are `actions/checkout` and
-`actions/download-artifact`.
+every push to `main`; the two Dependabot bumps are `actions/checkout` and
+`actions/download-artifact`. Its third, pyle's own `deploy`, is pinned to a
+commit and moved by hand.
 The same check goes red on a pre-commit bump of any hook but
 cargo-lockpatrol's and rust-ci-workflows': a hook runs on your machine,
 outside the Claude Code sandbox, so only a publisher whose release tags

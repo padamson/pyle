@@ -70,9 +70,16 @@ jobs:
           fi
           echo "live=$live" >> "$GITHUB_OUTPUT"
 
+      # Pinned to a commit on main, as a site pins it, and not `./deploy`:
+      # the action compiles pyle-cli beside the token, and the pin keeps that
+      # to the crates in the pinned commit's Cargo.lock. Cargo bumps merge on
+      # their own, so `./deploy` would compile them here unread. Move the pin
+      # by hand, with a look at the lockfile's diff, when deploy/, pyle-cli,
+      # or pyle-core changes what a deploy writes. test.yml's Deploy action
+      # job runs the one in the tree.
       - name: Deploy it
         if: steps.release.outputs.live == 'true'
-        uses: ./deploy
+        uses: padamson/pyle/deploy@9584df807f8a8f0cd64ab8d578ecaf2dfae2a0bb # main
         with:
           build: ${{ runner.temp }}/page/${{ inputs.folder }}
           snapshot: ${{ inputs.folder }}

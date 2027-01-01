@@ -101,6 +101,9 @@ updates:
           - "actions/create-github-app-token"
           - "actions/checkout"
           - "actions/download-artifact"
+    # pages-deploy.yml's pin of pyle's own action, which moves by hand.
+    ignore:
+      - dependency-name: "padamson/pyle*"
 
   # Hook revs in .pre-commit-config.yaml: cargo-lockpatrol's and
   # rust-ci-workflows' move here, their CI pins in the actions PR above, so
