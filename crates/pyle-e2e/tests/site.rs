@@ -1120,6 +1120,66 @@ async fn a_visitor_s_walk_leaves_its_receipts_in_every_build() -> Result<()> {
     Ok(())
 }
 
+/// The class each stylesheet in pyle's `src/components/` styles first,
+/// which is its component's own, so a component added with a stylesheet is
+/// in here with no list to add it to.
+fn component_classes() -> Result<Vec<String>> {
+    let folder = Path::new(env!("CARGO_MANIFEST_DIR")).join("../pyle/src/components");
+    let mut classes = Vec::new();
+    for entry in fs::read_dir(&folder).with_context(|| format!("list {}", folder.display()))? {
+        let file = entry?.path();
+        if file.extension().is_none_or(|extension| extension != "css") {
+            continue;
+        }
+        let css = fs::read_to_string(&file).with_context(|| format!("read {}", file.display()))?;
+        let class = css
+            .lines()
+            .find_map(|line| line.trim_start().strip_prefix(".pyle-"))
+            .and_then(|rule| {
+                rule.split(|c: char| c != '-' && !c.is_alphanumeric())
+                    .next()
+            })
+            .with_context(|| format!("{} styles no class", file.display()))?;
+        classes.push(format!("pyle-{class}"));
+    }
+    classes.sort();
+    ensure!(!classes.is_empty(), "{} has no css", folder.display());
+    // One that opened with another component's class would go unlooked for.
+    ensure!(
+        classes.windows(2).all(|pair| pair[0] != pair[1]),
+        "two stylesheets style the same class first: {classes:?}"
+    );
+    Ok(classes)
+}
+
+/// Looks for one class per stylesheet, so not for a component without its
+/// own: the tests of main's and a release's install line hold `Install`,
+/// and the test of the walk's receipts holds `Receipt`. `Pill` is left out,
+/// since it marks a feature that is in no release yet, and the page has one
+/// only while it has such a feature.
+#[tokio::test]
+#[ignore = "needs the built site and Chromium; run with --run-ignored all after ./scripts/site.sh"]
+async fn the_page_shows_every_section() -> Result<()> {
+    let mut classes = component_classes()?;
+    classes.retain(|class| class != "pyle-pill");
+    with_site("/pyle/dev/", "", async |page: &Page, _| {
+        let missing: Vec<String> = page
+            .evaluate(
+                "(classes) => classes.filter((name) =>
+                    ![...document.getElementsByClassName(name)].some((e) => e.checkVisibility()))",
+                &classes,
+            )
+            .await
+            .context("look for each component")?;
+        ensure!(
+            missing.is_empty(),
+            "the page does not show {missing:?}; if it should, rebuild it with ./scripts/site.sh"
+        );
+        Ok(())
+    })
+    .await
+}
+
 #[tokio::test]
 #[ignore = "needs the built site and Chromium; run with --run-ignored all after ./scripts/site.sh"]
 async fn the_hero_shows_pyle_s_lockup() -> Result<()> {

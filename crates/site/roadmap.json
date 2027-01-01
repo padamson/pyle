@@ -222,7 +222,8 @@
       "acceptance": [
         {
           "criterion": "The page shows every section pyle has",
-          "test": "crates/pyle-e2e/tests/site.rs::the_page_shows_every_section"
+          "test": "crates/pyle-e2e/tests/site.rs::the_page_shows_every_section",
+          "done": true
         },
         {
           "criterion": "The page wears pyle's brand",
