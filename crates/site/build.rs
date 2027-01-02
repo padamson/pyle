@@ -1,12 +1,5 @@
-//! Passes `SITE_VERSION` (the snapshot this build is: `dev`, or a release
-//! version with no `v`) to the page, `dev` when unset, so a plain build
-//! and `trunk serve` need no setup. A value that is not a snapshot fails
-//! the build here, where the page would only panic in the browser.
-//!
-//! Passes `SITE_COMMIT`, the commit the build is made from, which main's
-//! install lines pin: as set (empty is unset), or else `git rev-parse
-//! HEAD`. A value that is not a commit fails the build; with neither (a
-//! copy of the tree outside git), the page installs from main as it stands.
+//! Passes `SITE_VERSION` and `SITE_COMMIT` to the page with `pyle-build`:
+//! the snapshot this build is, and the commit main's install lines pin.
 //!
 //! Cuts the walkthrough's steps from the test that takes the walk
 //! (`src/walk.rs`) into `OUT_DIR/walk.rs`, their code highlighted.
@@ -19,9 +12,7 @@
 //! site does, into `OUT_DIR/snippets.rs`, and checks `roadmap.json`, so a
 //! roadmap with a problem fails the build rather than reaching a visitor.
 
-use std::{env, fs, path::Path, process::Command};
-
-use pyle_core::{Commit, Snapshot};
+use std::{env, fs, path::Path};
 
 #[path = "src/example.rs"]
 mod example;
@@ -72,18 +63,7 @@ fn main() {
         Err(err) => panic!("roadmap.json: {err}"),
     }
 
-    println!("cargo:rerun-if-env-changed=SITE_VERSION");
-    let version = env::var("SITE_VERSION").unwrap_or_else(|_| "dev".to_string());
-    if let Err(err) = version.parse::<Snapshot>() {
-        panic!(
-            "SITE_VERSION={version:?} is not a snapshot (dev, or a version such as 0.1.0): {err}"
-        );
-    }
-    println!("cargo:rustc-env=SITE_VERSION={version}");
-
-    if let Some(commit) = commit() {
-        println!("cargo:rustc-env=SITE_COMMIT={commit}");
-    }
+    pyle_build::emit();
 }
 
 /// A constant of each step's label, its picture's address on the page, and
@@ -120,51 +100,4 @@ fn example_module(source: &str) -> String {
         "pub const EXAMPLE: [(&str, &str); {}] = [\n{rows}];\n",
         EXAMPLE.len()
     )
-}
-
-/// The commit the build is made from: `SITE_COMMIT`, or else this
-/// checkout's `HEAD`, which a checkout or a commit then rebuilds the page
-/// for.
-fn commit() -> Option<Commit> {
-    println!("cargo:rerun-if-env-changed=SITE_COMMIT");
-    let set = env::var("SITE_COMMIT").ok();
-    Commit::of_build(set.as_deref(), head).unwrap_or_else(|err| {
-        panic!("SITE_COMMIT={set:?} is not a commit (git rev-parse HEAD): {err}")
-    })
-}
-
-/// This checkout's `HEAD`, as pyle-cli's `build.rs` reads it. Only pyle's
-/// own checkout (`.git` is a file in a worktree): git would otherwise walk
-/// up to any repository around the crate and report that one's `HEAD`.
-fn head() -> Option<String> {
-    if !Path::new("../../.git").exists() {
-        return None;
-    }
-    // Rerun on a checkout (HEAD) and a commit: a loose branch ref, in a
-    // folder watched whole since the file may not exist yet, or
-    // packed-refs once gc has packed it. A path that does not exist is
-    // left out, since cargo reruns on every build for one.
-    let paths = git(&[
-        "rev-parse",
-        "--git-path",
-        "HEAD",
-        "--git-path",
-        "packed-refs",
-        "--git-path",
-        "refs/heads",
-    ])
-    .unwrap_or_default();
-    for path in paths.lines().filter(|path| Path::new(path).exists()) {
-        println!("cargo:rerun-if-changed={path}");
-    }
-    git(&["rev-parse", "HEAD"])
-}
-
-/// What `git` prints for `args`, trimmed, or `None` when it fails.
-fn git(args: &[&str]) -> Option<String> {
-    let output = Command::new("git").args(args).output().ok()?;
-    output
-        .status
-        .success()
-        .then(|| String::from_utf8_lossy(&output.stdout).trim().to_string())
 }

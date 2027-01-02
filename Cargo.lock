@@ -1618,6 +1618,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "pyle-build"
+version = "0.1.0"
+dependencies = [
+ "pyle-core",
+ "tempfile",
+]
+
+[[package]]
 name = "pyle-cli"
 version = "0.1.0"
 dependencies = [
@@ -1655,6 +1663,7 @@ version = "0.1.0"
 dependencies = [
  "leptos",
  "pyle",
+ "pyle-build",
  "pyle-core",
  "pyle-highlight",
 ]

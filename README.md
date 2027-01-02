@@ -416,10 +416,13 @@ A site that gives `Install` the commit its build is made from
 (`commit`, a `Commit`) gets main's lines pinned to it: `rev = "…"` for a
 library, `--rev …` for a tool, and `@…` for an Action. Left out, main's
 lines install from main as it is when the visitor installs. A release's
-lines are pinned by their tag either way. A site's `build.rs` finds the
-commit with `pyle_core::Commit::of_build`: `SITE_COMMIT` where set and
-not empty, or else the checkout's `HEAD` (pyle's own `crates/site/build.rs`
-reads it, and watches the files a commit changes).
+lines are pinned by their tag either way. A site's build finds the commit
+with `pyle-build` ([Deploying a versioned site](#deploying-a-versioned-site)),
+and the page reads it:
+
+```rust
+let commit: Option<Commit> = env!("SITE_COMMIT").parse().ok();
+```
 
 The same line can go in a site's own `CodeBlock` or `CodeTabs`, with an
 example of the package in use after it, as an `InstallLine`. pyle's
@@ -903,7 +906,23 @@ cargo install --git https://github.com/padamson/pyle --rev <sha> --locked pyle-c
 pyle add dist --as 0.15.0 --site gh --prefix /cqa-grader --title cqa-grader
 ```
 
-In a GitHub workflow, two actions do that. The one in `snapshot/` names
+The site's build is told which version it is in `SITE_VERSION`: `dev`, or
+a release such as `0.15.0`. One call in the site's `build.rs` checks it and
+passes it to the page, with the commit the build is made from as
+`SITE_COMMIT`:
+
+```rust
+fn main() {
+    pyle_build::emit();
+}
+```
+
+It comes from `pyle-build`, a build-dependency at the same commit as
+`pyle`. Neither variable has to be set: the version is then `dev`, and the
+commit is the checkout's `HEAD` (empty in a copy outside git). A value that is not a version or a commit
+fails the build.
+
+In a GitHub workflow, two actions do the deploying. The one in `snapshot/` names
 the snapshot from the branch or tag the workflow runs on, so the site is
 built for the folder it lands in:
 

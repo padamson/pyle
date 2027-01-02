@@ -17,7 +17,9 @@ leptos = { workspace = true }
 pyle = { workspace = true }
 
 [build-dependencies]
-# Checks SITE_VERSION when the site builds.
+# Names the snapshot and the commit the site is built from.
+pyle-build = { workspace = true }
+# Checks the roadmap when the site builds.
 pyle-core = { workspace = true }
 # Highlights the code in `snippets/`.
 pyle-highlight = { workspace = true }

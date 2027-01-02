@@ -1,0 +1,23 @@
+[package]
+name = "pyle-build"
+description = "Tells a site's build which snapshot it is and the commit it is made from"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+publish.workspace = true
+categories = ["development-tools::build-utils"]
+keywords = ["build", "version", "static-site"]
+
+[lints]
+workspace = true
+
+# A site's build-dependency. It runs git and reads the environment, which
+# pyle-core does not, since pyle-core also runs in the browser.
+[dependencies]
+pyle-core = { workspace = true }
+
+[dev-dependencies]
+tempfile = { workspace = true }

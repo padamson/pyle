@@ -36,6 +36,10 @@ The workspace has one crate per job:
   gallery highlights its stories' code in the browser, as a site's build
   would (a browser test in `gallery.rs` holds the two equal), and as a
   dev-dependency, to test that every class it gives has a rule.
+- `crates/pyle-build`: `emit`, which a site's `build.rs` calls to check
+  `SITE_VERSION` and `SITE_COMMIT` and pass them to the page, a site's
+  build-dependency. It runs git, so it is not in pyle-core. What it prints
+  is a plain function of the environment and a folder, which its tests call.
 - `crates/pyle-cli`: the `pyle` binary, which copies a build into a
   static site one folder per version and writes `versions.json` and the
   root redirect, and checks a roadmap against the tests it names (`pyle
@@ -52,10 +56,9 @@ The workspace has one crate per job:
   `roadmap.json`, which `build.rs` checks, its example's code from its own
   `src/main.rs`, which `src/example.rs` cuts, and its walkthrough's code from
   the walk in `crates/pyle-e2e/tests/site.rs`, which `src/walk.rs` cuts at
-  each `// Step:` line. `SITE_VERSION` at build time names the
-  snapshot it is (`dev` when unset), checked when it builds, and
-  `SITE_COMMIT` (else `git rev-parse HEAD`) the commit main's install
-  lines pin. Its `csr`
+  each `// Step:` line. `pyle-build` passes it `SITE_VERSION`, the
+  snapshot it is (`dev` when unset), and `SITE_COMMIT` (else `HEAD`), the
+  commit main's install lines pin. Its `csr`
   feature is on in Trunk's build and off in a plain workspace build, so
   `cargo nextest run` tests pyle with no Leptos runtime turned on.
 - `crates/pyle-brand`: `draw`, which writes a brand's mark, favicon, and

@@ -172,10 +172,9 @@ of intent, and the mistake a first use makes.
   `Cargo.toml`, `Shell`, and `GitHub Actions`. Each line is highlighted
   as `pyle-highlight` highlights a snippet, in the theme's `syntax` colors.
   It draws no heading, so it goes in a `Section` (`#install pre` finds
-  it). Optional: `commit`, a `Commit` (in the site's `build.rs`,
-  `pyle_core::Commit::of_build(env::var("SITE_COMMIT").ok().as_deref(),
-  head)`, with `head` the checkout's `git rev-parse HEAD`), which main's
-  lines then pin (`rev`,
+  it). Optional: `commit`, a `Commit` (the page's
+  `env!("SITE_COMMIT").parse().ok()`, which `pyle_build::emit()` sets in
+  the site's `build.rs`; see Deploying), which main's lines then pin (`rev`,
   `--rev`, `@<commit>`); left out, they install from main. A release's
   lines pin their tag whatever the commit. And `class`.
 - `InstallLine::new(repository, package).at(commit).then(example)`, then
@@ -484,6 +483,16 @@ of intent, and the mistake a first use makes.
 
 ## Deploying
 
+- `pyle_build::emit()` in the site's `build.rs`, from `pyle-build`, a
+  build-dependency at the same commit as `pyle`: checks `SITE_VERSION`
+  (`dev` when unset) and `SITE_COMMIT` (the checkout's `HEAD` when unset or
+  empty) and passes both to the page, which reads
+  `env!("SITE_VERSION").parse::<Snapshot>()` and
+  `env!("SITE_COMMIT").parse::<Commit>().ok()` (empty, so `None`, in a copy
+  of the site outside git, or before its first commit). A value that is not a snapshot or a full commit
+  fails the build. A `build.rs` that also reads files of its own prints
+  `cargo:rerun-if-changed` for each, since this call prints some and cargo
+  then watches only what is named.
 - `uses: padamson/pyle/snapshot@<sha>` in the build job, before the
   build: names the snapshot from the ref the workflow runs on, a release
   from its `vX.Y.Z` tag and `dev` from anything else. Its outputs are

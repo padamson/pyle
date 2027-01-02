@@ -18,8 +18,9 @@ mod walk;
 /// The snapshot this build is, from `SITE_VERSION` at build time.
 const SITE_VERSION: &str = env!("SITE_VERSION");
 
-/// The commit this build is made from, which `build.rs` found and checked.
-const SITE_COMMIT: Option<&str> = option_env!("SITE_COMMIT");
+/// The commit this build is made from, which `build.rs` found and checked,
+/// or empty outside git.
+const SITE_COMMIT: &str = env!("SITE_COMMIT");
 
 /// What pyle ships: the library a site depends on, the CLI that deploys
 /// it, and the Action that runs the CLI in a workflow.
@@ -103,14 +104,18 @@ const CASCADE_SVG: &str = include_str!("../figures/cascade.svg");
 /// The address on GitHub of `file`, as it was in the commit this build is
 /// made from.
 fn source_of(file: &str) -> String {
-    format!("{REPOSITORY}/blob/{}/{file}", SITE_COMMIT.unwrap_or("main"))
+    let commit = if SITE_COMMIT.is_empty() {
+        "main"
+    } else {
+        SITE_COMMIT
+    };
+    format!("{REPOSITORY}/blob/{commit}/{file}")
 }
 
 #[component]
 fn App() -> impl IntoView {
     let current: Snapshot = SITE_VERSION.parse().expect("build.rs checked SITE_VERSION");
-    let commit: Option<Commit> =
-        SITE_COMMIT.map(|commit| commit.parse().expect("build.rs checked SITE_COMMIT"));
+    let commit: Option<Commit> = SITE_COMMIT.parse().ok();
     let deploy = vec![
         (
             CLI.label(),

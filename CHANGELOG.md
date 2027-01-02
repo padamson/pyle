@@ -14,6 +14,8 @@ the details of each.
 - `pyle-cli`: the `pyle` binary, which deploys a site one folder per
   version and checks its roadmap
 - `pyle-highlight`: highlights a site's code snippets at build time
+- `pyle-build`: tells a site's page, when it is built, which version it is
+  and the commit it is made from
 - `pyle-brand`: draws a brand's mark, favicon, and lockups as SVG files
 - `pyle-core`: the version and roadmap types the others share
 - `padamson/pyle/snapshot`: a GitHub Action that names the version of a
